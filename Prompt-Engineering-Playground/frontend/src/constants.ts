@@ -5,6 +5,10 @@ export const INITIAL_INPUTS: PromptInputs = {
   context: "",
   role: "",
   technique: "zero-shot",
+  examples: [
+    { input: "", output: "" },
+    { input: "", output: "" },
+  ],
   constraints: "",
 };
 
