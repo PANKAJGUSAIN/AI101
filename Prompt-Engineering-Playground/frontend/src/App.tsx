@@ -10,7 +10,10 @@ import { buildPrompt } from "./helper";
 
 import { INITIAL_INPUTS } from "./constants";
 
-import type { PromptInputs } from "./types";
+import type {
+  PromptExampleField,
+  PromptInputs,
+} from "./types";
 
 import "./App.css";
 
@@ -24,6 +27,38 @@ function App() {
     value: PromptInputs[K],
   ) => {
     setInputs((current) => ({ ...current, [key]: value }));
+    setCopyStatus("");
+  };
+
+  const updateExample = (
+    index: number,
+    field: PromptExampleField,
+    value: string,
+  ) => {
+    setInputs((current) => ({
+      ...current,
+      examples: current.examples.map((example, exampleIndex) =>
+        exampleIndex === index ? { ...example, [field]: value } : example,
+      ),
+    }));
+    setCopyStatus("");
+  };
+
+  const addExample = () => {
+    setInputs((current) => ({
+      ...current,
+      examples: [...current.examples, { input: "", output: "" }],
+    }));
+    setCopyStatus("");
+  };
+
+  const removeExample = (index: number) => {
+    setInputs((current) => ({
+      ...current,
+      examples: current.examples.filter(
+        (_, exampleIndex) => exampleIndex !== index,
+      ),
+    }));
     setCopyStatus("");
   };
 
@@ -58,6 +93,9 @@ function App() {
         <PromptBuilder
           inputs={inputs}
           onInputChange={updateInput}
+          onExampleChange={updateExample}
+          onAddExample={addExample}
+          onRemoveExample={removeExample}
           onGenerate={handleGenerate}
           onReset={handleReset}
         />
