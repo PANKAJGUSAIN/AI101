@@ -7,9 +7,17 @@ import type { PromptBuilderProps, Technique } from "../types";
 function PromptBuilder({
   inputs,
   onInputChange,
+  onExampleChange,
+  onAddExample,
+  onRemoveExample,
   onGenerate,
   onReset,
 }: PromptBuilderProps) {
+  const visibleExamples =
+    inputs.technique === "one-shot"
+      ? inputs.examples.slice(0, 1)
+      : inputs.examples;
+
   return (
     <section className="panel builder-panel" aria-labelledby="builder-title">
       <div className="panel-header">
@@ -76,6 +84,93 @@ function PromptBuilder({
             </div>
           </Field>
         </div>
+
+        {(inputs.technique === "one-shot" ||
+          inputs.technique === "few-shot") && (
+          <div className="examples-section">
+            <div className="examples-list">
+              {visibleExamples.map((example, index) => (
+                <div className="example-component" key={index}>
+                  <div className="example-header">
+                    <h3 className="example-title">
+                      {inputs.technique === "one-shot"
+                        ? "Example"
+                        : `Example ${index + 1}`}
+                    </h3>
+                    {inputs.technique === "few-shot" && index >= 2 && (
+                      <button
+                        className="remove-example-button"
+                        type="button"
+                        aria-label={`Remove example ${index + 1}`}
+                        title={`Remove example ${index + 1}`}
+                        onClick={() => onRemoveExample(index)}
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M3 4.5h10M6 4.5V3h4v1.5m-5.5 0 .6 8h5.8l.6-8M6.5 7v3.5m3-3.5v3.5"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  <div className="example-fields">
+                    <Field
+                      id={`example-input-${index}`}
+                      label="Example Input"
+                      hint="What question or input should the model learn from?"
+                    >
+                      <textarea
+                        id={`example-input-${index}`}
+                        className="input-area example-area"
+                        placeholder="Enter an example input..."
+                        value={example.input}
+                        onChange={(event) =>
+                          onExampleChange(index, "input", event.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field
+                      id={`example-output-${index}`}
+                      label="Expected Output"
+                      hint="What would an ideal answer look like?"
+                    >
+                      <textarea
+                        id={`example-output-${index}`}
+                        className="input-area example-area"
+                        placeholder="Enter the ideal response..."
+                        value={example.output}
+                        onChange={(event) =>
+                          onExampleChange(index, "output", event.target.value)
+                        }
+                      />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {inputs.technique === "few-shot" && (
+              <button
+                className="button button-quiet add-example-button"
+                type="button"
+                onClick={onAddExample}
+              >
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 3v10M3 8h10"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                Add example
+              </button>
+            )}
+          </div>
+        )}
 
         <Field id="constraints" label="Constraints & rules" hint="Optional">
           <textarea
