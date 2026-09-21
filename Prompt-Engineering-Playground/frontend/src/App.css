@@ -248,6 +248,90 @@
   min-height: 69px;
 }
 
+.examples-section {
+  margin-bottom: 18px;
+}
+
+.examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.example-component {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(13, 16, 22, 0.55);
+}
+
+.example-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.example-title {
+  margin: 0;
+  color: #b8c0ce;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.remove-example-button {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #8d97a6;
+  border: 1px solid #303744;
+  border-radius: 6px;
+  background: #171b23;
+  transition: color 130ms ease, border-color 130ms ease, background 130ms ease;
+}
+
+.remove-example-button:hover {
+  color: #f28a85;
+  border-color: #70413f;
+  background: #251817;
+}
+
+.remove-example-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.example-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.example-fields .field {
+  margin-bottom: 0;
+}
+
+.example-fields .field-heading {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.example-area {
+  min-height: 72px;
+}
+
+.add-example-button {
+  margin-top: 10px;
+}
+
+.add-example-button svg {
+  width: 14px;
+  height: 14px;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -663,6 +747,11 @@
   .field-row {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+
+  .example-fields {
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .field-row .field {
