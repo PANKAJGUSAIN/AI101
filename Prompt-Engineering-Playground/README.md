@@ -65,9 +65,10 @@ The frontend will not contain a secret LLM provider API key. Requests to the pro
 Prompt-Engineering-Playground/
 ├── README.md
 ├── frontend/
-│   └── .gitkeep
+│   └── ...
 └── backend/
-    └── .gitkeep
+    ├── package.json
+    └── server.js
 ```
 
 ## Technology plan
@@ -77,3 +78,19 @@ Prompt-Engineering-Playground/
 | Frontend | React, JavaScript, CSS, Vite | Prompt form, technique selection, preview, response UI |
 | Backend | Node.js, Express | API endpoint, validation, provider integration |
 | AI | An LLM provider API (to be selected) | Generate responses from prompts |
+
+## Getting started
+
+### Backend
+
+```sh
+cd backend
+npm install
+npm run dev
+```
+
+The server listens on port `3000` by default (or the port set in `PORT`). Request `GET http://localhost:3000/api/hello` to receive:
+
+```json
+{ "message": "Hello, world!" }
+```
