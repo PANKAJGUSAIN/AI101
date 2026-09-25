@@ -7,7 +7,7 @@ A hands-on Generative AI learning project built as part of interview preparation
 
 ## Project goal
 
-Build a web application where a user can compose a prompt by specifying a task, context, constraints, and an output format. The user can choose a prompting technique, preview the assembled prompt, and copy it. In a later phase, the application will send prompts to an LLM through a backend API and display the generated response.
+Build a web application where a user can compose a prompt by specifying a task, context, constraints, and an output format. The user can choose a prompting technique, preview the assembled prompt, and copy it. The application sends prompts to Google Gemini through the backend API and displays the generated response.
 
 ## Learning objectives
 
@@ -31,7 +31,7 @@ Build a web application where a user can compose a prompt by specifying a task, 
    - Role-based
 5. Generate and preview the composed prompt.
 6. Copy the prompt for reuse.
-7. In a later phase, submit the prompt to an LLM through the backend.
+7. Submit the prompt to Google Gemini through the backend.
 8. Display the model response and handle loading, validation, and errors.
 
 ## High-level architecture
@@ -76,8 +76,8 @@ Prompt-Engineering-Playground/
 | Layer | Planned technology | Responsibility |
 |---|---|---|
 | Frontend | React, JavaScript, CSS, Vite | Prompt form, technique selection, preview, response UI |
-| Backend | Node.js, Express | API endpoint, validation, provider integration |
-| AI | An LLM provider API (to be selected) | Generate responses from prompts |
+| Backend | Node.js, Express, TypeScript | API endpoint, validation, provider integration |
+| AI | Google Gemini API | Generate responses from prompts |
 
 ## Getting started
 
@@ -85,12 +85,22 @@ Prompt-Engineering-Playground/
 
 ```sh
 cd backend
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-The server listens on port `3000` by default (or the port set in `PORT`). Request `GET http://localhost:3000/api/hello` to receive:
+Set `GEMINI_API_KEY` in `backend/.env`; keep this file private. The server listens on port `5000` by default (or the port set in `PORT`).
+
+- `GET http://localhost:5000/api/health` checks server health.
+- `POST http://localhost:5000/api/generate` accepts:
 
 ```json
-{ "message": "Hello, world!" }
+{ "prompt": "Explain prompt engineering in one sentence." }
+```
+
+and responds with:
+
+```json
+{ "response": "..." }
 ```
