@@ -58,7 +58,7 @@ function PromptPreview({
       )}
       <div className="copy-status" role="status" aria-live="polite">{copyStatus}</div>
       <div className="preview-footer">
-        <span><span className="footer-lock">⌑</span> Your prompts stay in this browser</span>
+        <span><span className="footer-lock">⌑</span> Gemini receives prompts only on request; the API key stays server-side</span>
         <span className="footer-mark">PROMPT<span>LAB</span></span>
       </div>
     </section>

@@ -2,6 +2,14 @@ import type { FormEvent, ReactNode } from "react";
 
 export type Technique = "zero-shot" | "one-shot" | "few-shot" | "role-based";
 
+export type GenerateRequest = {
+  prompt: string;
+};
+
+export type GenerateResponse = {
+  response: string;
+};
+
 export type PromptInputs = {
   task: string;
   context: string;
@@ -49,4 +57,12 @@ export type PromptPreviewProps = {
   technique: Technique;
   copyStatus: string;
   onCopy: () => void;
+};
+
+export type ResponsePanelProps = {
+  canGenerate: boolean;
+  generatedResponse: string;
+  isGenerating: boolean;
+  generationError: string;
+  onGenerateResponse: () => void;
 };

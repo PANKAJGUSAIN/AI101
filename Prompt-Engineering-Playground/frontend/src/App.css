@@ -112,7 +112,7 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 18px;
 }
@@ -400,6 +400,11 @@
   background: var(--accent);
 }
 
+.button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .button-primary:hover {
   background: #d0fb8d;
 }
@@ -436,7 +441,8 @@
   height: 14px;
 }
 
-.preview-panel {
+.preview-panel,
+.response-panel {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -469,6 +475,10 @@
 .copy-button svg {
   width: 14px;
   height: 14px;
+}
+
+.response-controls {
+  margin-bottom: 16px;
 }
 
 .preview-empty {
@@ -576,7 +586,8 @@
   color: var(--accent);
 }
 
-.prompt-output {
+.prompt-output,
+.response-output {
   min-height: 450px;
   flex: 1;
   overflow: hidden;
@@ -615,7 +626,8 @@
   height: 5px;
 }
 
-.prompt-output pre {
+.prompt-output pre,
+.response-output pre {
   max-height: 470px;
   overflow: auto;
   margin: 0;
@@ -626,6 +638,22 @@
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.generation-status,
+.generation-error {
+  margin: 0;
+  padding: 14px 17px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.generation-status {
+  color: #a9b393;
+}
+
+.generation-error {
+  color: #f28a85;
 }
 
 .copy-status {
@@ -683,6 +711,16 @@
   font-style: normal;
 }
 
+@media (max-width: 1150px) {
+  .workspace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .builder-panel {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 860px) {
   .app-shell {
     width: min(650px, calc(100% - 40px));
@@ -692,16 +730,22 @@
     grid-template-columns: 1fr;
   }
 
+  .builder-panel {
+    grid-column: auto;
+  }
+
   .panel {
     min-height: unset;
   }
 
-  .preview-panel {
+  .preview-panel,
+  .response-panel {
     min-height: 580px;
   }
 
   .preview-empty,
-  .prompt-output {
+  .prompt-output,
+  .response-output {
     min-height: 440px;
   }
 }
@@ -758,12 +802,14 @@
     margin-bottom: 18px;
   }
 
-  .preview-panel {
+  .preview-panel,
+  .response-panel {
     min-height: 535px;
   }
 
   .preview-empty,
-  .prompt-output {
+  .prompt-output,
+  .response-output {
     min-height: 390px;
   }
 
