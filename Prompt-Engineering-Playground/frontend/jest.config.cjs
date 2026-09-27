@@ -9,6 +9,8 @@ module.exports = {
       "ts-jest",
       {
         tsconfig: {
+          target: "ES2022",
+          lib: ["ES2022", "DOM"],
           jsx: "react-jsx",
           module: "CommonJS",
           moduleResolution: "Node",

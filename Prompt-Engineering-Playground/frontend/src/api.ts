@@ -1,19 +1,10 @@
-import type { GenerateRequest, GenerateResponse } from "./types";
+import type { GenerateRequest } from "./types";
 
-const GENERATE_ENDPOINT = "http://localhost:5000/api/generate";
+const GENERATE_ENDPOINT = "http://localhost:5000/api/generate/stream";
 
 type ApiError = {
   error: string;
 };
-
-function isGenerateResponse(value: unknown): value is GenerateResponse {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "response" in value &&
-    typeof value.response === "string"
-  );
-}
 
 function isApiError(value: unknown): value is ApiError {
   return (
@@ -24,10 +15,24 @@ function isApiError(value: unknown): value is ApiError {
   );
 }
 
-export async function generateResponse(
+async function getApiError(response: Response): Promise<string> {
+  try {
+    const result: unknown = await response.json();
+    if (isApiError(result)) {
+      return result.error;
+    }
+  } catch {
+    return `The request failed with status ${response.status}.`;
+  }
+
+  return `The request failed with status ${response.status}.`;
+}
+
+export async function streamGenerateResponse(
   prompt: string,
   signal: AbortSignal,
-): Promise<string> {
+  onChunk: (chunk: string) => void,
+): Promise<void> {
   const request: GenerateRequest = { prompt };
   let response: Response;
 
@@ -49,24 +54,51 @@ export async function generateResponse(
     );
   }
 
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("The backend returned an invalid response.");
-  }
-
   if (!response.ok) {
-    throw new Error(
-      isApiError(result)
-        ? result.error
-        : `The request failed with status ${response.status}.`,
-    );
+    throw new Error(await getApiError(response));
   }
 
-  if (!isGenerateResponse(result)) {
-    throw new Error("The backend returned an invalid response.");
+  if (!response.body) {
+    throw new Error("The backend did not return a readable response stream.");
   }
 
-  return result.response;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+
+      const chunk = decoder.decode(value, { stream: true });
+      console.log("Chunk received:", {
+        time: new Date().toISOString(),
+        size: chunk.length,
+        text: chunk,
+      });
+      if (chunk) {
+        onChunk(chunk);
+      }
+    }
+
+    const finalChunk = decoder.decode();
+    if (finalChunk) {
+      onChunk(finalChunk);
+    }
+  } catch (error) {
+    if (
+      signal.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      throw error;
+    }
+
+    throw new Error("The response stream ended unexpectedly.", {
+      cause: error,
+    });
+  } finally {
+    reader.releaseLock();
+  }
 }
