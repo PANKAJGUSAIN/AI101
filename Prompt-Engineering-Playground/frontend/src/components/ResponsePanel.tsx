@@ -5,7 +5,9 @@ function ResponsePanel({
   generatedResponse,
   isGenerating,
   generationError,
+  generationStatus,
   onGenerateResponse,
+  onCancelResponse,
 }: ResponsePanelProps) {
   const showEmptyState = !generatedResponse && !isGenerating && !generationError;
 
@@ -34,6 +36,15 @@ function ResponsePanel({
         >
           {isGenerating ? "Generating..." : "Generate response"}
         </button>
+        {isGenerating && (
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={onCancelResponse}
+          >
+            Cancel
+          </button>
+        )}
       </div>
 
       {generatedResponse && (
@@ -47,7 +58,13 @@ function ResponsePanel({
 
       {isGenerating && (
         <p className="generation-status" role="status">
-          Gemini is generating a response...
+          Gemini is generating a response. Text appears as it arrives...
+        </p>
+      )}
+
+      {generationStatus && (
+        <p className="generation-status" role="status">
+          {generationStatus}
         </p>
       )}
 

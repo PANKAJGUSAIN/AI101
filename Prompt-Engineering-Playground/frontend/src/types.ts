@@ -64,5 +64,7 @@ export type ResponsePanelProps = {
   generatedResponse: string;
   isGenerating: boolean;
   generationError: string;
+  generationStatus: string;
   onGenerateResponse: () => void;
+  onCancelResponse: () => void;
 };

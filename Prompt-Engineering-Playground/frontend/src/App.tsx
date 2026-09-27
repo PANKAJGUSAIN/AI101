@@ -7,7 +7,7 @@ import PromptBuilder from "./components/PromptBuilder";
 import PromptPreview from "./components/PromptPreview";
 import ResponsePanel from "./components/ResponsePanel";
 
-import { generateResponse } from "./api";
+import { streamGenerateResponse } from "./api";
 import { buildPrompt } from "./helper";
 
 import { INITIAL_INPUTS } from "./constants";
@@ -25,6 +25,7 @@ function App() {
   const [generatedResponse, setGeneratedResponse] = useState("");
   const [isGeneratingResponse, setIsGeneratingResponse] = useState(false);
   const [generationError, setGenerationError] = useState("");
+  const [generationStatus, setGenerationStatus] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const activeRequestRef = useRef<AbortController | null>(null);
 
@@ -78,6 +79,7 @@ function App() {
     setGeneratedPrompt(prompt);
     setGeneratedResponse("");
     setGenerationError("");
+    setGenerationStatus("");
     setCopyStatus("");
   };
 
@@ -91,15 +93,18 @@ function App() {
     setGeneratedResponse("");
     setIsGeneratingResponse(true);
     setGenerationError("");
+    setGenerationStatus("");
 
     try {
-      const response = await generateResponse(
+      await streamGenerateResponse(
         generatedPrompt,
         controller.signal,
+        (chunk) => {
+          if (activeRequestRef.current === controller) {
+            setGeneratedResponse((current) => current + chunk);
+          }
+        },
       );
-      if (activeRequestRef.current === controller) {
-        setGeneratedResponse(response);
-      }
     } catch (error) {
       if (controller.signal.aborted) {
         return;
@@ -117,6 +122,13 @@ function App() {
     }
   };
 
+  const handleCancelResponse = () => {
+    activeRequestRef.current?.abort();
+    activeRequestRef.current = null;
+    setIsGeneratingResponse(false);
+    setGenerationStatus("Generation cancelled. Partial response is shown.");
+  };
+
   const handleReset = () => {
     activeRequestRef.current?.abort();
     activeRequestRef.current = null;
@@ -125,6 +137,7 @@ function App() {
     setGeneratedPrompt("");
     setGeneratedResponse("");
     setGenerationError("");
+    setGenerationStatus("");
     setCopyStatus("");
   };
 
@@ -164,7 +177,9 @@ function App() {
           generatedResponse={generatedResponse}
           isGenerating={isGeneratingResponse}
           generationError={generationError}
+          generationStatus={generationStatus}
           onGenerateResponse={handleGenerateResponse}
+          onCancelResponse={handleCancelResponse}
         />
       </div>
       <PageFooter />
