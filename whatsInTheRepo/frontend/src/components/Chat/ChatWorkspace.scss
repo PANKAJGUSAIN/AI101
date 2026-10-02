@@ -1,0 +1,27 @@
+.chatWorkspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+
+  @media (max-width: 800px) {
+    min-height: 50vh;
+    border-bottom: 1px solid var(--witp-color-border);
+  }
+}
+
+.workspaceHeader {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--witp-color-border);
+
+  .panelTitle {
+    font-size: 1.375rem;
+  }
+}
+
+.workspacePlaceholder {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 2rem 1rem;
+  text-align: center;
+}

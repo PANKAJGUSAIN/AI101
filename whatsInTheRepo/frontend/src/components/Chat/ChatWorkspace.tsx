@@ -1,15 +1,17 @@
+import './ChatWorkspace.scss'
+
 export function ChatWorkspace() {
   return (
-    <main className="chat-workspace panel">
-      <header className="workspace-header">
-        <p className="panel-kicker">Repository assistant</p>
-        <h1 className="panel-title">Chat workspace</h1>
+    <main className="chatWorkspace panel">
+      <header className="workspaceHeader">
+        <p className="panelKicker">Repository assistant</p>
+        <h1 className="panelTitle">Chat workspace</h1>
       </header>
       <section
-        className="workspace-placeholder"
+        className="workspacePlaceholder"
         aria-label="Chat workspace placeholder"
       >
-        <p className="placeholder-copy">
+        <p className="placeholderCopy">
           The repository conversation workspace will appear here.
         </p>
       </section>

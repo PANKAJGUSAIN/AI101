@@ -1,0 +1,7 @@
+.codeExplorer {
+  border-left: 1px solid var(--witp-color-border);
+
+  @media (max-width: 800px) {
+    border-left: 0;
+  }
+}
