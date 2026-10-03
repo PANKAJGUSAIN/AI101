@@ -19,6 +19,13 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      'no-console': 'error',
+      'padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: 'import', next: 'const' },
+        { blankLine: 'always', prev: '*', next: 'export' },
+        { blankLine: 'always', prev: '*', next: 'return' },
+      ],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
