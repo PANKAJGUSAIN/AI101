@@ -26,13 +26,11 @@ export function RepositoryUrlForm() {
   return (
     <form className="repositoryForm" noValidate onSubmit={handleSubmit}>
       <div className="repositoryInputGroup">
-        <label className="repositoryInputLabel" htmlFor="repositoryUrl">
+        <label className="visuallyHidden" htmlFor="repositoryUrl">
           GitHub repository URL
         </label>
         <input
-          aria-describedby={
-            validationMessage ? 'repositoryUrlError' : 'repositoryUrlHelper'
-          }
+          aria-describedby={validationMessage ? 'repositoryUrlError' : undefined}
           aria-invalid={Boolean(validationMessage)}
           autoComplete="url"
           className="repositoryInput"
@@ -46,13 +44,9 @@ export function RepositoryUrlForm() {
           type="url"
           value={repositoryUrl}
         />
-        {validationMessage ? (
+        {validationMessage && (
           <p className="repositoryError" id="repositoryUrlError" role="alert">
             {validationMessage}
-          </p>
-        ) : (
-          <p className="repositoryHelper" id="repositoryUrlHelper">
-            Loading repositories is not connected yet.
           </p>
         )}
         <button className="repositorySubmitButton" type="submit">

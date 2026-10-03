@@ -1,27 +1,219 @@
 .chatWorkspace {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--witp-color-border);
+  background: #f9fbff;
 
   @media (max-width: 800px) {
-    min-height: 50vh;
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 70vh;
+    border-right: 0;
     border-bottom: 1px solid var(--witp-color-border);
   }
 }
 
-.workspaceHeader {
-  padding-bottom: 1.5rem;
+.chatToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--witp-color-border);
+  background: var(--witp-color-surface);
+}
 
-  .panelTitle {
-    font-size: 1.375rem;
+.chatBreadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--witp-color-muted);
+  font-size: 0.75rem;
+
+  strong {
+    color: var(--witp-color-text);
+    font-size: 0.8125rem;
   }
 }
 
-.workspacePlaceholder {
+.chatIcon {
+  color: var(--witp-color-accent);
+  font-size: 1rem;
+}
+
+.breadcrumbDivider {
+  color: var(--witp-color-border-strong);
+}
+
+.explorerToolbarTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--witp-color-border);
+  border-radius: 0.35rem;
+  color: var(--witp-color-text);
+  background: var(--witp-color-surface);
+  font-size: 0.65rem;
+
+  span {
+    color: var(--witp-color-muted);
+  }
+}
+
+.chatBody {
   display: grid;
-  flex: 1;
+  min-height: 0;
   place-items: center;
-  padding: 2rem 1rem;
+  overflow: auto;
+  padding: 2rem 1.25rem;
+}
+
+.emptyState {
+  width: min(100%, 38rem);
   text-align: center;
+}
+
+.emptyStateIcon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0 auto 0.75rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  color: var(--witp-color-accent);
+  background: #eeedff;
+  font-size: 1.5rem;
+}
+
+.emptyStateEyebrow {
+  margin: 0 0 0.6rem;
+  color: var(--witp-color-accent);
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.emptyState h1 {
+  margin: 0;
+  color: var(--witp-color-text);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  letter-spacing: -0.035em;
+}
+
+.emptyStateDescription {
+  margin: 0.65rem 0 1.2rem;
+  color: var(--witp-color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.suggestionList {
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+.suggestionLabel {
+  margin: 0 0 0.15rem;
+  color: var(--witp-color-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.suggestionItem {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.15rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--witp-color-border);
+  border-radius: 0.45rem;
+  color: var(--witp-color-text);
+  background: var(--witp-color-surface);
+  font-size: 0.7rem;
+
+  > span:first-child,
+  .suggestionArrow {
+    color: var(--witp-color-accent);
+  }
+
+  .suggestionArrow {
+    justify-self: end;
+    color: var(--witp-color-muted);
+  }
+}
+
+.chatComposer {
+  padding: 0.6rem 1rem 0.45rem;
+  border-top: 1px solid var(--witp-color-border);
+  background: var(--witp-color-surface);
+}
+
+.composerInputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem;
+  border: 1px solid var(--witp-color-border-strong);
+  border-radius: 0.55rem;
+  background: var(--witp-color-surface);
+}
+
+.composerInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.35rem;
+  border: 0;
+  outline: 0;
+  color: var(--witp-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--witp-color-accent);
+    outline-offset: -1px;
+  }
+}
+
+.composerSendButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--witp-color-on-accent);
+  background: var(--witp-color-accent);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.composerHint {
+  margin: 0.35rem 0 0;
+  color: var(--witp-color-muted);
+  font-size: 0.6rem;
+}
+
+@media (max-width: 520px) {
+  .emptyState h1 {
+    font-size: 1.25rem;
+  }
+
+  .chatBody {
+    padding: 1.5rem 1rem;
+  }
 }

@@ -1,7 +1,13 @@
 .sidebar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  min-height: 100vh;
   border-right: 1px solid var(--witp-color-border);
 
   @media (max-width: 800px) {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 0;
     border-right: 0;
     border-bottom: 1px solid var(--witp-color-border);
   }

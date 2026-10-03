@@ -7,11 +7,16 @@
   grid-template-columns:
     minmax(200px, var(--witp-sidebar-width)) minmax(0, 1fr)
     minmax(260px, var(--witp-explorer-width));
-  min-height: 100vh;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  min-height: 640px;
   background: var(--witp-color-background);
 
   @media (max-width: 800px) {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    height: auto;
+    min-height: 100vh;
   }
 }
 

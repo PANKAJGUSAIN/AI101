@@ -1,16 +1,21 @@
 import { ChatWorkspace } from "./components/Chat";
 import { CodeExplorer } from "./components/CodeExplorer";
+import { RepositoryHeader } from "./components/RepositoryHeader";
+import { RepositoryProvider } from "./components/RepositoryHeader/RepositoryProvider";
 import { Sidebar } from "./components/Sidebar";
 
 import "./App.scss";
 
 function App() {
   return (
-    <div className="appShell">
-      <Sidebar />
-      <ChatWorkspace />
-      <CodeExplorer />
-    </div>
+    <RepositoryProvider>
+      <div className="appShell">
+        <Sidebar />
+        <RepositoryHeader />
+        <ChatWorkspace />
+        <CodeExplorer />
+      </div>
+    </RepositoryProvider>
   );
 }
 

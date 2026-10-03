@@ -6,33 +6,35 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'label label'
     'input button'
     'feedback feedback';
-  align-items: start;
-  column-gap: 0.75rem;
-  row-gap: 0.4rem;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 0;
 }
 
-.repositoryInputLabel {
-  grid-area: label;
-  color: var(--witp-color-text);
-  font-size: 0.875rem;
-  font-weight: 600;
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 .repositoryInput {
   grid-area: input;
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.65rem 0.75rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--witp-color-border);
   border-radius: 0.375rem;
   color: var(--witp-color-text);
-  background: var(--witp-color-surface);
+  background: var(--witp-color-input);
   font: inherit;
+  font-size: 0.75rem;
 
   &:focus-visible {
     border-color: var(--witp-color-accent);
@@ -43,14 +45,14 @@
 
 .repositorySubmitButton {
   grid-area: button;
-  align-self: stretch;
-  min-height: 2.75rem;
-  padding: 0.65rem 1rem;
+  height: 2.5rem;
+  padding: 0.5rem 0.875rem;
   border: 0;
   border-radius: 0.375rem;
   color: var(--witp-color-on-accent);
   background: var(--witp-color-accent);
   font: inherit;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -65,26 +67,20 @@
   }
 }
 
-.repositoryHelper,
 .repositoryError {
   grid-area: feedback;
   margin: 0;
-  font-size: 0.8125rem;
-}
-
-.repositoryHelper {
-  color: var(--witp-color-muted);
+  font-size: 0.75rem;
 }
 
 .repositoryError {
   color: var(--witp-color-error);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 520px) {
   .repositoryInputGroup {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'label'
       'input'
       'feedback'
       'button';

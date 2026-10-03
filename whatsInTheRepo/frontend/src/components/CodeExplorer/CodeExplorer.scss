@@ -1,7 +1,197 @@
 .codeExplorer {
+  grid-column: 3;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
   border-left: 1px solid var(--witp-color-border);
+  background: var(--witp-color-surface);
 
   @media (max-width: 800px) {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 24rem;
     border-left: 0;
   }
+}
+
+.codeExplorerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--witp-color-border);
+}
+
+.codeExplorerTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  > span {
+    color: var(--witp-color-accent);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--witp-color-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+}
+
+.explorerExpand {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1px solid var(--witp-color-border);
+  border-radius: 0.35rem;
+  color: var(--witp-color-muted);
+  background: var(--witp-color-surface);
+  font: inherit;
+}
+
+.fileBrowserHeading {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.7rem 0.75rem 0.4rem;
+  color: var(--witp-color-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  span:last-child {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+.fileSearch {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.25rem 0.65rem 0.55rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--witp-color-border);
+  border-radius: 0.375rem;
+  color: var(--witp-color-muted);
+  background: var(--witp-color-surface);
+
+  > span:first-child {
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--witp-color-text);
+    background: transparent;
+    font: inherit;
+    font-size: 0.7rem;
+  }
+
+  &:focus-within {
+    border-color: var(--witp-color-accent);
+  }
+}
+
+.fileTree {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.5rem 0.75rem;
+  color: var(--witp-color-text);
+  font-size: 0.7rem;
+}
+
+.fileTreeFolder {
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.5rem;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+
+.nestedFolder {
+  margin-left: 0.65rem;
+}
+
+.treeChevron {
+  width: 0.6rem;
+  color: var(--witp-color-muted);
+  text-align: center;
+}
+
+.folderIcon {
+  color: #97a8c3;
+  font-size: 0.68rem;
+}
+
+.fileTreeItem {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.5rem;
+  margin-left: 1.65rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    background: #f2f3ff;
+  }
+}
+
+.fileIcon {
+  color: #4b83d0;
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+
+.neutralFileIcon {
+  color: var(--witp-color-muted);
+  font-size: 0.7rem;
+}
+
+.codeExplorerFooter {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.75rem;
+  border-top: 1px solid var(--witp-color-border);
+  color: var(--witp-color-muted);
+  background: #f8faff;
+  font-size: 0.65rem;
+}
+
+.codeExplorerFooter span:first-child {
+  color: #94a3b8;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
 }

@@ -7,10 +7,7 @@ export function RepositoryIdentity() {
 
   return (
     <div className="repositoryIdentity">
-      <div>
-        <p className="repositoryHeaderEyebrow">Static sample data</p>
-        <h3 className="repositoryName">{repository.repositoryName}</h3>
-      </div>
+      <h2 className="repositoryName">{repository.repositoryName}</h2>
       <p className="repositoryDescription">{repository.description}</p>
     </div>
   )
