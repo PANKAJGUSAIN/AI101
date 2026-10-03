@@ -1,8 +1,8 @@
-import { ChatWorkspace } from './components/Chat'
-import { CodeExplorer } from './components/CodeExplorer'
-import { Sidebar } from './components/Sidebar'
+import { ChatWorkspace } from "./components/Chat";
+import { CodeExplorer } from "./components/CodeExplorer";
+import { Sidebar } from "./components/Sidebar";
 
-import './App.scss'
+import "./App.scss";
 
 function App() {
   return (
@@ -11,7 +11,7 @@ function App() {
       <ChatWorkspace />
       <CodeExplorer />
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

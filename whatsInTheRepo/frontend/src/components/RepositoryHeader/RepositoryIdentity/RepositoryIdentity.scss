@@ -1,0 +1,28 @@
+.repositoryIdentity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.repositoryName {
+  margin: 0;
+  color: var(--witp-color-text);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.repositoryDescription {
+  max-width: 30rem;
+  margin: 0;
+  color: var(--witp-color-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .repositoryIdentity {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
