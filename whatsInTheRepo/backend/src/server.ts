@@ -1,0 +1,11 @@
+import { app } from './app'
+import { config } from './config/env'
+
+const server = app.listen(config.port, () => {
+  console.info(`RepoMind backend listening on http://localhost:${config.port}`)
+})
+
+server.on('error', (error: NodeJS.ErrnoException) => {
+  console.error('Failed to start RepoMind backend:', error)
+  process.exitCode = 1
+})
