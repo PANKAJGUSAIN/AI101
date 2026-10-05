@@ -149,25 +149,12 @@
   clip-path: inset(50%);
 }
 
-.rmSecondaryActions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.85rem;
-}
-
 .rmSamples {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.rmSamplesLabel {
-  margin-right: 0.15rem;
-  color: var(--rm-secondary);
-  font-size: 0.68rem;
+  margin-top: 0.85rem;
 }
 
 .rmSampleChip {
@@ -189,25 +176,6 @@
     border-color: var(--rm-border);
     color: var(--rm-text-accent);
     background: #fffafd;
-  }
-}
-
-.rmDemoLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0;
-  border: 0;
-  color: var(--rm-text-accent);
-  background: transparent;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 650;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--rm-action);
   }
 }
 
@@ -240,10 +208,6 @@
     width: 100%;
   }
 
-  .rmSecondaryActions {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

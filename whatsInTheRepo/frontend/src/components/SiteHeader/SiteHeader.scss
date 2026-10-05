@@ -31,8 +31,7 @@
   gap: clamp(1.1rem, 3vw, 2.45rem);
 }
 
-.rmNavLink,
-.rmNavAction {
+.rmNavLink {
   color: #e6e3ea;
   font: inherit;
   font-size: 0.78rem;
@@ -45,26 +44,6 @@
 
 .rmNavStatic {
   cursor: default;
-}
-
-.rmNavAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 40px;
-  padding: 0 1rem;
-  border: 1px solid #444551;
-  border-radius: 0.72rem;
-  background: #2d2e39;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease;
-
-  &:hover {
-    border-color: #676873;
-    background: #353642;
-  }
 }
 
 @media (max-width: 560px) {
@@ -81,15 +60,4 @@
     display: none;
   }
 
-  .rmNavAction {
-    min-height: 36px;
-    padding: 0 0.75rem;
-    font-size: 0.7rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rmNavAction {
-    transition: none;
-  }
 }

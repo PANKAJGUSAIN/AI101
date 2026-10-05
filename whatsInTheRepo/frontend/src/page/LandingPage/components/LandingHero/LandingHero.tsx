@@ -2,10 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { GitHubIcon } from '../../../../icons'
-import {
-  DEFAULT_DEMO_REPOSITORY,
-  SAMPLE_REPOSITORIES,
-} from '../../../../constants'
+import { SAMPLE_REPOSITORIES } from '../../../../constants'
 import { parseGitHubRepositoryUrl } from '../../../../helper'
 
 import './LandingHero.scss'
@@ -20,13 +17,6 @@ export function LandingHero() {
   function navigateToIndexing(owner: string, repo: string) {
     const search = new URLSearchParams({ owner, repo })
     navigate(`/indexing?${search.toString()}`)
-  }
-
-  function viewDemo() {
-    navigateToIndexing(
-      DEFAULT_DEMO_REPOSITORY.owner,
-      DEFAULT_DEMO_REPOSITORY.name,
-    )
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -97,29 +87,22 @@ export function LandingHero() {
         )}
       </form>
 
-      <div className="rmSecondaryActions">
-        <div className="rmSamples">
-          <span className="rmSamplesLabel">Try a sample repository</span>
-          {SAMPLE_REPOSITORIES.map((repository) => (
-            <button
-              className="rmSampleChip"
-              key={`${repository.owner}/${repository.name}`}
-              onClick={() => {
-                setRepositoryUrl(
-                  `https://github.com/${repository.owner}/${repository.name}`,
-                )
-                setValidationMessage(null)
-              }}
-              type="button"
-            >
-              {repository.owner}/{repository.name}
-            </button>
-          ))}
-        </div>
-        <button className="rmDemoLink" onClick={viewDemo} type="button">
-          View demo
-          <span aria-hidden="true">↗</span>
-        </button>
+      <div className="rmSamples">
+        {SAMPLE_REPOSITORIES.map((repository) => (
+          <button
+            className="rmSampleChip"
+            key={`${repository.owner}/${repository.name}`}
+            onClick={() => {
+              setRepositoryUrl(
+                `https://github.com/${repository.owner}/${repository.name}`,
+              )
+              setValidationMessage(null)
+            }}
+            type="button"
+          >
+            {repository.owner}/{repository.name}
+          </button>
+        ))}
       </div>
     </section>
   )
