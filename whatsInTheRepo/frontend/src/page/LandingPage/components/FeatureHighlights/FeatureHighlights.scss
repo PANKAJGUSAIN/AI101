@@ -1,0 +1,111 @@
+.rmFeatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: clamp(3.5rem, 7vw, 5.35rem);
+  scroll-margin-top: 1.5rem;
+}
+
+.rmFeatureCard {
+  min-height: 157px;
+  padding: 1.22rem 1.25rem 1.1rem;
+  border: 1px solid var(--rm-border);
+  border-radius: 1rem;
+  background: var(--rm-card);
+  box-shadow: 0 3px 12px rgb(44 46 57 / 2.5%);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: #e8c9d6;
+    box-shadow: 0 10px 24px rgb(44 46 57 / 7%);
+  }
+
+  h2 {
+    margin: 0.62rem 0 0.45rem;
+    color: var(--rm-editor);
+    font-size: 0.96rem;
+    font-weight: 690;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    max-width: 250px;
+    margin: 0;
+    color: var(--rm-secondary);
+    font-size: 0.72rem;
+    line-height: 1.55;
+  }
+}
+
+.rmFeatureTopline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rmFeatureNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 23px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  color: var(--rm-text-accent);
+  background: var(--rm-accent);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.rmFeatureIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 0.55rem;
+  color: var(--rm-text-accent);
+  background: #fff7fa;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .rmFeatures {
+    gap: 0.7rem;
+  }
+
+  .rmFeatureCard {
+    padding: 1rem;
+  }
+
+  .rmFeatureCard p {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .rmFeatures {
+    grid-template-columns: 1fr;
+    margin-top: 3rem;
+  }
+
+  .rmFeatureCard {
+    min-height: 0;
+  }
+
+  .rmFeatureCard p {
+    max-width: 340px;
+    font-size: 0.73rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmFeatureCard {
+    transition: none;
+  }
+}

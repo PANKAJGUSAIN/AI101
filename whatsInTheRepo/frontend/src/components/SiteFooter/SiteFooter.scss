@@ -1,0 +1,25 @@
+.rmLandingFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 56px;
+  padding: 0 clamp(1.25rem, 5vw, 4.5rem);
+  border-top: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  font-size: 0.65rem;
+
+  span:last-child {
+    color: var(--rm-secondary);
+  }
+}
+
+@media (max-width: 560px) {
+  .rmLandingFooter {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+  }
+}

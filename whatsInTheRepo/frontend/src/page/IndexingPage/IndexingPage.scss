@@ -1,0 +1,31 @@
+.rmIndexing {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.rmIndexingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.43rem 0.72rem;
+  border-radius: 999px;
+  color: var(--rm-text-accent);
+  background: var(--rm-accent);
+  font-size: 0.65rem;
+  font-weight: 680;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+
+  span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--rm-action);
+    box-shadow: 0 0 0 3px rgb(216 18 91 / 12%);
+  }
+}
+
+.rmIndexing .rmLandingFooter {
+  margin-top: auto;
+}

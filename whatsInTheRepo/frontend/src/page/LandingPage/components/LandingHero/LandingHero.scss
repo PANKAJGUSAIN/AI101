@@ -1,0 +1,253 @@
+.rmHero {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: clamp(3.1rem, 7.2vw, 5.2rem) 0 0;
+  text-align: center;
+}
+
+.rmEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.55rem;
+  padding: 0.48rem 0.82rem;
+  border-radius: 999px;
+  color: var(--rm-text-accent);
+  background: var(--rm-accent);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.rmEyebrowDot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--rm-action);
+  box-shadow: 0 0 0 3px rgb(216 18 91 / 12%);
+}
+
+.rmHero h1 {
+  margin: 0;
+  color: var(--rm-editor);
+  font-size: clamp(2.75rem, 6.3vw, 4.35rem);
+  font-weight: 760;
+  letter-spacing: -0.075em;
+  line-height: 1.05;
+
+  span {
+    display: block;
+    color: var(--rm-action);
+  }
+}
+
+.rmHeroDescription {
+  max-width: 550px;
+  margin: 1rem auto 1.85rem;
+  color: var(--rm-secondary);
+  font-size: clamp(0.94rem, 1.6vw, 1.04rem);
+  line-height: 1.65;
+}
+
+.rmRepositoryForm {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 64px;
+  padding: 0.45rem 0.5rem 0.45rem 1.05rem;
+  border: 1px solid var(--rm-border);
+  border-radius: 0.95rem;
+  background: var(--rm-card);
+  box-shadow:
+    0 5px 16px rgb(44 46 57 / 4%),
+    0 1px 2px rgb(44 46 57 / 3%);
+  text-align: left;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &:focus-within {
+    border-color: rgb(216 18 91 / 45%);
+    box-shadow:
+      0 0 0 4px rgb(216 18 91 / 9%),
+      0 5px 16px rgb(44 46 57 / 4%);
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem 0;
+    border: 0;
+    outline: 0;
+    color: var(--rm-text);
+    background: transparent;
+    font: inherit;
+    font-size: 0.88rem;
+
+    &::placeholder {
+      color: #96929e;
+      opacity: 1;
+    }
+  }
+}
+
+.rmInputIcon {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--rm-editor);
+}
+
+.rmSubmitButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.68rem;
+  min-height: 42px;
+  padding: 0 1.08rem;
+  border: 0;
+  border-radius: 0.62rem;
+  color: #fff;
+  background: var(--rm-action);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    background 150ms ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    background: #c30f51;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgb(216 18 91 / 30%);
+    outline-offset: 2px;
+  }
+}
+
+.rmValidationMessage {
+  grid-column: 1 / -1;
+  margin: 0.05rem 0 0.25rem;
+  color: var(--rm-error);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.rmVisuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.rmSecondaryActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+}
+
+.rmSamples {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rmSamplesLabel {
+  margin-right: 0.15rem;
+  color: var(--rm-secondary);
+  font-size: 0.68rem;
+}
+
+.rmSampleChip {
+  min-height: 28px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--rm-secondary);
+  background: #fff;
+  font: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
+
+  &:hover {
+    border-color: var(--rm-border);
+    color: var(--rm-text-accent);
+    background: #fffafd;
+  }
+}
+
+.rmDemoLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0;
+  border: 0;
+  color: var(--rm-text-accent);
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--rm-action);
+  }
+}
+
+@media (max-width: 560px) {
+  .rmHero {
+    padding-top: 3rem;
+  }
+
+  .rmHero h1 {
+    font-size: clamp(2.55rem, 12vw, 3.5rem);
+  }
+
+  .rmHeroDescription {
+    max-width: 390px;
+    font-size: 0.9rem;
+  }
+
+  .rmRepositoryForm {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .rmRepositoryForm input {
+    font-size: 0.8rem;
+  }
+
+  .rmSubmitButton {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .rmSecondaryActions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmSubmitButton {
+    transition: none;
+  }
+}
