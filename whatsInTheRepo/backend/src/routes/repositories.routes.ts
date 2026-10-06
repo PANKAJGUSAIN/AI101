@@ -1,7 +1,7 @@
 import { Router } from 'express'
 
-import { validateRepositoryUrl } from '../controllers/repositories.controller'
+import { getRepositoryMetadata } from '../controllers/repositories.controller'
 
 export const repositoriesRouter = Router()
 
-repositoriesRouter.post('/', validateRepositoryUrl)
+repositoriesRouter.post('/', getRepositoryMetadata)

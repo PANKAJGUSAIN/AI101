@@ -1,23 +1,33 @@
-import type { Request, Response } from 'express'
+import type { Request, Response } from "express";
 
-import { parseGitHubRepositoryUrl } from '../services/repositories.service'
-import type {
-  RepositoryUrlValidationErrorResponse,
-  RepositoryUrlValidationResponse,
-} from '../types/repository'
+import { fetchGitHubRepositoryMetadata } from "../services/github";
+import { parseGitHubRepositoryUrl } from "../services/repositories";
 
-export function validateRepositoryUrl(
+import type { RepositoryMetadata } from "../services/github";
+import type { RepositoryApiErrorResponse } from "../types/repository";
+
+export async function getRepositoryMetadata(
   request: Request,
-  response: Response<
-    RepositoryUrlValidationResponse | RepositoryUrlValidationErrorResponse
-  >,
-): void {
-  const result = parseGitHubRepositoryUrl(request.body)
+  response: Response<RepositoryMetadata | RepositoryApiErrorResponse>,
+): Promise<void> {
+  const validationResult = parseGitHubRepositoryUrl(request.body);
 
-  if (!result.valid) {
-    response.status(400).json({ message: result.message })
-    return
+  if (!validationResult.valid) {
+    response.status(400).json({ message: validationResult.message });
+    return;
   }
 
-  response.status(200).json(result.data)
+  const metadataResult = await fetchGitHubRepositoryMetadata(
+    validationResult.data.owner,
+    validationResult.data.repository,
+  );
+
+  if (!metadataResult.ok) {
+    response
+      .status(metadataResult.statusCode)
+      .json({ message: metadataResult.message });
+    return;
+  }
+
+  response.status(200).json(metadataResult.data);
 }

@@ -1,7 +1,5 @@
-import type {
-  RepositoryUrlValidationResponse,
-  RepositoryUrlValidationResult,
-} from '../types/repository'
+import { isRecord, isValidRepositoryPathSegment } from './helper'
+import type { ParsedRepositoryUrl, RepositoryUrlValidationResult } from './types'
 
 const invalidUrlMessage =
   'repositoryUrl must be a valid HTTPS GitHub repository URL.'
@@ -68,7 +66,10 @@ export function parseGitHubRepositoryUrl(
     return { valid: false, message: invalidUrlMessage }
   }
 
-  if (!isValidPathSegment(owner) || !isValidPathSegment(repository)) {
+  if (
+    !isValidRepositoryPathSegment(owner) ||
+    !isValidRepositoryPathSegment(repository)
+  ) {
     return { valid: false, message: invalidUrlMessage }
   }
 
@@ -80,25 +81,11 @@ export function parseGitHubRepositoryUrl(
     return { valid: false, message: ownerAndRepositoryMessage }
   }
 
-  const data: RepositoryUrlValidationResponse = {
-    message: 'GitHub repository URL is valid',
+  const data: ParsedRepositoryUrl = {
     owner,
     repository,
     repositoryUrl: `https://github.com/${owner}/${repository}`,
   }
 
   return { valid: true, data }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isValidPathSegment(value: string): boolean {
-  return (
-    value.length > 0 &&
-    value !== '.' &&
-    value !== '..' &&
-    /^[A-Za-z0-9._-]+$/.test(value)
-  )
 }

@@ -1,14 +1,3 @@
-export interface RepositoryUrlValidationResponse {
-  message: 'GitHub repository URL is valid'
-  owner: string
-  repository: string
-  repositoryUrl: string
-}
-
-export interface RepositoryUrlValidationErrorResponse {
+export interface RepositoryApiErrorResponse {
   message: string
 }
-
-export type RepositoryUrlValidationResult =
-  | { valid: true; data: RepositoryUrlValidationResponse }
-  | { valid: false; message: string }
