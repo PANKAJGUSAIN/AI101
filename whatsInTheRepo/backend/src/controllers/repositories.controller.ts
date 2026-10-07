@@ -1,33 +1,37 @@
 import type { Request, Response } from "express";
 
-import { fetchGitHubRepositoryMetadata } from "../services/github";
-import { parseGitHubRepositoryUrl } from "../services/repositories";
+import {
+  createRepository,
+  getRepositoryInitializationStatus,
+} from "../services/repositories";
 
-import type { RepositoryMetadata } from "../services/github";
+import type { RepositoryStatusResponse } from "../services/repositories";
 import type { RepositoryApiErrorResponse } from "../types/repository";
 
-export async function getRepositoryMetadata(
+export async function createRepositoryRecord(
   request: Request,
-  response: Response<RepositoryMetadata | RepositoryApiErrorResponse>,
+  response: Response<{ repositoryId: string } | RepositoryApiErrorResponse>,
 ): Promise<void> {
-  const validationResult = parseGitHubRepositoryUrl(request.body);
+  const result = await createRepository(request.body);
 
-  if (!validationResult.valid) {
-    response.status(400).json({ message: validationResult.message });
+  if (!result.ok) {
+    response.status(result.statusCode).json({ message: result.message });
     return;
   }
 
-  const metadataResult = await fetchGitHubRepositoryMetadata(
-    validationResult.data.owner,
-    validationResult.data.repository,
-  );
+  response.status(202).json(result.data);
+}
 
-  if (!metadataResult.ok) {
-    response
-      .status(metadataResult.statusCode)
-      .json({ message: metadataResult.message });
+export function getRepositoryStatus(
+  request: Request<{ repositoryId: string }>,
+  response: Response<RepositoryStatusResponse | RepositoryApiErrorResponse>,
+): void {
+  const result = getRepositoryInitializationStatus(request.params.repositoryId);
+
+  if (!result.ok) {
+    response.status(result.statusCode).json({ message: result.message });
     return;
   }
 
-  response.status(200).json(metadataResult.data);
+  response.status(200).json(result.data);
 }

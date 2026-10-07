@@ -1,5 +1,16 @@
+import * as crypto from 'node:crypto'
+
+import { fetchGitHubRepositoryMetadata } from '../github'
 import { isRecord, isValidRepositoryPathSegment } from './helper'
-import type { ParsedRepositoryUrl, RepositoryUrlValidationResult } from './types'
+import { getRepositoryById, storeRepository } from './store'
+import type {
+  CreateRepositoryResult,
+  GetRepositoryStatusResult,
+  ParsedRepositoryUrl,
+  RepositoryRecord,
+  RepositoryStatusResponse,
+  RepositoryUrlValidationResult,
+} from './types'
 
 const invalidUrlMessage =
   'repositoryUrl must be a valid HTTPS GitHub repository URL.'
@@ -88,4 +99,120 @@ export function parseGitHubRepositoryUrl(
   }
 
   return { valid: true, data }
+}
+
+export async function createRepository(
+  body: unknown,
+): Promise<CreateRepositoryResult> {
+  const validationResult = parseGitHubRepositoryUrl(body)
+
+  if (!validationResult.valid) {
+    return {
+      ok: false,
+      statusCode: 400,
+      message: validationResult.message,
+    }
+  }
+
+  const repositoryId = crypto.randomUUID()
+  const repository: RepositoryRecord = {
+    repositoryId,
+    owner: validationResult.data.owner,
+    name: validationResult.data.repository,
+    repositoryUrl: validationResult.data.repositoryUrl,
+    createdAt: new Date().toISOString(),
+    status: 'initializing',
+    currentStage: 'fetching_metadata',
+    progress: 50,
+    repository: null,
+  }
+
+  storeRepository(repository)
+  setImmediate(() => {
+    void initializeRepository(repositoryId)
+  })
+
+  return { ok: true, data: { repositoryId } }
+}
+
+export function getRepositoryInitializationStatus(
+  repositoryId: string,
+): GetRepositoryStatusResult {
+  const record = getRepositoryById(repositoryId)
+  if (!record) {
+    return {
+      ok: false,
+      statusCode: 404,
+      message: 'Repository initialization was not found.',
+    }
+  }
+
+  const data: RepositoryStatusResponse = {
+    repositoryId: record.repositoryId,
+    status: record.status,
+    currentStage: record.currentStage,
+    progress: record.progress,
+  }
+
+  if (record.status === 'completed' && record.repository) {
+    data.repository = {
+      name: record.repository.name,
+      fullName: record.repository.fullName,
+      defaultBranch: record.repository.defaultBranch,
+      language: record.repository.language,
+      htmlUrl: record.repository.htmlUrl,
+    }
+  }
+
+  if (record.status === 'failed' && record.error) {
+    data.error = record.error
+  }
+
+  return { ok: true, data }
+}
+
+async function initializeRepository(repositoryId: string): Promise<void> {
+  const record = getRepositoryById(repositoryId)
+  if (!record) {
+    return
+  }
+
+  try {
+    const metadataResult = await fetchGitHubRepositoryMetadata(
+      record.owner,
+      record.name,
+    )
+
+    if (!metadataResult.ok) {
+      storeRepository({
+        ...record,
+        status: 'failed',
+        currentStage: 'failed',
+        error: metadataResult.message,
+      })
+      return
+    }
+
+    const storingRecord: RepositoryRecord = {
+      ...record,
+      currentStage: 'storing_repository',
+      progress: 90,
+      repository: metadataResult.data,
+    }
+    storeRepository(storingRecord)
+
+    storeRepository({
+      ...storingRecord,
+      status: 'completed',
+      currentStage: 'completed',
+      progress: 100,
+    })
+  } catch {
+    storeRepository({
+      ...record,
+      status: 'failed',
+      currentStage: 'failed',
+      error: 'Repository initialization failed unexpectedly. Please try again.',
+    })
+  }
 }

@@ -33,10 +33,12 @@ src/services/
     ├── helper.ts
     ├── index.ts
     ├── service.ts
+    ├── store.ts
     └── types.ts
 ```
 
 `health.service.ts` remains a small standalone service for the health check.
+`repositories/store.ts` provides process-local initialization records and lookup by ID. Repository creation returns an ID immediately; metadata retrieval and status updates run asynchronously.
 
 Keep route declarations thin and avoid putting business logic in routes or controllers. Services should return typed results and should not write Express responses. Controllers translate those results into HTTP status codes and response bodies.
 
