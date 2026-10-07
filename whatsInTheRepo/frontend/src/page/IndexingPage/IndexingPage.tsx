@@ -1,30 +1,196 @@
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 
 import { SiteFooter } from '../../components/SiteFooter'
 import { SiteHeader } from '../../components/SiteHeader'
-import { DEFAULT_DEMO_REPOSITORY } from '../../constants'
-import { parseGitHubRepositoryUrl } from '../../helper'
 import { IndexingProgressCard } from './components/IndexingProgressCard'
+
+import { useRepositoryContext } from '../../context/RepositoryContext'
+
+import type {
+  RepositoryApiErrorResponse,
+  RepositoryInitializationStatusResponse,
+} from '../../types'
 
 import './IndexingPage.scss'
 
+const apiUrl = 'http://localhost:5000/api/repositories'
+const pollIntervalMs = 1500
+
 export function IndexingPage() {
-  const [searchParams] = useSearchParams()
-  const repository =
-    parseGitHubRepositoryUrl(
-      `https://github.com/${searchParams.get('owner') ?? ''}/${searchParams.get('repo') ?? ''}`,
-    ) ?? DEFAULT_DEMO_REPOSITORY
+  const navigate = useNavigate()
+  const {
+    repositoryUrl,
+    repositoryId,
+    setRepositoryId,
+    setRepository,
+  } = useRepositoryContext()
+  const [status, setStatus] =
+    useState<RepositoryInitializationStatusResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const initializationRequest = useRef<Promise<string> | null>(null)
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const resolveTimeout = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (!repositoryUrl || repositoryId) {
+      return
+    }
+
+    let active = true
+    if (!initializationRequest.current) {
+      initializationRequest.current = fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repositoryUrl }),
+      }).then(async (response) => {
+        const result = (await response.json()) as
+          | { repositoryId: string }
+          | RepositoryApiErrorResponse
+
+        if (!response.ok) {
+          throw new Error(
+            'message' in result
+              ? result.message
+              : 'Repository initialization could not be started.',
+          )
+        }
+
+        if (!('repositoryId' in result) || !result.repositoryId) {
+          throw new Error('The RepoMind API returned an invalid response.')
+        }
+
+        return result.repositoryId
+      })
+    }
+
+    initializationRequest.current
+      .then((id) => {
+        if (active) {
+          setRepositoryId(id)
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (!active) {
+          return
+        }
+
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'Repository initialization failed. Please try again.',
+        )
+      })
+
+    return () => {
+      active = false
+    }
+  }, [repositoryId, repositoryUrl, setRepositoryId])
+
+  useEffect(() => {
+    if (!repositoryId) {
+      return
+    }
+
+    const id = repositoryId
+    let active = true
+    let statusRequest: AbortController | null = null
+
+    async function pollRepositoryStatus(): Promise<void> {
+      while (active) {
+        statusRequest = new AbortController()
+        const response = await fetch(
+          `${apiUrl}/${encodeURIComponent(id)}/status`,
+          { signal: statusRequest.signal },
+        )
+        const result = (await response.json()) as
+          | RepositoryInitializationStatusResponse
+          | RepositoryApiErrorResponse
+
+        if (!response.ok) {
+          throw new Error(
+            'message' in result
+              ? result.message
+              : 'Unable to retrieve repository initialization status.',
+          )
+        }
+
+        if (!('status' in result)) {
+          throw new Error('The RepoMind API returned an invalid status response.')
+        }
+
+        if (!active) {
+          return
+        }
+
+        setStatus(result)
+
+        if (result.status === 'failed') {
+          setError(result.error ?? 'Repository initialization failed.')
+
+          return
+        }
+
+        if (result.status === 'completed') {
+          setRepository(result.repository ?? null)
+          navigate(`/repo/${encodeURIComponent(id)}`, { replace: true })
+
+          return
+        }
+
+        await new Promise<void>((resolve) => {
+          resolveTimeout.current = resolve
+          timeout.current = setTimeout(() => {
+            timeout.current = null
+            resolveTimeout.current = null
+            resolve()
+          }, pollIntervalMs)
+        })
+      }
+    }
+
+    void pollRepositoryStatus().catch((requestError: unknown) => {
+      if (!active || isAbortError(requestError)) {
+        return
+      }
+
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Unable to retrieve repository initialization status.',
+      )
+    })
+
+    return () => {
+      active = false
+      if (timeout.current !== null) {
+        clearTimeout(timeout.current)
+        timeout.current = null
+      }
+      resolveTimeout.current?.()
+      resolveTimeout.current = null
+      statusRequest?.abort()
+    }
+  }, [navigate, repositoryId, setRepository])
+
+  if (!repositoryUrl) {
+    return <Navigate replace to="/" />
+  }
 
   return (
     <main className="rmPage rmIndexing">
       <SiteHeader>
         <span className="rmIndexingBadge">
           <span aria-hidden="true" />
-          Demo indexing preview
+          Repository initialization
         </span>
       </SiteHeader>
-      <IndexingProgressCard repository={repository} />
+      <IndexingProgressCard error={error} status={status} />
       <SiteFooter />
     </main>
   )
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
 }

@@ -1,39 +1,53 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { GitHubIcon } from '../../../../icons'
-import { SAMPLE_REPOSITORIES } from '../../../../constants'
-import { parseGitHubRepositoryUrl } from '../../../../helper'
+import { GitHubIcon } from "../../../../icons";
 
-import './LandingHero.scss'
+import { useRepositoryContext } from "../../../../context/RepositoryContext";
+
+import { parseGitHubRepositoryUrl } from "../../../../helper";
+
+import { SAMPLE_REPOSITORIES } from "../../../../constants";
+
+import "./LandingHero.scss";
 
 export function LandingHero() {
-  const navigate = useNavigate()
-  const [repositoryUrl, setRepositoryUrl] = useState('')
+  const navigate = useNavigate();
+
+  const {
+    setRepositoryUrl: setActiveRepositoryUrl,
+    setRepositoryId,
+    setRepository,
+  } = useRepositoryContext();
+  const [repositoryUrl, setRepositoryUrl] = useState("");
   const [validationMessage, setValidationMessage] = useState<string | null>(
     null,
-  )
+  );
 
-  function navigateToIndexing(owner: string, repo: string) {
-    const search = new URLSearchParams({ owner, repo })
-    navigate(`/indexing?${search.toString()}`)
+  function navigateToIndexing() {
+    navigate("/indexing");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const repository = parseGitHubRepositoryUrl(repositoryUrl)
+    const repository = parseGitHubRepositoryUrl(repositoryUrl);
 
     if (!repository) {
       setValidationMessage(
-        'Enter a GitHub repository URL like https://github.com/owner/repository.',
-      )
+        "Enter a GitHub repository URL like https://github.com/owner/repository.",
+      );
 
-      return
+      return;
     }
 
-    setValidationMessage(null)
-    navigateToIndexing(repository.owner, repository.name)
+    setValidationMessage(null);
+    setActiveRepositoryUrl(
+      `https://github.com/${repository.owner}/${repository.name}`,
+    );
+    setRepositoryId(null);
+    setRepository(null);
+    navigateToIndexing();
   }
 
   return (
@@ -58,15 +72,15 @@ export function LandingHero() {
         <GitHubIcon className="rmInputIcon" />
         <input
           aria-describedby={
-            validationMessage ? 'rm-repository-error' : undefined
+            validationMessage ? "rm-repository-error" : undefined
           }
           aria-invalid={Boolean(validationMessage)}
           autoComplete="url"
           id="rm-repository-url"
           name="repositoryUrl"
           onChange={(event) => {
-            setRepositoryUrl(event.currentTarget.value)
-            setValidationMessage(null)
+            setRepositoryUrl(event.currentTarget.value);
+            setValidationMessage(null);
           }}
           placeholder="Enter GitHub repository URL..."
           type="url"
@@ -95,8 +109,8 @@ export function LandingHero() {
             onClick={() => {
               setRepositoryUrl(
                 `https://github.com/${repository.owner}/${repository.name}`,
-              )
-              setValidationMessage(null)
+              );
+              setValidationMessage(null);
             }}
             type="button"
           >
@@ -105,5 +119,5 @@ export function LandingHero() {
         ))}
       </div>
     </section>
-  )
+  );
 }

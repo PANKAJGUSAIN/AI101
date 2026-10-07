@@ -83,10 +83,10 @@
 
   span {
     display: block;
-    width: 65%;
     height: 100%;
     border-radius: inherit;
     background: var(--rm-action);
+    transition: width 180ms ease;
   }
 }
 
@@ -104,17 +104,6 @@
     color: var(--rm-text-accent);
     font-size: 0.7rem;
   }
-}
-
-.rmDemoTag {
-  padding: 0.23rem 0.42rem;
-  border-radius: 0.3rem;
-  color: var(--rm-text-accent);
-  background: #fff4f8;
-  font-size: 0.53rem;
-  font-weight: 700;
-  letter-spacing: 0.045em;
-  white-space: nowrap;
 }
 
 .rmStageList {
@@ -175,37 +164,15 @@
   background: #e7d5df;
 }
 
-.rmIndexingNote {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
+.rmIndexingError {
   margin: 1.65rem 0 0;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid #f0e2e8;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #efc7d1;
   border-radius: 0.65rem;
-  color: var(--rm-secondary);
-  background: #fff9fb;
+  color: #9c2743;
+  background: #fff4f6;
+  font-size: 0.75rem;
   text-align: left;
-
-  > span {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 17px;
-    height: 17px;
-    border: 1px solid #e8becd;
-    border-radius: 50%;
-    color: var(--rm-text-accent);
-    font-size: 0.63rem;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.67rem;
-    line-height: 1.5;
-  }
 }
 
 @media (max-width: 520px) {
@@ -216,15 +183,6 @@
 
   .rmIndexingBranch {
     margin-bottom: 1.7rem;
-  }
-
-  .rmProgressSummary {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-  }
-
-  .rmDemoTag {
-    grid-column: 2;
-    justify-self: start;
   }
 
   .rmStage {

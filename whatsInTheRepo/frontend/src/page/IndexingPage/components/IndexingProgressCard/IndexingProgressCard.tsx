@@ -1,85 +1,107 @@
 import { GitHubIcon } from '../../../../icons'
-import type { GitHubRepository } from '../../../../types'
+
+import { useRepositoryContext } from '../../../../context/RepositoryContext'
+
+import type { RepositoryInitializationStatusResponse } from '../../../../types'
 
 import './IndexingProgressCard.scss'
 
+const stages = [
+  { stage: 'fetching_metadata', title: 'Fetching repository metadata' },
+  { stage: 'storing_repository', title: 'Storing repository information' },
+] as const
+
 interface IndexingProgressCardProps {
-  repository: GitHubRepository
+  error: string | null
+  status: RepositoryInitializationStatusResponse | null
 }
 
-const stages = [
-  { title: 'Connecting to GitHub', status: 'Complete' },
-  { title: 'Fetching repository metadata', status: 'Complete' },
-  { title: 'Building file structure', status: 'Complete' },
-  { title: 'Processing source files', status: 'In progress' },
-  { title: 'Generating AI context', status: 'Waiting' },
-]
-
 export function IndexingProgressCard({
-  repository,
+  error,
+  status,
 }: IndexingProgressCardProps) {
+  const { repositoryUrl } = useRepositoryContext()
+  const repositoryName =
+    status?.repository?.fullName ??
+    repositoryUrl?.replace(/^https:\/\/github\.com\//, '') ??
+    'Connecting to GitHub'
+
   return (
-    <section
-      aria-labelledby="rm-indexing-title"
-      className="rmIndexingCard"
-    >
+    <section aria-labelledby="rm-indexing-title" className="rmIndexingCard">
       <div className="rmIndexingIcon">
         <GitHubIcon />
       </div>
       <p className="rmIndexingOverline">Repository overview</p>
-      <h1 id="rm-indexing-title">
-        <span>{repository.owner}</span>
-        <span className="rmIndexingSlash">/</span>
-        {repository.name}
-      </h1>
+      <h1 id="rm-indexing-title">{repositoryName}</h1>
       <p className="rmIndexingBranch">
         <span className="rmBranchGlyph" aria-hidden="true">
           ⑂
         </span>
-        Default branch <strong>main</strong>
+        Default branch{' '}
+        <strong>{status?.repository?.defaultBranch ?? '—'}</strong>
       </p>
 
       <div
-        aria-label="Demo indexing progress: 65 percent"
+        aria-label={`Repository initialization progress: ${status?.progress ?? 0} percent`}
+        aria-valuemax={100}
+        aria-valuemin={0}
+        aria-valuenow={status?.progress ?? 0}
         className="rmProgressTrack"
-        role="img"
+        role="progressbar"
       >
-        <span />
+        <span style={{ width: `${status?.progress ?? 0}%` }} />
       </div>
       <div className="rmProgressSummary">
-        <strong>65%</strong>
-        <span>Building your repository context...</span>
-        <span className="rmDemoTag">STATIC PREVIEW</span>
+        <strong>{status?.progress ?? 0}%</strong>
+        <span>
+          {error
+            ? 'Repository initialization failed.'
+            : status?.status === 'completed'
+              ? 'Repository information is ready.'
+              : status?.currentStage === 'storing_repository'
+                ? 'Saving repository information...'
+                : 'Fetching repository metadata...'}
+        </span>
       </div>
 
-      <ol aria-label="Repository indexing stages" className="rmStageList">
-        {stages.map(({ title, status }) => {
-          const stageClass =
-            status === 'Complete'
-              ? 'isComplete'
-              : status === 'In progress'
-                ? 'isCurrent'
-                : 'isWaiting'
+      <ol aria-label="Repository initialization stages" className="rmStageList">
+        {stages.map(({ stage, title }) => {
+          const completed =
+            status?.status === 'completed' ||
+            (stage === 'fetching_metadata' &&
+              status?.currentStage === 'storing_repository')
+          const current =
+            !error &&
+            status?.status !== 'completed' &&
+            status?.currentStage === stage
+          const stageClass = completed
+            ? 'isComplete'
+            : current
+              ? 'isCurrent'
+              : 'isWaiting'
+          const stageStatus = completed
+            ? 'Complete'
+            : current
+              ? 'In progress'
+              : 'Waiting'
 
           return (
             <li className={`rmStage ${stageClass}`} key={title}>
               <span aria-hidden="true" className="rmStageIndicator">
-                {status === 'Complete' ? '✓' : ''}
+                {completed ? '✓' : ''}
               </span>
               <span className="rmStageTitle">{title}</span>
-              <span className="rmStageStatus">{status}</span>
+              <span className="rmStageStatus">{stageStatus}</span>
             </li>
           )
         })}
       </ol>
 
-      <div className="rmIndexingNote">
-        <span aria-hidden="true">i</span>
-        <p>
-          This is a static UI preview. RepoMind has not fetched or processed
-          this repository.
-        </p>
-      </div>
+      {error && (
+        <div className="rmIndexingError" role="alert">
+          {error}
+        </div>
+      )}
     </section>
   )
 }
