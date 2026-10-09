@@ -1,2 +1,10 @@
-export { fetchGitHubRepositoryMetadata } from './service'
-export type { RepositoryMetadata, RepositoryMetadataResult } from './types'
+export {
+  fetchGitHubRepositoryMetadata,
+  fetchGitHubRepositoryTreeSha,
+} from './service'
+export type {
+  RepositoryMetadata,
+  RepositoryMetadataResult,
+  RepositoryTreeSha,
+  RepositoryTreeShaResult,
+} from './types'

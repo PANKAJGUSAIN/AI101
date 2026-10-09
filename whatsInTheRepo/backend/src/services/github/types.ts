@@ -10,6 +10,14 @@ export interface GitHubRepositoryApiResponse {
   html_url: string
 }
 
+export interface GitHubRepositoryCommitApiResponse {
+  commit: {
+    tree: {
+      sha: string
+    }
+  }
+}
+
 export interface RepositoryMetadata {
   name: string
   fullName: string
@@ -22,6 +30,14 @@ export interface RepositoryMetadata {
   htmlUrl: string
 }
 
+export interface RepositoryTreeSha {
+  treeSha: string
+}
+
 export type RepositoryMetadataResult =
   | { ok: true; data: RepositoryMetadata }
+  | { ok: false; statusCode: 404 | 429 | 502; message: string }
+
+export type RepositoryTreeShaResult =
+  | { ok: true; data: RepositoryTreeSha }
   | { ok: false; statusCode: 404 | 429 | 502; message: string }
