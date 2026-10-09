@@ -15,5 +15,6 @@
   7. Types
   8. Style files
 - Omit empty import groups and keep imports within each group alphabetized where practical.
+- In components, group context hooks, state hooks, refs, and memoization/callback hooks (`useMemo` and `useCallback`) separately, with one blank line between each group.
 - Preserve the client-only scope; do not add a backend or LLM API unless requested.
 - Run `npm run build` and `npm run lint` from the frontend directory after code changes.

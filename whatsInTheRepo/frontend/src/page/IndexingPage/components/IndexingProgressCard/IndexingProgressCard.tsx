@@ -97,6 +97,32 @@ export function IndexingProgressCard({
         })}
       </ol>
 
+      {status?.status === 'completed' && status.repository && (
+        <section
+          aria-labelledby="rm-repository-result-title"
+          className="rmRepositoryResult"
+          aria-live="polite"
+        >
+          <p className="rmIndexingOverline">Initialization result</p>
+          <h2 id="rm-repository-result-title">
+            {status.repository.fullName}
+          </h2>
+          <dl>
+            <div>
+              <dt>Default branch</dt>
+              <dd>{status.repository.defaultBranch}</dd>
+            </div>
+            <div>
+              <dt>Language</dt>
+              <dd>{status.repository.language ?? 'Not specified'}</dd>
+            </div>
+          </dl>
+          <a href={status.repository.htmlUrl} rel="noreferrer" target="_blank">
+            View repository on GitHub
+          </a>
+        </section>
+      )}
+
       {error && (
         <div className="rmIndexingError" role="alert">
           {error}

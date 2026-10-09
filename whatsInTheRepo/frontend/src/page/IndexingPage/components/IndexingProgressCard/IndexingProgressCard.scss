@@ -164,6 +164,57 @@
   background: #e7d5df;
 }
 
+.rmRepositoryResult {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--rm-border);
+  border-radius: 0.8rem;
+  background: #fffafd;
+  text-align: left;
+
+  h2 {
+    margin: 0 0 0.8rem;
+    color: var(--rm-editor);
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+  }
+
+  dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.72rem;
+  }
+
+  dt {
+    color: var(--rm-muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--rm-editor);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  a {
+    color: var(--rm-text-accent);
+    font-size: 0.72rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
 .rmIndexingError {
   margin: 1.65rem 0 0;
   padding: 0.8rem 0.9rem;

@@ -13,13 +13,8 @@ import "./LandingHero.scss";
 
 export function LandingHero() {
   const navigate = useNavigate();
-
-  const {
-    setRepositoryUrl: setActiveRepositoryUrl,
-    setRepositoryId,
-    setRepository,
-  } = useRepositoryContext();
-  const [repositoryUrl, setRepositoryUrl] = useState("");
+  const { repositoryUrl, setRepositoryUrl, setRepositoryId, setRepository } =
+    useRepositoryContext();
   const [validationMessage, setValidationMessage] = useState<string | null>(
     null,
   );
@@ -31,7 +26,7 @@ export function LandingHero() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const repository = parseGitHubRepositoryUrl(repositoryUrl);
+    const repository = parseGitHubRepositoryUrl(repositoryUrl ?? "");
 
     if (!repository) {
       setValidationMessage(
@@ -42,7 +37,7 @@ export function LandingHero() {
     }
 
     setValidationMessage(null);
-    setActiveRepositoryUrl(
+    setRepositoryUrl(
       `https://github.com/${repository.owner}/${repository.name}`,
     );
     setRepositoryId(null);
@@ -84,7 +79,7 @@ export function LandingHero() {
           }}
           placeholder="Enter GitHub repository URL..."
           type="url"
-          value={repositoryUrl}
+          value={repositoryUrl ?? ""}
         />
         <button className="rmSubmitButton" type="submit">
           Analyze repository

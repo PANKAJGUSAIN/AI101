@@ -27,6 +27,10 @@ export interface RepositoryInitializationStatusResponse {
   error?: string
 }
 
+export interface RepositoryInitializationAcceptedResponse {
+  repositoryId: string
+}
+
 export interface RepositoryApiErrorResponse {
   message: string
 }
