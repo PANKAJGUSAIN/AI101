@@ -129,6 +129,12 @@
     outline: 3px solid rgb(216 18 91 / 30%);
     outline-offset: 2px;
   }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.72;
+    transform: none;
+  }
 }
 
 .rmValidationMessage {
