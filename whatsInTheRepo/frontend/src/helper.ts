@@ -79,6 +79,8 @@ function isRepositoryInitializationStage(
   return (
     value === 'fetching_metadata' ||
     value === 'fetching_tree_sha' ||
+    value === 'fetching_file_tree' ||
+    value === 'building_file_tree' ||
     value === 'storing_repository' ||
     value === 'completed' ||
     value === 'failed'

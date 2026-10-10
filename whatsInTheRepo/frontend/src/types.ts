@@ -24,6 +24,8 @@ export interface RepositoryInitializationStatusResponse {
   currentStage:
     | 'fetching_metadata'
     | 'fetching_tree_sha'
+    | 'fetching_file_tree'
+    | 'building_file_tree'
     | 'storing_repository'
     | 'completed'
     | 'failed'

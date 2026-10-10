@@ -2,7 +2,9 @@ import type { RepositoryInitializationStatusResponse } from "../../../../types";
 
 export type InitializationStage =
   | "fetching_metadata"
-  | "fetching_tree_sha";
+  | "fetching_tree_sha"
+  | "fetching_file_tree"
+  | "building_file_tree";
 
 interface StageDefinition {
   stage: InitializationStage;
@@ -33,6 +35,20 @@ export const stages: readonly StageDefinition[] = [
       "Looking up the default branch commit to get the tree SHA for the upcoming file-tree step.",
     waitingLabel: "Waiting for the commit response...",
   },
+  {
+    stage: "fetching_file_tree",
+    title: "Fetching repository files",
+    description:
+      "Requesting the repository's recursive file tree from GitHub.",
+    waitingLabel: "Waiting for the repository file tree...",
+  },
+  {
+    stage: "building_file_tree",
+    title: "Preparing repository structure",
+    description:
+      "The flat repository tree is ready for folder-structure processing.",
+    waitingLabel: "Waiting for folder-structure processing...",
+  },
 ];
 
 export function getProgressMessage(
@@ -55,6 +71,14 @@ export function getProgressMessage(
     return "Waiting for the default branch commit...";
   }
 
+  if (status?.currentStage === "fetching_file_tree") {
+    return "Fetching the recursive repository file tree from GitHub...";
+  }
+
+  if (status?.currentStage === "building_file_tree") {
+    return "Repository file tree received; folder-structure processing is next.";
+  }
+
   return "Waiting for repository metadata from GitHub...";
 }
 
@@ -68,11 +92,14 @@ export function getStagePresentation(
   const completed =
     status?.status === "completed" ||
     (stage === "fetching_metadata" && progress >= 70) ||
-    (stage === "fetching_tree_sha" && progress >= 80);
+    (stage === "fetching_tree_sha" && progress >= 80) ||
+    (stage === "fetching_file_tree" && progress >= 90);
   const failed =
     status?.status === "failed" &&
     ((stage === "fetching_metadata" && progress < 70) ||
-      (stage === "fetching_tree_sha" && progress >= 70));
+      (stage === "fetching_tree_sha" && progress >= 70 && progress < 80) ||
+      (stage === "fetching_file_tree" && progress >= 80 && progress < 90) ||
+      (stage === "building_file_tree" && progress >= 90));
   const current =
     !error &&
     !completed &&
