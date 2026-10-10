@@ -4,6 +4,12 @@ export {
   parseGitHubRepositoryUrl,
 } from "./service";
 export { getRepositoryById } from "./store";
+export { buildRepositoryTree } from "./tree";
+export type {
+  RepositoryTreeDirectoryNode,
+  RepositoryTreeFileNode,
+  RepositoryTreeNode,
+} from "./tree";
 export type {
   CreateRepositoryResult,
   GetRepositoryStatusResult,

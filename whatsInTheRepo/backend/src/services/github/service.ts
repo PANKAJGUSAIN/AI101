@@ -1,12 +1,15 @@
 import {
   isGitHubRepositoryApiResponse,
   isGitHubRepositoryCommitApiResponse,
+  isGitHubRepositoryTreeApiResponse,
   metadataFailure,
+  repositoryTreeFailure,
   treeShaFailure,
 } from "./helper";
 import type {
   RepositoryMetadata,
   RepositoryMetadataResult,
+  RepositoryTreeResult,
   RepositoryTreeShaResult,
 } from "./types";
 
@@ -70,6 +73,77 @@ export async function fetchGitHubRepositoryTreeSha(
   }
 
   return { ok: true, data: { treeSha: data.commit.tree.sha } };
+}
+
+export async function fetchGitHubRepositoryTree(
+  owner: string,
+  repository: string,
+  treeSha: string,
+): Promise<RepositoryTreeResult> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "RepoMind",
+        },
+      },
+    );
+  } catch {
+    return repositoryTreeFailure(
+      502,
+      "Unable to reach the GitHub API. Please try again later.",
+    );
+  }
+
+  if (response.status === 404) {
+    return repositoryTreeFailure(
+      404,
+      "GitHub repository tree was not found or is inaccessible.",
+    );
+  }
+
+  if (response.status === 403 || response.status === 429) {
+    return repositoryTreeFailure(
+      429,
+      "GitHub API rate limit exceeded. Please try again later.",
+    );
+  }
+
+  if (!response.ok) {
+    return repositoryTreeFailure(
+      502,
+      "GitHub API request failed. Please try again later.",
+    );
+  }
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return repositoryTreeFailure(
+      502,
+      "GitHub API returned an invalid response.",
+    );
+  }
+
+  if (!isGitHubRepositoryTreeApiResponse(data)) {
+    return repositoryTreeFailure(
+      502,
+      "GitHub API returned an invalid repository tree response.",
+    );
+  }
+
+  return {
+    ok: true,
+    data: {
+      tree: data.tree,
+      truncated: data.truncated,
+    },
+  };
 }
 
 export async function fetchGitHubRepositoryMetadata(

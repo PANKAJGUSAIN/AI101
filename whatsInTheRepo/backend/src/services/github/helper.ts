@@ -1,9 +1,18 @@
 import type {
   GitHubRepositoryCommitApiResponse,
   GitHubRepositoryApiResponse,
+  GitHubRepositoryTreeApiResponse,
   RepositoryMetadataResult,
+  RepositoryTreeResult,
   RepositoryTreeShaResult,
 } from "./types";
+
+export function repositoryTreeFailure(
+  statusCode: 404 | 429 | 502,
+  message: string,
+): RepositoryTreeResult {
+  return { ok: false, statusCode, message };
+}
 
 export function treeShaFailure(
   statusCode: 404 | 429 | 502,
@@ -31,6 +40,17 @@ export function isGitHubRepositoryCommitApiResponse(
   );
 }
 
+export function isGitHubRepositoryTreeApiResponse(
+  value: unknown,
+): value is GitHubRepositoryTreeApiResponse {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.tree) &&
+    value.tree.every(isGitHubRepositoryTreeEntry) &&
+    typeof value.truncated === "boolean"
+  );
+}
+
 export function isGitHubRepositoryApiResponse(
   value: unknown,
 ): value is GitHubRepositoryApiResponse {
@@ -45,6 +65,23 @@ export function isGitHubRepositoryApiResponse(
     typeof value.forks_count === "number" &&
     typeof value.visibility === "string" &&
     typeof value.html_url === "string"
+  );
+}
+
+function isGitHubRepositoryTreeEntry(
+  value: unknown,
+): value is GitHubRepositoryTreeApiResponse["tree"][number] {
+  return (
+    isRecord(value) &&
+    typeof value.path === "string" &&
+    value.path.length > 0 &&
+    (value.type === "blob" || value.type === "tree") &&
+    typeof value.sha === "string" &&
+    value.sha.length > 0 &&
+    (value.size === undefined ||
+      (typeof value.size === "number" &&
+        Number.isFinite(value.size) &&
+        value.size >= 0))
   );
 }
 

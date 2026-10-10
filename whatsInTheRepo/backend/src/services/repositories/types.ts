@@ -1,4 +1,5 @@
-import type { RepositoryMetadata } from "../github";
+import type { RepositoryMetadata, RepositoryTreeEntry } from "../github";
+import type { RepositoryTreeNode } from "./tree";
 
 export interface ParsedRepositoryUrl {
   owner: string;
@@ -31,6 +32,9 @@ export interface RepositoryRecord {
   progress: number;
   repository: RepositoryMetadata | null;
   treeSha: string | null;
+  flatTree: RepositoryTreeEntry[] | null;
+  tree: RepositoryTreeNode[] | null;
+  treeTruncated: boolean;
   error?: string;
 }
 

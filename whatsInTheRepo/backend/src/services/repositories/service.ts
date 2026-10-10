@@ -2,10 +2,12 @@ import * as crypto from "node:crypto";
 
 import {
   fetchGitHubRepositoryMetadata,
+  fetchGitHubRepositoryTree,
   fetchGitHubRepositoryTreeSha,
 } from "../github";
 import { isRecord, isValidRepositoryPathSegment } from "./helper";
 import { getRepositoryById, storeRepository } from "./store";
+import { buildRepositoryTree } from "./tree";
 import type {
   CreateRepositoryResult,
   GetRepositoryStatusResult,
@@ -14,6 +16,7 @@ import type {
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";
+import type { RepositoryTreeNode } from "./tree";
 
 const invalidUrlMessage =
   "repositoryUrl must be a valid HTTPS GitHub repository URL.";
@@ -130,6 +133,9 @@ export async function createRepository(
     progress: 50,
     repository: null,
     treeSha: null,
+    flatTree: null,
+    tree: null,
+    treeTruncated: false,
   };
 
   storeRepository(repository);
@@ -181,13 +187,13 @@ async function initializeRepository(repositoryId: string): Promise<void> {
   try {
     // Stage 1: fetch repository metadata.
     const metadataResult = await fetchGitHubRepositoryMetadata(
-      record.owner,
-      record.name,
+      currentRecord.owner,
+      currentRecord.name,
     );
 
     if (!metadataResult.ok) {
       storeRepository({
-        ...record,
+        ...currentRecord,
         status: "failed",
         currentStage: "failed",
         error: metadataResult.message,
@@ -196,7 +202,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     }
 
     currentRecord = {
-      ...record,
+      ...currentRecord,
       currentStage: "fetching_tree_sha",
       progress: 70,
       repository: metadataResult.data,
@@ -205,8 +211,8 @@ async function initializeRepository(repositoryId: string): Promise<void> {
 
     // Stage 2: fetch the default branch commit's tree SHA.
     const treeShaResult = await fetchGitHubRepositoryTreeSha(
-      record.owner,
-      record.name,
+      currentRecord.owner,
+      currentRecord.name,
       metadataResult.data.defaultBranch,
     );
 
@@ -220,10 +226,82 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       return;
     }
 
+    const treeSha = treeShaResult.data.treeSha;
     currentRecord = {
       ...currentRecord,
+      currentStage: "fetching_file_tree",
       progress: 80,
-      treeSha: treeShaResult.data.treeSha,
+      treeSha,
+    };
+    storeRepository(currentRecord);
+
+    // Stage 3: fetch the recursive repository file tree.
+    const treeResult = await fetchGitHubRepositoryTree(
+      currentRecord.owner,
+      currentRecord.name,
+      treeSha,
+    );
+
+    if (!treeResult.ok) {
+      storeRepository({
+        ...currentRecord,
+        status: "failed",
+        currentStage: "failed",
+        error: treeResult.message,
+      });
+      return;
+    }
+
+    if (treeResult.data.truncated) {
+      storeRepository({
+        ...currentRecord,
+        status: "failed",
+        currentStage: "failed",
+        treeTruncated: true,
+        error:
+          "GitHub returned an incomplete repository tree because the recursive tree response was truncated.",
+      });
+      return;
+    }
+
+    currentRecord = {
+      ...currentRecord,
+      currentStage: "building_file_tree",
+      progress: 90,
+      flatTree: treeResult.data.tree,
+      treeTruncated: false,
+    };
+    storeRepository(currentRecord);
+
+    // Stage 4: create repository Tree
+    let nestedTree: RepositoryTreeNode[];
+    try {
+      nestedTree = buildRepositoryTree(treeResult.data.tree);
+    } catch {
+      currentRecord = {
+        ...currentRecord,
+        status: "failed",
+        currentStage: "failed",
+        error:
+          "Unable to build the nested repository structure from GitHub's file tree.",
+      };
+      storeRepository(currentRecord);
+      return;
+    }
+
+    currentRecord = {
+      ...currentRecord,
+      currentStage: "storing_repository",
+      progress: 95,
+      tree: nestedTree,
+    };
+    storeRepository(currentRecord);
+
+    currentRecord = {
+      ...currentRecord,
+      status: "completed",
+      currentStage: "completed",
+      progress: 100,
     };
     storeRepository(currentRecord);
   } catch {
