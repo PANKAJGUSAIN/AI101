@@ -125,6 +125,7 @@ export function IndexingPage() {
             setError(
               "The completed repository response is missing repository metadata or its file tree.",
             );
+
             return;
           }
 
