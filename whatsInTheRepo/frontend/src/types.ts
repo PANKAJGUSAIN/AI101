@@ -9,8 +9,12 @@ export interface RepositoryMetadata {
 export interface RepositoryStatusMetadata {
   name: string
   fullName: string
+  description?: string | null
   defaultBranch: string
   language: string | null
+  stargazersCount?: number
+  forksCount?: number
+  visibility?: string
   htmlUrl: string
 }
 
@@ -19,6 +23,7 @@ export interface RepositoryInitializationStatusResponse {
   status: 'initializing' | 'completed' | 'failed'
   currentStage:
     | 'fetching_metadata'
+    | 'fetching_tree_sha'
     | 'storing_repository'
     | 'completed'
     | 'failed'

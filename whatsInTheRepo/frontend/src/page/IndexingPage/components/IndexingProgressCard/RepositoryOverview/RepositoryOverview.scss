@@ -1,0 +1,70 @@
+.rmIndexingIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 1.15rem;
+  border-radius: 1.15rem;
+  color: #fff;
+  background: var(--rm-topbar);
+  box-shadow: 0 7px 14px rgb(37 38 49 / 14%);
+
+  svg {
+    width: 29px;
+    height: 29px;
+  }
+}
+
+.rmIndexingOverline {
+  margin: 0 0 0.4rem;
+  color: var(--rm-muted);
+  font-size: 0.65rem;
+  font-weight: 670;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.rmIndexingCard h1 {
+  margin: 0;
+  color: var(--rm-editor);
+  font-size: clamp(1.45rem, 4vw, 1.85rem);
+  font-weight: 740;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+
+  .rmIndexingSlash {
+    padding: 0 0.38rem;
+    color: #bbb5c0;
+    font-weight: 400;
+  }
+}
+
+.rmIndexingBranch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem 0 2.35rem;
+  color: var(--rm-secondary);
+  font-size: 0.73rem;
+
+  strong {
+    padding: 0.2rem 0.48rem;
+    border: 1px solid var(--rm-border);
+    border-radius: 0.4rem;
+    color: var(--rm-editor);
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+}
+
+.rmBranchGlyph {
+  color: var(--rm-muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .rmIndexingBranch {
+    margin-bottom: 1.7rem;
+  }
+}

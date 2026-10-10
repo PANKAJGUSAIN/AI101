@@ -52,8 +52,15 @@ function isRepositoryStatusMetadata(
     isRecord(value) &&
     typeof value.name === 'string' &&
     typeof value.fullName === 'string' &&
+    (value.description === undefined ||
+      typeof value.description === 'string' ||
+      value.description === null) &&
     typeof value.defaultBranch === 'string' &&
     (typeof value.language === 'string' || value.language === null) &&
+    (value.stargazersCount === undefined ||
+      typeof value.stargazersCount === 'number') &&
+    (value.forksCount === undefined || typeof value.forksCount === 'number') &&
+    (value.visibility === undefined || typeof value.visibility === 'string') &&
     typeof value.htmlUrl === 'string'
   )
 }
@@ -71,6 +78,7 @@ function isRepositoryInitializationStage(
 ): value is RepositoryInitializationStatusResponse['currentStage'] {
   return (
     value === 'fetching_metadata' ||
+    value === 'fetching_tree_sha' ||
     value === 'storing_repository' ||
     value === 'completed' ||
     value === 'failed'

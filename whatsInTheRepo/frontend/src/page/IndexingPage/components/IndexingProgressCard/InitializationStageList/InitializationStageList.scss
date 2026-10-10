@@ -1,0 +1,159 @@
+.rmStageList {
+  display: grid;
+  gap: 0.72rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rmStage {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.65rem;
+  min-height: 1.3rem;
+  color: var(--rm-secondary);
+  font-size: 0.74rem;
+}
+
+.rmStageIndicator {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.52rem;
+  font-weight: 750;
+}
+
+.rmStageCopy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.rmStageDescription {
+  color: var(--rm-muted);
+  font-size: 0.65rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.rmStageMetadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.85rem;
+  margin: 0.35rem 0 0;
+  padding: 0.7rem;
+  border: 1px solid var(--rm-border);
+  border-radius: 0.65rem;
+  background: var(--rm-card);
+  font-size: 0.65rem;
+
+  > div {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  dt {
+    color: var(--rm-muted);
+    font-size: 0.58rem;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--rm-editor);
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    color: var(--rm-text-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.rmStageMetadataDescription,
+.rmStageMetadataLink {
+  grid-column: 1 / -1;
+}
+
+.rmStageStatus {
+  color: var(--rm-muted);
+  font-size: 0.65rem;
+  text-align: right;
+}
+
+.rmStage.isComplete .rmStageIndicator {
+  background: var(--rm-success);
+}
+
+.rmStage.isCurrent {
+  color: var(--rm-editor);
+  font-weight: 680;
+
+  .rmStageIndicator {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .rmStageStatus {
+    color: var(--rm-text-accent);
+  }
+}
+
+.rmStageSpinner {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #ead3dd;
+  border-top-color: var(--rm-action);
+  border-radius: 50%;
+  animation: rmStageSpin 0.8s linear infinite;
+}
+
+@keyframes rmStageSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rmStage.isWaiting .rmStageIndicator {
+  background: #e7d5df;
+}
+
+.rmStage.isFailed {
+  color: #9c2743;
+
+  .rmStageIndicator {
+    background: #c94b66;
+  }
+
+  .rmStageStatus {
+    color: #9c2743;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmStageSpinner {
+    animation-duration: 1.8s;
+  }
+}
+
+@media (max-width: 520px) {
+  .rmStage {
+    font-size: 0.68rem;
+  }
+
+  .rmStageStatus {
+    font-size: 0.6rem;
+  }
+}
