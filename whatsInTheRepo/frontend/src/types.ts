@@ -18,6 +18,26 @@ export interface RepositoryStatusMetadata {
   htmlUrl: string
 }
 
+export interface RepositoryTreeFileNode {
+  name: string
+  path: string
+  type: 'file'
+  sha: string
+  size?: number
+}
+
+export interface RepositoryTreeDirectoryNode {
+  name: string
+  path: string
+  type: 'directory'
+  sha: string
+  children: RepositoryTreeNode[]
+}
+
+export type RepositoryTreeNode =
+  | RepositoryTreeDirectoryNode
+  | RepositoryTreeFileNode
+
 export interface RepositoryInitializationStatusResponse {
   repositoryId: string
   status: 'initializing' | 'completed' | 'failed'
@@ -31,6 +51,7 @@ export interface RepositoryInitializationStatusResponse {
     | 'failed'
   progress: number
   repository?: RepositoryStatusMetadata
+  tree?: RepositoryTreeNode[]
   error?: string
 }
 

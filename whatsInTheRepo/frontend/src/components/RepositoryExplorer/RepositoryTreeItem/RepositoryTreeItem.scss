@@ -1,0 +1,93 @@
+.repositoryTreeNode {
+  min-width: 0;
+  list-style: none;
+}
+
+.repositoryTreeButton {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 1.65rem;
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  border-radius: 0.3rem;
+  color: var(--witp-color-text);
+  background: transparent;
+  font: inherit;
+  font-size: 0.7rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: #f2f3ff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--witp-color-accent);
+    outline-offset: -2px;
+  }
+}
+
+.repositoryTreeFile.isSelected {
+  color: #284f88;
+  background: #eaf1fc;
+  font-weight: 650;
+}
+
+.repositoryTreeChevron {
+  flex: 0 0 0.6rem;
+  color: var(--witp-color-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.repositoryTreeFolderIcon {
+  flex: 0 0 auto;
+  color: #97a8c3;
+  font-size: 0.68rem;
+}
+
+.repositoryTreeFileIcon {
+  display: inline-flex;
+  flex: 0 0 1.1rem;
+  align-items: center;
+  justify-content: center;
+  height: 1.1rem;
+  color: #64748b;
+  font-size: 0.53rem;
+  font-weight: 750;
+}
+
+.repositoryTreeFileIcon--typescript {
+  color: #3178c6;
+}
+
+.repositoryTreeFileIcon--javascript {
+  color: #b28a00;
+}
+
+.repositoryTreeFileIcon--markup {
+  color: #a453a7;
+}
+
+.repositoryTreeFileIcon--style {
+  color: #3977bf;
+}
+
+.repositoryTreeFileIcon--data {
+  color: #638a4a;
+}
+
+.repositoryTreeName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repositoryTreeChildren {
+  margin: 0 0 0 0.6rem;
+  padding: 0 0 0 0.35rem;
+  border-left: 1px solid #edf0f5;
+}

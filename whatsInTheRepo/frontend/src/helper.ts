@@ -4,12 +4,17 @@ import type {
   RepositoryInitializationAcceptedResponse,
   RepositoryInitializationStatusResponse,
   RepositoryStatusMetadata,
+  RepositoryTreeNode,
 } from './types'
 
 export function isRepositoryApiErrorResponse(
   value: unknown,
 ): value is RepositoryApiErrorResponse {
   return isRecord(value) && typeof value.message === 'string'
+}
+
+export function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
 }
 
 export function isRepositoryInitializationAcceptedResponse(
@@ -42,7 +47,48 @@ export function isRepositoryInitializationStatusResponse(
     return false
   }
 
+  if (value.tree !== undefined && !isRepositoryTree(value.tree)) {
+    return false
+  }
+
+  if (
+    value.status === 'completed' &&
+    (value.repository === undefined || value.tree === undefined)
+  ) {
+    return false
+  }
+
   return value.error === undefined || typeof value.error === 'string'
+}
+
+function isRepositoryTree(value: unknown): value is RepositoryTreeNode[] {
+  return Array.isArray(value) && value.every(isRepositoryTreeNode)
+}
+
+function isRepositoryTreeNode(value: unknown): value is RepositoryTreeNode {
+  if (
+    !isRecord(value) ||
+    typeof value.name !== 'string' ||
+    value.name.length === 0 ||
+    typeof value.path !== 'string' ||
+    value.path.length === 0 ||
+    typeof value.sha !== 'string' ||
+    value.sha.length === 0
+  ) {
+    return false
+  }
+
+  if (value.type === 'file') {
+    return (
+      (value.size === undefined ||
+        (typeof value.size === 'number' &&
+          Number.isFinite(value.size) &&
+          value.size >= 0)) &&
+      value.children === undefined
+    )
+  }
+
+  return value.type === 'directory' && isRepositoryTree(value.children)
 }
 
 function isRepositoryStatusMetadata(

@@ -1,18 +1,18 @@
 .chatWorkspace {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 2;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--witp-color-border);
+  border-left: 1px solid var(--witp-color-border);
   background: #f9fbff;
 
   @media (max-width: 800px) {
     grid-column: 1;
     grid-row: auto;
     min-height: 70vh;
-    border-right: 0;
+    border-left: 0;
     border-bottom: 1px solid var(--witp-color-border);
   }
 }

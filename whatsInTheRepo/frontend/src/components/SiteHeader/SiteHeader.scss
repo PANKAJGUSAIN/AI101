@@ -4,7 +4,7 @@
   justify-content: space-between;
   min-height: 66px;
   padding: 0 clamp(1.25rem, 5vw, 4.5rem);
-  color: #fff;
+  color: var(--rm-card);
   background: var(--rm-topbar);
 }
 
@@ -22,7 +22,7 @@
 .rmBrandMark {
   width: 1.38rem;
   height: 1.38rem;
-  color: #f45a91;
+  color: var(--rm-action);
 }
 
 .rmTopNav {
@@ -32,14 +32,14 @@
 }
 
 .rmNavLink {
-  color: #e6e3ea;
+  color: var(--rm-card);
   font: inherit;
   font-size: 0.78rem;
   text-decoration: none;
 }
 
 .rmNavLink:hover {
-  color: #fff;
+  color: var(--rm-card);
 }
 
 .rmNavStatic {

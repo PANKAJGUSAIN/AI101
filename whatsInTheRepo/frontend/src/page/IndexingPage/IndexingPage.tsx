@@ -8,16 +8,20 @@ import { IndexingProgressCard } from "./components/IndexingProgressCard";
 import { useRepositoryContext } from "../../context/RepositoryContext";
 
 import {
+  isAbortError,
   isRepositoryApiErrorResponse,
   isRepositoryInitializationAcceptedResponse,
-  isRepositoryInitializationStatusResponse,
 } from "../../helper";
+
+import {
+  fetchRepositoryInitializationStatus,
+  repositoriesApiUrl,
+} from "../../services/repositories";
 
 import type { RepositoryInitializationStatusResponse } from "../../types";
 
 import "./IndexingPage.scss";
 
-const apiUrl = "http://localhost:5000/api/repositories";
 const pollIntervalMs = 1500;
 
 export function IndexingPage() {
@@ -41,7 +45,7 @@ export function IndexingPage() {
     let active = true;
 
     if (!initializationRequest.current) {
-      initializationRequest.current = fetch(apiUrl, {
+      initializationRequest.current = fetch(repositoriesApiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ repositoryUrl }),
@@ -99,25 +103,10 @@ export function IndexingPage() {
     async function pollRepositoryStatus(): Promise<void> {
       while (active) {
         statusRequest = new AbortController();
-        const response = await fetch(
-          `${apiUrl}/${encodeURIComponent(id)}/status`,
-          { signal: statusRequest.signal },
+        const result = await fetchRepositoryInitializationStatus(
+          id,
+          statusRequest.signal,
         );
-        const result: unknown = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            isRepositoryApiErrorResponse(result)
-              ? result.message
-              : "Unable to retrieve repository initialization status.",
-          );
-        }
-
-        if (!isRepositoryInitializationStatusResponse(result)) {
-          throw new Error(
-            "The RepoMind API returned an invalid status response.",
-          );
-        }
 
         if (!active) {
           return;
@@ -132,9 +121,15 @@ export function IndexingPage() {
         }
 
         if (result.status === "completed") {
-          setRepository(result.repository ?? null);
-          // TODO: uncomment redirect once indexing logic is complete
-          // navigate(`/repo/${encodeURIComponent(id)}`, { replace: true });
+          if (!result.repository || !result.tree) {
+            setError(
+              "The completed repository response is missing repository metadata or its file tree.",
+            );
+            return;
+          }
+
+          setRepository(result.repository);
+          navigate(`/repo/${encodeURIComponent(id)}`, { replace: true });
 
           return;
         }
@@ -190,8 +185,4 @@ export function IndexingPage() {
       <SiteFooter />
     </main>
   );
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
 }
