@@ -44,6 +44,7 @@ export interface RepositoryStatusResponse {
   currentStage: RepositoryInitializationStage;
   progress: number;
   repository?: RepositoryMetadata;
+  tree?: RepositoryTreeNode[];
   error?: string;
 }
 

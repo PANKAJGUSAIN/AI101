@@ -169,6 +169,10 @@ export function getRepositoryInitializationStatus(
     data.repository = { ...record.repository };
   }
 
+  if (record.status === "completed" && record.tree) {
+    data.tree = record.tree;
+  }
+
   if (record.status === "failed" && record.error) {
     data.error = record.error;
   }
