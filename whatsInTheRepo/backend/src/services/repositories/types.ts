@@ -39,10 +39,7 @@ export interface RepositoryStatusResponse {
   status: RepositoryInitializationState;
   currentStage: RepositoryInitializationStage;
   progress: number;
-  repository?: Pick<
-    RepositoryMetadata,
-    "name" | "fullName" | "defaultBranch" | "language" | "htmlUrl"
-  >;
+  repository?: RepositoryMetadata;
   error?: string;
 }
 

@@ -159,14 +159,8 @@ export function getRepositoryInitializationStatus(
     progress: record.progress,
   };
 
-  if (record.status === "completed" && record.repository) {
-    data.repository = {
-      name: record.repository.name,
-      fullName: record.repository.fullName,
-      defaultBranch: record.repository.defaultBranch,
-      language: record.repository.language,
-      htmlUrl: record.repository.htmlUrl,
-    };
+  if (record.repository) {
+    data.repository = { ...record.repository };
   }
 
   if (record.status === "failed" && record.error) {
@@ -201,7 +195,6 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       return;
     }
 
-    // Stage 2: fetch the default branch commit's tree SHA.
     currentRecord = {
       ...record,
       currentStage: "fetching_tree_sha",
@@ -210,6 +203,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     };
     storeRepository(currentRecord);
 
+    // Stage 2: fetch the default branch commit's tree SHA.
     const treeShaResult = await fetchGitHubRepositoryTreeSha(
       record.owner,
       record.name,
