@@ -20,7 +20,7 @@ import {
 
 import type { RepositoryInitializationStatusResponse } from "../../types";
 
-import "./IndexingPage.scss";
+import styles from "./IndexingPage.module.scss";
 
 const pollIntervalMs = 1500;
 
@@ -175,9 +175,9 @@ export function IndexingPage() {
   }
 
   return (
-    <main className="rmPage rmIndexing">
+    <main className={`rmPage ${styles.rmIndexing}`}>
       <SiteHeader>
-        <span className="rmIndexingBadge">
+        <span className={styles.rmIndexingBadge}>
           <span aria-hidden="true" />
           Repository initialization
         </span>

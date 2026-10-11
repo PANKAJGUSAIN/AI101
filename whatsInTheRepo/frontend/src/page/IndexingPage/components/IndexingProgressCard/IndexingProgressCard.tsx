@@ -8,7 +8,7 @@ import { getProgressMessage } from "./helper";
 
 import type { RepositoryInitializationStatusResponse } from "../../../../types";
 
-import "./IndexingProgressCard.scss";
+import styles from "./IndexingProgressCard.module.scss";
 
 interface IndexingProgressCardProps {
   error: string | null;
@@ -30,7 +30,7 @@ export function IndexingProgressCard({
   const progress = status?.progress ?? 0;
 
   return (
-    <section aria-labelledby="rm-indexing-title" className="rmIndexingCard">
+    <section aria-labelledby="rm-indexing-title" className={styles.rmIndexingCard}>
       <RepositoryOverview
         defaultBranch={status?.repository?.defaultBranch ?? "—"}
         repositoryName={repositoryName}
@@ -39,7 +39,7 @@ export function IndexingProgressCard({
       <InitializationStageList error={error} status={status} />
 
       {error && (
-        <div className="rmIndexingError" role="alert">
+        <div className={styles.rmIndexingError} role="alert">
           {error}
         </div>
       )}

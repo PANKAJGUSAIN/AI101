@@ -4,7 +4,7 @@ import { FeatureHighlights } from "./components/FeatureHighlights";
 import { LandingHero } from "./components/LandingHero";
 import { RecentlyExplored } from "./components/RecentlyExplored";
 
-import "./LandingPage.scss";
+import styles from "./LandingPage.module.scss";
 
 export function LandingPage() {
   return (
@@ -17,7 +17,7 @@ export function LandingPage() {
           <span className="rmNavLink rmNavStatic">Sign in</span>
         </nav>
       </SiteHeader>
-      <div className="rmLandingContent">
+      <div className={styles.rmLandingContent}>
         <LandingHero />
         <FeatureHighlights />
         <RecentlyExplored />

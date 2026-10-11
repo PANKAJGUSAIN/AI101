@@ -1,4 +1,4 @@
-import "./RepositoryProgress.scss";
+import styles from "./RepositoryProgress.module.scss";
 
 interface RepositoryProgressProps {
   message: string;
@@ -16,12 +16,12 @@ export function RepositoryProgress({
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={progress}
-        className="rmProgressTrack"
+        className={styles.rmProgressTrack}
         role="progressbar"
       >
         <span style={{ width: `${progress}%` }} />
       </div>
-      <div className="rmProgressSummary">
+      <div className={styles.rmProgressSummary}>
         <strong>{progress}%</strong>
         <span>{message}</span>
       </div>

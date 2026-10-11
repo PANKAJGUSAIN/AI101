@@ -9,7 +9,7 @@ import { parseGitHubRepositoryUrl } from "../../../../helper";
 
 import { SAMPLE_REPOSITORIES } from "../../../../constants";
 
-import "./LandingHero.scss";
+import styles from "./LandingHero.module.scss";
 
 export function LandingHero() {
   const navigate = useNavigate();
@@ -46,25 +46,25 @@ export function LandingHero() {
   }
 
   return (
-    <section aria-labelledby="rm-hero-title" className="rmHero">
-      <p className="rmEyebrow">
-        <span aria-hidden="true" className="rmEyebrowDot" />
+    <section aria-labelledby="rm-hero-title" className={styles.rmHero}>
+      <p className={styles.rmEyebrow}>
+        <span aria-hidden="true" className={styles.rmEyebrowDot} />
         Your repository, understood
       </p>
       <h1 id="rm-hero-title">
         Your Codebase.
         <span>Smarter.</span>
       </h1>
-      <p className="rmHeroDescription">
+      <p className={styles.rmHeroDescription}>
         Chat with your GitHub repository, explore files, and uncover insights —
         all in one place.
       </p>
 
-      <form className="rmRepositoryForm" noValidate onSubmit={handleSubmit}>
-        <label className="rmVisuallyHidden" htmlFor="rm-repository-url">
+      <form className={styles.rmRepositoryForm} noValidate onSubmit={handleSubmit}>
+        <label className={styles.rmVisuallyHidden} htmlFor="rm-repository-url">
           GitHub repository URL
         </label>
-        <GitHubIcon className="rmInputIcon" />
+        <GitHubIcon className={styles.rmInputIcon} />
         <input
           aria-describedby={
             validationMessage ? "rm-repository-error" : undefined
@@ -81,13 +81,13 @@ export function LandingHero() {
           type="url"
           value={repositoryUrl ?? ""}
         />
-        <button className="rmSubmitButton" type="submit">
+        <button className={styles.rmSubmitButton} type="submit">
           Analyze repository
           <span aria-hidden="true">→</span>
         </button>
         {validationMessage && (
           <p
-            className="rmValidationMessage"
+            className={styles.rmValidationMessage}
             id="rm-repository-error"
             role="alert"
           >
@@ -96,10 +96,10 @@ export function LandingHero() {
         )}
       </form>
 
-      <div className="rmSamples">
+      <div className={styles.rmSamples}>
         {SAMPLE_REPOSITORIES.map((repository) => (
           <button
-            className="rmSampleChip"
+            className={styles.rmSampleChip}
             key={`${repository.owner}/${repository.name}`}
             onClick={() => {
               setRepositoryUrl(

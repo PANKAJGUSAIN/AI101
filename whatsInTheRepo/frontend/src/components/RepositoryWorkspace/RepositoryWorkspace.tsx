@@ -11,7 +11,7 @@ import { createWorkspaceRepositoryMetadata } from "./helper";
 
 import type { RepositoryInitializationStatusResponse } from "../../types";
 
-import "./RepositoryWorkspace.scss";
+import styles from "./RepositoryWorkspace.module.scss";
 
 export function RepositoryWorkspace() {
   const { repoHash } = useParams<{ repoHash: string }>();
@@ -30,13 +30,17 @@ export function RepositoryWorkspace() {
   } | null>(null);
 
   const status =
-    repositoryData?.repositoryId === repoHash ? repositoryData.status : null;
+    repositoryData?.repositoryId === repoHash
+      ? (repositoryData?.status ?? null)
+      : null;
   const error =
     status === null && loadFailure?.repositoryId === repoHash
-      ? loadFailure.message
+      ? (loadFailure?.message ?? null)
       : null;
   const selectedFilePath =
-    selectedFile?.repositoryId === repoHash ? selectedFile.path : null;
+    selectedFile?.repositoryId === repoHash
+      ? (selectedFile?.path ?? null)
+      : null;
 
   useEffect(() => {
     if (!repoHash) {
@@ -86,7 +90,7 @@ export function RepositoryWorkspace() {
 
   if (error) {
     return (
-      <main className="rmPage repositoryWorkspaceState">
+      <main className={`rmPage ${styles.repositoryWorkspaceState}`}>
         <p role="alert">{error}</p>
       </main>
     );
@@ -94,7 +98,7 @@ export function RepositoryWorkspace() {
 
   if (!status) {
     return (
-      <main className="rmPage repositoryWorkspaceState">
+      <main className={`rmPage ${styles.repositoryWorkspaceState}`}>
         <p role="status">Loading repository workspace...</p>
       </main>
     );
@@ -102,7 +106,7 @@ export function RepositoryWorkspace() {
 
   if (!status.repository || !status.tree) {
     return (
-      <main className="rmPage repositoryWorkspaceState">
+      <main className={`rmPage ${styles.repositoryWorkspaceState}`}>
         <p role="alert">
           The completed repository response is missing repository metadata or
           its file tree.

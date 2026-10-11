@@ -4,7 +4,7 @@ import { getRepositoryFileIcon } from '../helper'
 
 import type { RepositoryTreeNode } from '../../../types'
 
-import './RepositoryTreeItem.scss'
+import styles from "./RepositoryTreeItem.module.scss"
 
 interface RepositoryTreeItemProps {
   node: RepositoryTreeNode
@@ -26,23 +26,23 @@ export function RepositoryTreeItem({
 
   if (node.type === 'directory') {
     return (
-      <li className="repositoryTreeNode">
+      <li className={styles.repositoryTreeNode}>
         <button
           aria-expanded={isExpanded}
-          className="repositoryTreeButton repositoryTreeDirectory"
+          className={`${styles.repositoryTreeButton} repositoryTreeDirectory`}
           onClick={() => setIsManuallyExpanded((expanded) => !expanded)}
           type="button"
         >
-          <span aria-hidden="true" className="repositoryTreeChevron">
+          <span aria-hidden="true" className={styles.repositoryTreeChevron}>
             {isExpanded ? '⌄' : '›'}
           </span>
-          <span aria-hidden="true" className="repositoryTreeFolderIcon">
+          <span aria-hidden="true" className={styles.repositoryTreeFolderIcon}>
             ▰
           </span>
-          <span className="repositoryTreeName">{node.name}</span>
+          <span className={styles.repositoryTreeName}>{node.name}</span>
         </button>
         {isExpanded && node.children.length > 0 && (
-          <ul className="repositoryTreeChildren">
+          <ul className={styles.repositoryTreeChildren}>
             {node.children.map((child) => (
               <RepositoryTreeItem
                 depth={depth + 1}
@@ -63,20 +63,20 @@ export function RepositoryTreeItem({
   const icon = getRepositoryFileIcon(node.name)
 
   return (
-    <li className="repositoryTreeNode">
+    <li className={styles.repositoryTreeNode}>
       <button
         aria-pressed={isSelected}
-        className={`repositoryTreeButton repositoryTreeFile${isSelected ? ' isSelected' : ''}`}
+        className={`${styles.repositoryTreeButton} ${styles.repositoryTreeFile}${isSelected ? ` ${styles.isSelected}` : ""}`}
         onClick={() => onSelectFile(node.path)}
         type="button"
       >
         <span
           aria-hidden="true"
-          className={`repositoryTreeFileIcon repositoryTreeFileIcon--${icon.tone}`}
+          className={`${styles.repositoryTreeFileIcon} ${styles[`repositoryTreeFileIcon--${icon.tone}`]}`}
         >
           {icon.label}
         </span>
-        <span className="repositoryTreeName">{node.name}</span>
+        <span className={styles.repositoryTreeName}>{node.name}</span>
       </button>
     </li>
   )

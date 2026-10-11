@@ -1,8 +1,8 @@
-#root {
+:global(#root) {
   min-height: 100vh;
 }
 
-.rmPage {
+:global(.rmPage) {
   --rm-action: #d8125b;
   --rm-editor: #2c2e39;
   --rm-topbar: #252631;
@@ -25,7 +25,7 @@
     "Segoe UI", sans-serif;
 }
 
-.appShell {
+:global(.appShell) {
   display: grid;
   grid-template-columns:
     minmax(200px, var(--witp-sidebar-width)) minmax(0, 1fr)
@@ -43,7 +43,7 @@
   }
 }
 
-.panel {
+:global(.panel) {
   min-width: 0;
   padding: 1.5rem;
   background: var(--witp-color-surface);
@@ -53,7 +53,7 @@
   }
 }
 
-.panelKicker {
+:global(.panelKicker) {
   margin: 0 0 0.5rem;
   color: var(--witp-color-muted);
   font-size: 0.75rem;
@@ -62,14 +62,14 @@
   text-transform: uppercase;
 }
 
-.panelTitle {
+:global(.panelTitle) {
   margin: 0;
   color: var(--witp-color-text);
   font-size: 1.125rem;
   font-weight: 650;
 }
 
-.placeholderCopy {
+:global(.placeholderCopy) {
   max-width: 32rem;
   margin: 1rem 0 0;
   color: var(--witp-color-muted);

@@ -1,6 +1,6 @@
 import { useRepositoryHeaderData } from '../RepositoryHeaderContext'
 
-import './RepositoryFacts.scss'
+import styles from "./RepositoryFacts.module.scss"
 
 export function RepositoryFacts() {
   const repository = useRepositoryHeaderData()
@@ -11,9 +11,9 @@ export function RepositoryFacts() {
   ]
 
   return (
-    <dl className="repositoryMetadata">
+    <dl className={styles.repositoryMetadata}>
       {metadata.map(({ label, value }) => (
-        <div className="repositoryMetadataItem" key={label}>
+        <div className={styles.repositoryMetadataItem} key={label}>
           <dt>{label}</dt>
           <dd>{value}</dd>
         </div>

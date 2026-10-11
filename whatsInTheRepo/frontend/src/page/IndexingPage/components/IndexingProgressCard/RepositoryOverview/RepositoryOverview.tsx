@@ -1,6 +1,6 @@
 import { GitHubIcon } from "../../../../../icons";
 
-import "./RepositoryOverview.scss";
+import styles from "./RepositoryOverview.module.scss";
 
 interface RepositoryOverviewProps {
   defaultBranch: string;
@@ -13,13 +13,13 @@ export function RepositoryOverview({
 }: RepositoryOverviewProps) {
   return (
     <>
-      <div className="rmIndexingIcon">
+      <div className={styles.rmIndexingIcon}>
         <GitHubIcon />
       </div>
-      <p className="rmIndexingOverline">Repository overview</p>
+      <p className={styles.rmIndexingOverline}>Repository overview</p>
       <h1 id="rm-indexing-title">{repositoryName}</h1>
-      <p className="rmIndexingBranch">
-        <span className="rmBranchGlyph" aria-hidden="true">
+      <p className={styles.rmIndexingBranch}>
+        <span className={styles.rmBranchGlyph} aria-hidden="true">
           ⑂
         </span>
         Default branch <strong>{defaultBranch}</strong>

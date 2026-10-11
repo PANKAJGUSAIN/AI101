@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { RepoMindMark } from '../../icons'
 
-import './SiteHeader.scss'
+import styles from "./SiteHeader.module.scss"
 
 interface SiteHeaderProps {
   children: ReactNode
@@ -11,9 +11,9 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ children }: SiteHeaderProps) {
   return (
-    <header className="rmTopbar">
-      <Link aria-label="RepoMind home" className="rmBrand" to="/">
-        <RepoMindMark className="rmBrandMark" />
+    <header className={styles.rmTopbar}>
+      <Link aria-label="RepoMind home" className={styles.rmBrand} to="/">
+        <RepoMindMark className={styles.rmBrandMark} />
         <span>repomind</span>
       </Link>
       {children}

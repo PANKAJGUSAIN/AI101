@@ -9,7 +9,7 @@ import {
 
 import type { RepositoryTreeNode } from '../../types'
 
-import './RepositoryExplorer.scss'
+import styles from "./RepositoryExplorer.module.scss"
 
 interface RepositoryExplorerProps {
   repositoryName: string
@@ -29,18 +29,18 @@ export function RepositoryExplorer({
   const fileCount = countRepositoryFiles(tree)
 
   return (
-    <aside aria-label="Repository explorer" className="repositoryExplorer">
-      <header className="repositoryExplorerHeader">
-        <p className="repositoryExplorerKicker">Explorer</p>
-        <div className="repositoryExplorerHeading">
+    <aside aria-label="Repository explorer" className={styles.repositoryExplorer}>
+      <header className={styles.repositoryExplorerHeader}>
+        <p className={styles.repositoryExplorerKicker}>Explorer</p>
+        <div className={styles.repositoryExplorerHeading}>
           <h2>{repositoryName}</h2>
           <span>{fileCount.toLocaleString()} files</span>
         </div>
       </header>
 
-      <label className="repositoryExplorerSearch">
+      <label className={styles.repositoryExplorerSearch}>
         <span aria-hidden="true">⌕</span>
-        <span className="visuallyHidden">Filter repository files</span>
+        <span className={styles.visuallyHidden}>Filter repository files</span>
         <input
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find a file..."
@@ -49,9 +49,9 @@ export function RepositoryExplorer({
         />
       </label>
 
-      <nav aria-label="Repository files" className="repositoryExplorerTree">
+      <nav aria-label="Repository files" className={styles.repositoryExplorerTree}>
         {visibleTree.length > 0 ? (
-          <ul className="repositoryTreeList">
+          <ul className={styles.repositoryTreeList}>
             {visibleTree.map((node) => (
               <RepositoryTreeItem
                 depth={0}
@@ -64,13 +64,13 @@ export function RepositoryExplorer({
             ))}
           </ul>
         ) : (
-          <p className="repositoryExplorerEmpty">
+          <p className={styles.repositoryExplorerEmpty}>
             {query.trim() ? 'No matching files.' : 'No files found.'}
           </p>
         )}
       </nav>
 
-      <footer className="repositoryExplorerFooter">
+      <footer className={styles.repositoryExplorerFooter}>
         <span aria-hidden="true">⑂</span>
         <span>Repository files</span>
       </footer>

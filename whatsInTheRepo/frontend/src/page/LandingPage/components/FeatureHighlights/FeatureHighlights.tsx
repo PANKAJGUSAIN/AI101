@@ -1,4 +1,4 @@
-import './FeatureHighlights.scss'
+import styles from "./FeatureHighlights.module.scss"
 
 const features = [
   {
@@ -28,14 +28,14 @@ export function FeatureHighlights() {
   return (
     <section
       aria-label="How RepoMind helps you"
-      className="rmFeatures"
+      className={styles.rmFeatures}
       id="how-it-works"
     >
       {features.map(({ number, title, description, icon }) => (
-        <article className="rmFeatureCard" key={number}>
-          <div className="rmFeatureTopline">
-            <span className="rmFeatureNumber">{number}</span>
-            <span aria-hidden="true" className="rmFeatureIcon">
+        <article className={styles.rmFeatureCard} key={number}>
+          <div className={styles.rmFeatureTopline}>
+            <span className={styles.rmFeatureNumber}>{number}</span>
+            <span aria-hidden="true" className={styles.rmFeatureIcon}>
               {icon}
             </span>
           </div>

@@ -2,21 +2,21 @@ import { SiteHeader } from "../SiteHeader";
 import { RepositoryFacts } from "./RepositoryFacts";
 import { RepositoryIdentity } from "./RepositoryIdentity";
 
-import "./RepositoryHeader.scss";
+import styles from "./RepositoryHeader.module.scss";
 
 export function RepositoryHeader() {
   return (
-    <div className="repositoryHeader">
+    <div className={styles.repositoryHeader}>
       <SiteHeader>
-        <span className="repositoryWorkspaceLabel">Repository workspace</span>
+        <span className={styles.repositoryWorkspaceLabel}>Repository workspace</span>
       </SiteHeader>
       <section
         aria-label="Repository information"
-        className="repositoryInfoBar"
+        className={styles.repositoryInfoBar}
       >
         <RepositoryIdentity />
         <RepositoryFacts />
-        <span className="repositoryStatus">
+        <span className={styles.repositoryStatus}>
           <span aria-hidden="true" />
           Indexed
         </span>

@@ -1,8 +1,8 @@
-import './Sidebar.scss'
+import styles from "./Sidebar.module.scss"
 
 export function Sidebar() {
   return (
-    <aside className="sidebar panel" aria-label="Repository sidebar">
+    <aside className={`${styles.sidebar} panel`} aria-label="Repository sidebar">
       <p className="panelKicker">RepoMind</p>
       <h2 className="panelTitle">What's in the Repo?</h2>
       <p className="placeholderCopy">

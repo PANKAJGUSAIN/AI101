@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { useRepositoryHeaderData } from '../RepositoryHeaderContext'
 
-import './RepositoryUrlForm.scss'
+import styles from "./RepositoryUrlForm.module.scss"
 
 export function RepositoryUrlForm() {
   const repository = useRepositoryHeaderData()
@@ -24,16 +24,16 @@ export function RepositoryUrlForm() {
   }
 
   return (
-    <form className="repositoryForm" noValidate onSubmit={handleSubmit}>
-      <div className="repositoryInputGroup">
-        <label className="visuallyHidden" htmlFor="repositoryUrl">
+    <form className={styles.repositoryForm} noValidate onSubmit={handleSubmit}>
+      <div className={styles.repositoryInputGroup}>
+        <label className={styles.visuallyHidden} htmlFor="repositoryUrl">
           GitHub repository URL
         </label>
         <input
           aria-describedby={validationMessage ? 'repositoryUrlError' : undefined}
           aria-invalid={Boolean(validationMessage)}
           autoComplete="url"
-          className="repositoryInput"
+          className={styles.repositoryInput}
           id="repositoryUrl"
           name="repositoryUrl"
           onChange={(event) => {
@@ -45,11 +45,11 @@ export function RepositoryUrlForm() {
           value={repositoryUrl}
         />
         {validationMessage && (
-          <p className="repositoryError" id="repositoryUrlError" role="alert">
+          <p className={styles.repositoryError} id="repositoryUrlError" role="alert">
             {validationMessage}
           </p>
         )}
-        <button className="repositorySubmitButton" type="submit">
+        <button className={styles.repositorySubmitButton} type="submit">
           Load Repository
         </button>
       </div>

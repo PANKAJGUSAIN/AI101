@@ -2,7 +2,7 @@ import { getStagePresentation, stages } from "../helper";
 
 import type { RepositoryInitializationStatusResponse } from "../../../../../types";
 
-import "./InitializationStageList.scss";
+import styles from "./InitializationStageList.module.scss";
 
 interface InitializationStageListProps {
   error: string | null;
@@ -14,7 +14,7 @@ export function InitializationStageList({
   status,
 }: InitializationStageListProps) {
   return (
-    <ol aria-label="Repository initialization stages" className="rmStageList">
+    <ol aria-label="Repository initialization stages" className={styles.rmStageList}>
       {stages.map(({ stage, title, description, waitingLabel }) => {
         const presentation = getStagePresentation(
           stage,
@@ -30,25 +30,25 @@ export function InitializationStageList({
         return (
           <li
             aria-current={presentation.current ? "step" : undefined}
-            className={`rmStage ${presentation.className}`}
+            className={`${styles.rmStage} ${styles[presentation.className]}`}
             key={title}
           >
-            <span aria-hidden="true" className="rmStageIndicator">
+            <span aria-hidden="true" className={styles.rmStageIndicator}>
               {presentation.completed && "✓"}
-              {presentation.current && <span className="rmStageSpinner" />}
+              {presentation.current && <span className={styles.rmStageSpinner} />}
             </span>
-            <span className="rmStageCopy">
+            <span className={styles.rmStageCopy}>
               <span className="rmStageTitle">{title}</span>
-              <span className="rmStageDescription">
+              <span className={styles.rmStageDescription}>
                 {repository ? "Repository metadata received." : description}
               </span>
               {repository && (
-                <dl className="rmStageMetadata">
+                <dl className={styles.rmStageMetadata}>
                   <div>
                     <dt>Repository</dt>
                     <dd>{repository.fullName}</dd>
                   </div>
-                  <div className="rmStageMetadataDescription">
+                  <div className={styles.rmStageMetadataDescription}>
                     <dt>Description</dt>
                     <dd>
                       {repository.description ?? "No description provided"}
@@ -80,7 +80,7 @@ export function InitializationStageList({
                       <dd>{repository.forksCount}</dd>
                     </div>
                   )}
-                  <div className="rmStageMetadataLink">
+                  <div className={styles.rmStageMetadataLink}>
                     <dt>GitHub</dt>
                     <dd>
                       <a
@@ -95,7 +95,7 @@ export function InitializationStageList({
                 </dl>
               )}
             </span>
-            <span className="rmStageStatus">{presentation.statusLabel}</span>
+            <span className={styles.rmStageStatus}>{presentation.statusLabel}</span>
           </li>
         );
       })}
