@@ -1,71 +1,71 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from "react";
+import { Navigate, useParams } from "react-router-dom";
 
-import { ChatWorkspace } from '../Chat'
-import { CodeViewer } from '../CodeViewer'
-import { RepositoryExplorer } from '../RepositoryExplorer'
-import { RepositoryHeader } from '../RepositoryHeader'
-import { RepositoryProvider } from '../RepositoryHeader/RepositoryProvider'
-import { fetchRepositoryInitializationStatus } from '../../services/repositories'
-import { createWorkspaceRepositoryMetadata } from './helper'
+import { ChatWorkspace } from "../Chat";
+import { CodeViewer } from "../CodeViewer";
+import { RepositoryExplorer } from "../RepositoryExplorer";
+import { RepositoryHeader } from "../RepositoryHeader";
+import { RepositoryProvider } from "../RepositoryHeader/RepositoryProvider";
+import { fetchRepositoryInitializationStatus } from "../../services/repositories";
+import { createWorkspaceRepositoryMetadata } from "./helper";
 
-import type { RepositoryInitializationStatusResponse } from '../../types'
+import type { RepositoryInitializationStatusResponse } from "../../types";
 
-import './RepositoryWorkspace.scss'
+import "./RepositoryWorkspace.scss";
 
 export function RepositoryWorkspace() {
-  const { repoHash } = useParams<{ repoHash: string }>()
+  const { repoHash } = useParams<{ repoHash: string }>();
 
   const [repositoryData, setRepositoryData] = useState<{
-    repositoryId: string
-    status: RepositoryInitializationStatusResponse
-  } | null>(null)
+    repositoryId: string;
+    status: RepositoryInitializationStatusResponse;
+  } | null>(null);
   const [loadFailure, setLoadFailure] = useState<{
-    repositoryId: string
-    message: string
-  } | null>(null)
+    repositoryId: string;
+    message: string;
+  } | null>(null);
   const [selectedFile, setSelectedFile] = useState<{
-    repositoryId: string
-    path: string
-  } | null>(null)
+    repositoryId: string;
+    path: string;
+  } | null>(null);
 
   const status =
-    repositoryData?.repositoryId === repoHash ? repositoryData.status : null
+    repositoryData?.repositoryId === repoHash ? repositoryData.status : null;
   const error =
     status === null && loadFailure?.repositoryId === repoHash
       ? loadFailure.message
-      : null
+      : null;
   const selectedFilePath =
-    selectedFile?.repositoryId === repoHash ? selectedFile.path : null
+    selectedFile?.repositoryId === repoHash ? selectedFile.path : null;
 
   useEffect(() => {
     if (!repoHash) {
-      return
+      return;
     }
 
-    const request = new AbortController()
+    const request = new AbortController();
 
     fetchRepositoryInitializationStatus(repoHash, request.signal)
       .then((result) => {
-        if (result.status === 'failed') {
-          throw new Error(result.error ?? 'Repository initialization failed.')
+        if (result.status === "failed") {
+          throw new Error(result.error ?? "Repository initialization failed.");
         }
 
-        if (result.status !== 'completed') {
+        if (result.status !== "completed") {
           throw new Error(
-            'Repository initialization is still in progress. Wait for indexing to complete before opening the workspace.',
-          )
+            "Repository initialization is still in progress. Wait for indexing to complete before opening the workspace.",
+          );
         }
 
         if (request.signal.aborted) {
-          return
+          return;
         }
 
-        setRepositoryData({ repositoryId: repoHash, status: result })
+        setRepositoryData({ repositoryId: repoHash, status: result });
       })
       .catch((requestError: unknown) => {
         if (request.signal.aborted) {
-          return
+          return;
         }
 
         setLoadFailure({
@@ -73,15 +73,15 @@ export function RepositoryWorkspace() {
           message:
             requestError instanceof Error
               ? requestError.message
-              : 'Unable to load repository information.',
-        })
-      })
+              : "Unable to load repository information.",
+        });
+      });
 
-    return () => request.abort()
-  }, [repoHash])
+    return () => request.abort();
+  }, [repoHash]);
 
   if (!repoHash) {
-    return <Navigate replace to="/" />
+    return <Navigate replace to="/" />;
   }
 
   if (error) {
@@ -89,7 +89,7 @@ export function RepositoryWorkspace() {
       <main className="rmPage repositoryWorkspaceState">
         <p role="alert">{error}</p>
       </main>
-    )
+    );
   }
 
   if (!status) {
@@ -97,7 +97,7 @@ export function RepositoryWorkspace() {
       <main className="rmPage repositoryWorkspaceState">
         <p role="status">Loading repository workspace...</p>
       </main>
-    )
+    );
   }
 
   if (!status.repository || !status.tree) {
@@ -108,13 +108,13 @@ export function RepositoryWorkspace() {
           its file tree.
         </p>
       </main>
-    )
+    );
   }
 
   const repository = createWorkspaceRepositoryMetadata(
     status.repository,
     status.tree,
-  )
+  );
 
   return (
     <RepositoryProvider repository={repository}>
@@ -132,5 +132,5 @@ export function RepositoryWorkspace() {
         <ChatWorkspace />
       </div>
     </RepositoryProvider>
-  )
+  );
 }
