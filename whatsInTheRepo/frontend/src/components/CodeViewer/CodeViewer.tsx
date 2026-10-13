@@ -1,11 +1,33 @@
+import Editor from "@monaco-editor/react"
+
 import styles from "./CodeViewer.module.scss"
 
-interface CodeViewerProps {
-  selectedFilePath: string | null
+import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
+
+function getLanguage(filePath: string): string {
+  const extension = filePath.split('.').pop()?.toLowerCase()
+
+  const languages: Record<string, string> = {
+    css: 'css',
+    html: 'html',
+    java: 'java',
+    js: 'javascript',
+    json: 'json',
+    jsx: 'javascript',
+    md: 'markdown',
+    py: 'python',
+    scss: 'scss',
+    ts: 'typescript',
+    tsx: 'typescript',
+  }
+
+  return extension ? (languages[extension] ?? 'plaintext') : 'plaintext'
 }
 
-export function CodeViewer({ selectedFilePath }: CodeViewerProps) {
-  const fileName = selectedFilePath?.split('/').pop()
+export function CodeViewer() {
+  const { selectedFiles, onSelectFile } = useRepositoryWorkspaceData()
+  const latestFile = selectedFiles[selectedFiles.length - 1]
+  const fileName = latestFile?.path.split('/').pop()
 
   return (
     <section aria-label="Code viewer" className={styles.codeViewer}>
@@ -15,27 +37,55 @@ export function CodeViewer({ selectedFilePath }: CodeViewerProps) {
           <h2>Code</h2>
         </div>
         <span className={styles.codeViewerLanguage}>
-          {selectedFilePath ? fileName : 'No file selected'}
+          {selectedFiles.length === 0
+            ? 'No file selected'
+            : selectedFiles.length === 1
+              ? fileName
+              : `${selectedFiles.length} files selected`}
         </span>
       </header>
 
-      {selectedFilePath ? (
+      {selectedFiles.length > 0 ? (
         <div className={styles.codeViewerContent}>
           <nav aria-label="File location" className={styles.codeViewerBreadcrumb}>
-            {selectedFilePath.split('/').map((segment, index, segments) => (
-              <span key={`${segment}-${index}`}>
-                {segment}
-                {index < segments.length - 1 && (
-                  <span aria-hidden="true" className={styles.codeViewerSeparator}>
-                    /
-                  </span>
-                )}
+            {selectedFiles.map((file) => (
+              <span
+                className={styles.codeViewerFileTab}
+                key={`${file.repositoryId}:${file.path}`}
+              >
+                <span className={styles.codeViewerFileName}>
+                  {file.path.split('/').pop()}
+                </span>
+                <span
+                  className={styles.codeViewerFileTooltip}
+                  role="tooltip"
+                >
+                  {file.path}
+                </span>
+                <button
+                  aria-label={`Close ${file.path.split('/').pop()}`}
+                  onClick={() => onSelectFile(file.path)}
+                  type="button"
+                >
+                  ×
+                </button>
               </span>
             ))}
           </nav>
-          <div className={styles.codeViewerPlaceholder}>
-            <span aria-hidden="true">⌘</span>
-            <p>File content preview is not available yet.</p>
+          <div className={styles.codeViewerEditor}>
+            <Editor
+              height="100%"
+              language={getLanguage(latestFile?.path ?? '')}
+              loading="Loading code editor..."
+              options={{
+                minimap: { enabled: false },
+                readOnly: true,
+                scrollBeyondLastLine: false,
+              }}
+              path={latestFile?.path}
+              theme="vs-dark"
+              value=""
+            />
           </div>
         </div>
       ) : (

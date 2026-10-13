@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { getRepositoryFileIcon } from '../helper'
+import { useRepositoryWorkspaceData } from '../../RepositoryHeader/RepositoryHeaderContext'
 
 import type { RepositoryTreeNode } from '../../../types'
 
@@ -10,17 +11,15 @@ interface RepositoryTreeItemProps {
   node: RepositoryTreeNode
   depth: number
   expandAll: boolean
-  selectedFilePath: string | null
-  onSelectFile: (path: string) => void
 }
 
 export function RepositoryTreeItem({
   node,
   depth,
   expandAll,
-  selectedFilePath,
-  onSelectFile,
 }: RepositoryTreeItemProps) {
+  const { repositoryId, selectedFiles, onSelectFile } =
+    useRepositoryWorkspaceData()
   const [isManuallyExpanded, setIsManuallyExpanded] = useState(depth < 2)
   const isExpanded = expandAll || isManuallyExpanded
 
@@ -49,8 +48,6 @@ export function RepositoryTreeItem({
                 expandAll={expandAll}
                 key={child.path}
                 node={child}
-                onSelectFile={onSelectFile}
-                selectedFilePath={selectedFilePath}
               />
             ))}
           </ul>
@@ -59,7 +56,10 @@ export function RepositoryTreeItem({
     )
   }
 
-  const isSelected = node.path === selectedFilePath
+  const isSelected = selectedFiles.some(
+    (file) =>
+      file.repositoryId === repositoryId && file.path === node.path,
+  )
   const icon = getRepositoryFileIcon(node.name)
 
   return (

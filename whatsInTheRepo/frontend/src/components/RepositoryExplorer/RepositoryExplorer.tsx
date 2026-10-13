@@ -1,29 +1,17 @@
 import { useState } from 'react'
 
 import { RepositoryTreeItem } from './RepositoryTreeItem'
+import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
 
 import {
   countRepositoryFiles,
   filterRepositoryTree,
 } from './helper'
 
-import type { RepositoryTreeNode } from '../../types'
-
 import styles from "./RepositoryExplorer.module.scss"
 
-interface RepositoryExplorerProps {
-  repositoryName: string
-  tree: RepositoryTreeNode[]
-  selectedFilePath: string | null
-  onSelectFile: (path: string) => void
-}
-
-export function RepositoryExplorer({
-  repositoryName,
-  tree,
-  selectedFilePath,
-  onSelectFile,
-}: RepositoryExplorerProps) {
+export function RepositoryExplorer() {
+  const { repository, tree } = useRepositoryWorkspaceData()
   const [query, setQuery] = useState('')
   const visibleTree = filterRepositoryTree(tree, query)
   const fileCount = countRepositoryFiles(tree)
@@ -33,7 +21,7 @@ export function RepositoryExplorer({
       <header className={styles.repositoryExplorerHeader}>
         <p className={styles.repositoryExplorerKicker}>Explorer</p>
         <div className={styles.repositoryExplorerHeading}>
-          <h2>{repositoryName}</h2>
+          <h2>{repository.repositoryName}</h2>
           <span>{fileCount.toLocaleString()} files</span>
         </div>
       </header>
@@ -58,8 +46,6 @@ export function RepositoryExplorer({
                 expandAll={query.trim().length > 0}
                 key={node.path}
                 node={node}
-                onSelectFile={onSelectFile}
-                selectedFilePath={selectedFilePath}
               />
             ))}
           </ul>

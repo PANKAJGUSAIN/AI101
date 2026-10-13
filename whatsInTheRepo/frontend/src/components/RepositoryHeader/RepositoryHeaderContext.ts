@@ -1,19 +1,42 @@
 import { createContext, useContext } from "react";
 
-import type { RepositoryMetadata } from "../../types";
+import type {
+  RepositoryMetadata,
+  RepositoryTreeNode,
+} from "../../types";
 
-export const RepositoryHeaderContext = createContext<RepositoryMetadata | null>(
-  null,
-);
+export interface SelectedFile {
+  repositoryId: string;
+  path: string;
+}
 
-export function useRepositoryHeaderData(): RepositoryMetadata {
-  const repository = useContext(RepositoryHeaderContext);
+export interface RepositoryHeaderContextValue {
+  repository: RepositoryMetadata;
+  repositoryId: string;
+  tree: RepositoryTreeNode[];
+  selectedFiles: SelectedFile[];
+  onSelectFile: (path: string) => void;
+}
 
-  if (repository === null) {
+export const RepositoryHeaderContext =
+  createContext<RepositoryHeaderContextValue | null>(null);
+
+function useRepositoryContext(): RepositoryHeaderContextValue {
+  const context = useContext(RepositoryHeaderContext);
+
+  if (context === null) {
     throw new Error(
-      "useRepositoryHeaderData must be used within a RepositoryProvider.",
+      "Repository context hooks must be used within a RepositoryProvider.",
     );
   }
 
-  return repository;
+  return context;
+}
+
+export function useRepositoryHeaderData(): RepositoryMetadata {
+  return useRepositoryContext().repository;
+}
+
+export function useRepositoryWorkspaceData(): RepositoryHeaderContextValue {
+  return useRepositoryContext();
 }

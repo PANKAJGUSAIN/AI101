@@ -24,11 +24,6 @@ export function RepositoryWorkspace() {
     repositoryId: string;
     message: string;
   } | null>(null);
-  const [selectedFile, setSelectedFile] = useState<{
-    repositoryId: string;
-    path: string;
-  } | null>(null);
-
   const status =
     repositoryData?.repositoryId === repoHash
       ? (repositoryData?.status ?? null)
@@ -36,10 +31,6 @@ export function RepositoryWorkspace() {
   const error =
     status === null && loadFailure?.repositoryId === repoHash
       ? (loadFailure?.message ?? null)
-      : null;
-  const selectedFilePath =
-    selectedFile?.repositoryId === repoHash
-      ? (selectedFile?.path ?? null)
       : null;
 
   useEffect(() => {
@@ -121,18 +112,16 @@ export function RepositoryWorkspace() {
   );
 
   return (
-    <RepositoryProvider repository={repository}>
+    <RepositoryProvider
+      key={repoHash}
+      repository={repository}
+      repositoryId={repoHash}
+      tree={status.tree}
+    >
       <div className="rmPage appShell">
         <RepositoryHeader />
-        <RepositoryExplorer
-          onSelectFile={(path) =>
-            setSelectedFile({ repositoryId: repoHash, path })
-          }
-          repositoryName={repository.repositoryName}
-          selectedFilePath={selectedFilePath}
-          tree={status.tree}
-        />
-        <CodeViewer selectedFilePath={selectedFilePath} />
+        <RepositoryExplorer />
+        <CodeViewer />
         <ChatWorkspace />
       </div>
     </RepositoryProvider>
