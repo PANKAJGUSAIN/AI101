@@ -1,16 +1,16 @@
-import { useState } from 'react'
+import { useState } from "react";
 
-import { getRepositoryFileIcon } from '../helper'
-import { useRepositoryWorkspaceData } from '../../RepositoryHeader/RepositoryHeaderContext'
+import { getRepositoryFileIcon } from "../helper";
+import { useRepositoryWorkspaceData } from "../../RepositoryHeader/RepositoryHeaderContext";
 
-import type { RepositoryTreeNode } from '../../../types'
+import type { RepositoryTreeNode } from "../../../types";
 
-import styles from "./RepositoryTreeItem.module.scss"
+import styles from "./RepositoryTreeItem.module.scss";
 
 interface RepositoryTreeItemProps {
-  node: RepositoryTreeNode
-  depth: number
-  expandAll: boolean
+  node: RepositoryTreeNode;
+  depth: number;
+  expandAll: boolean;
 }
 
 export function RepositoryTreeItem({
@@ -19,11 +19,13 @@ export function RepositoryTreeItem({
   expandAll,
 }: RepositoryTreeItemProps) {
   const { repositoryId, selectedFiles, onSelectFile } =
-    useRepositoryWorkspaceData()
-  const [isManuallyExpanded, setIsManuallyExpanded] = useState(depth < 2)
-  const isExpanded = expandAll || isManuallyExpanded
+    useRepositoryWorkspaceData();
 
-  if (node.type === 'directory') {
+  const [isManuallyExpanded, setIsManuallyExpanded] = useState(depth < 2);
+
+  const isExpanded = expandAll || isManuallyExpanded;
+
+  if (node.type === "directory") {
     return (
       <li className={styles.repositoryTreeNode}>
         <button
@@ -33,7 +35,7 @@ export function RepositoryTreeItem({
           type="button"
         >
           <span aria-hidden="true" className={styles.repositoryTreeChevron}>
-            {isExpanded ? '⌄' : '›'}
+            {isExpanded ? "⌄" : "›"}
           </span>
           <span aria-hidden="true" className={styles.repositoryTreeFolderIcon}>
             ▰
@@ -53,14 +55,13 @@ export function RepositoryTreeItem({
           </ul>
         )}
       </li>
-    )
+    );
   }
 
   const isSelected = selectedFiles.some(
-    (file) =>
-      file.repositoryId === repositoryId && file.path === node.path,
-  )
-  const icon = getRepositoryFileIcon(node.name)
+    (file) => file.repositoryId === repositoryId && file.path === node.path,
+  );
+  const icon = getRepositoryFileIcon(node.name);
 
   return (
     <li className={styles.repositoryTreeNode}>
@@ -79,5 +80,5 @@ export function RepositoryTreeItem({
         <span className={styles.repositoryTreeName}>{node.name}</span>
       </button>
     </li>
-  )
+  );
 }

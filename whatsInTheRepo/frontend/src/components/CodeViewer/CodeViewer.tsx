@@ -25,9 +25,16 @@ function getLanguage(filePath: string): string {
 }
 
 export function CodeViewer() {
-  const { selectedFiles, onSelectFile } = useRepositoryWorkspaceData()
-  const latestFile = selectedFiles[selectedFiles.length - 1]
-  const fileName = latestFile?.path.split('/').pop()
+  const {
+    activeFilePath,
+    selectedFiles,
+    onActivateFile,
+    onSelectFile,
+  } = useRepositoryWorkspaceData()
+  const activeFile =
+    selectedFiles.find((file) => file.path === activeFilePath) ??
+    selectedFiles[selectedFiles.length - 1]
+  const fileName = activeFile?.path.split('/').pop()
 
   return (
     <section aria-label="Code viewer" className={styles.codeViewer}>
@@ -50,12 +57,16 @@ export function CodeViewer() {
           <nav aria-label="File location" className={styles.codeViewerBreadcrumb}>
             {selectedFiles.map((file) => (
               <span
-                className={styles.codeViewerFileTab}
+                className={`${styles.codeViewerFileTab}${file.path === activeFile?.path ? ` ${styles.codeViewerFileTabActive}` : ""}`}
                 key={`${file.repositoryId}:${file.path}`}
               >
-                <span className={styles.codeViewerFileName}>
+                <button
+                  className={styles.codeViewerFileNameButton}
+                  onClick={() => onActivateFile(file.path)}
+                  type="button"
+                >
                   {file.path.split('/').pop()}
-                </span>
+                </button>
                 <span
                   className={styles.codeViewerFileTooltip}
                   role="tooltip"
@@ -75,14 +86,14 @@ export function CodeViewer() {
           <div className={styles.codeViewerEditor}>
             <Editor
               height="100%"
-              language={getLanguage(latestFile?.path ?? '')}
+              language={getLanguage(activeFile?.path ?? '')}
               loading="Loading code editor..."
               options={{
                 minimap: { enabled: false },
                 readOnly: true,
                 scrollBeyondLastLine: false,
               }}
-              path={latestFile?.path}
+              path={activeFile?.path}
               theme="vs-dark"
               value=""
             />

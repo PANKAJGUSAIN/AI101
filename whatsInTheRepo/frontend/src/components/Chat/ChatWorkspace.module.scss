@@ -5,15 +5,15 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
-  border-left: 1px solid var(--witp-color-border);
-  background: #f9fbff;
+  border-left: 1px solid var(--rm-border);
+  background: var(--rm-canvas);
 
   @media (max-width: 800px) {
     grid-column: 1;
     grid-row: auto;
     min-height: 70vh;
     border-left: 0;
-    border-bottom: 1px solid var(--witp-color-border);
+    border-bottom: 1px solid var(--rm-border);
   }
 }
 
@@ -23,30 +23,30 @@
   justify-content: space-between;
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--witp-color-border);
-  background: var(--witp-color-surface);
+  border-bottom: 1px solid var(--rm-border);
+  background: var(--rm-card);
 }
 
 .chatBreadcrumb {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.75rem;
 
   strong {
-    color: var(--witp-color-text);
+    color: var(--rm-text);
     font-size: 0.8125rem;
   }
 }
 
 .chatIcon {
-  color: var(--witp-color-accent);
+  color: var(--rm-action);
   font-size: 1rem;
 }
 
 .breadcrumbDivider {
-  color: var(--witp-color-border-strong);
+  color: var(--rm-border);
 }
 
 .explorerToolbarTag {
@@ -54,14 +54,14 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.6rem;
-  border: 1px solid var(--witp-color-border);
+  border: 1px solid var(--rm-border);
   border-radius: 0.35rem;
-  color: var(--witp-color-text);
-  background: var(--witp-color-surface);
+  color: var(--rm-text);
+  background: var(--rm-card);
   font-size: 0.65rem;
 
   span {
-    color: var(--witp-color-muted);
+    color: var(--rm-muted);
   }
 }
 
@@ -85,14 +85,14 @@
   margin: 0 auto 0.75rem;
   place-items: center;
   border-radius: 0.85rem;
-  color: var(--witp-color-accent);
-  background: #eeedff;
+  color: var(--rm-action);
+  background: var(--rm-accent);
   font-size: 1.5rem;
 }
 
 .emptyStateEyebrow {
   margin: 0 0 0.6rem;
-  color: var(--witp-color-accent);
+  color: var(--rm-text-accent);
   font-size: 0.625rem;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -101,14 +101,14 @@
 
 .emptyState h1 {
   margin: 0;
-  color: var(--witp-color-text);
+  color: var(--rm-text);
   font-size: clamp(1.25rem, 2.2vw, 1.75rem);
   letter-spacing: -0.035em;
 }
 
 .emptyStateDescription {
   margin: 0.65rem 0 1.2rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.8125rem;
   line-height: 1.55;
 }
@@ -121,7 +121,7 @@
 
 .suggestionLabel {
   margin: 0 0 0.15rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -135,27 +135,27 @@
   gap: 0.6rem;
   min-height: 2.15rem;
   padding: 0.4rem 0.65rem;
-  border: 1px solid var(--witp-color-border);
+  border: 1px solid var(--rm-border);
   border-radius: 0.45rem;
-  color: var(--witp-color-text);
-  background: var(--witp-color-surface);
+  color: var(--rm-text);
+  background: var(--rm-card);
   font-size: 0.7rem;
 
   > span:first-child,
   .suggestionArrow {
-    color: var(--witp-color-accent);
+    color: var(--rm-action);
   }
 
   .suggestionArrow {
     justify-self: end;
-    color: var(--witp-color-muted);
+    color: var(--rm-muted);
   }
 }
 
 .chatComposer {
   padding: 0.6rem 1rem 0.45rem;
-  border-top: 1px solid var(--witp-color-border);
-  background: var(--witp-color-surface);
+  border-top: 1px solid var(--rm-border);
+  background: var(--rm-card);
 }
 
 .composerInputRow {
@@ -164,9 +164,9 @@
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.3rem;
-  border: 1px solid var(--witp-color-border-strong);
+  border: 1px solid var(--rm-border);
   border-radius: 0.55rem;
-  background: var(--witp-color-surface);
+  background: var(--rm-card);
 }
 
 .composerInput {
@@ -175,13 +175,13 @@
   padding: 0.45rem 0.35rem;
   border: 0;
   outline: 0;
-  color: var(--witp-color-text);
+  color: var(--rm-text);
   background: transparent;
   font: inherit;
   font-size: 0.75rem;
 
   &:focus-visible {
-    outline: 2px solid var(--witp-color-accent);
+    outline: 2px solid var(--rm-action);
     outline-offset: -1px;
   }
 }
@@ -194,8 +194,8 @@
   padding: 0.35rem 0.65rem;
   border: 0;
   border-radius: 0.4rem;
-  color: var(--witp-color-on-accent);
-  background: var(--witp-color-accent);
+  color: #ffffff;
+  background: var(--rm-action);
   font: inherit;
   font-size: 0.7rem;
   font-weight: 650;
@@ -204,7 +204,7 @@
 
 .composerHint {
   margin: 0.35rem 0 0;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.6rem;
 }
 

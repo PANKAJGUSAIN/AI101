@@ -1,28 +1,28 @@
-import { useState } from 'react'
+import { useState } from "react";
 
-import { RepositoryTreeItem } from './RepositoryTreeItem'
-import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
+import { RepositoryTreeItem } from "./RepositoryTreeItem";
+import { useRepositoryWorkspaceData } from "../RepositoryHeader/RepositoryHeaderContext";
 
-import {
-  countRepositoryFiles,
-  filterRepositoryTree,
-} from './helper'
+import { filterRepositoryTree } from "./helper";
 
-import styles from "./RepositoryExplorer.module.scss"
+import styles from "./RepositoryExplorer.module.scss";
 
 export function RepositoryExplorer() {
-  const { repository, tree } = useRepositoryWorkspaceData()
-  const [query, setQuery] = useState('')
-  const visibleTree = filterRepositoryTree(tree, query)
-  const fileCount = countRepositoryFiles(tree)
+  const { repository, tree } = useRepositoryWorkspaceData();
+
+  const [query, setQuery] = useState("");
+
+  const visibleTree = filterRepositoryTree(tree, query);
 
   return (
-    <aside aria-label="Repository explorer" className={styles.repositoryExplorer}>
+    <aside
+      aria-label="Repository explorer"
+      className={styles.repositoryExplorer}
+    >
       <header className={styles.repositoryExplorerHeader}>
         <p className={styles.repositoryExplorerKicker}>Explorer</p>
         <div className={styles.repositoryExplorerHeading}>
           <h2>{repository.repositoryName}</h2>
-          <span>{fileCount.toLocaleString()} files</span>
         </div>
       </header>
 
@@ -37,7 +37,10 @@ export function RepositoryExplorer() {
         />
       </label>
 
-      <nav aria-label="Repository files" className={styles.repositoryExplorerTree}>
+      <nav
+        aria-label="Repository files"
+        className={styles.repositoryExplorerTree}
+      >
         {visibleTree.length > 0 ? (
           <ul className={styles.repositoryTreeList}>
             {visibleTree.map((node) => (
@@ -51,7 +54,7 @@ export function RepositoryExplorer() {
           </ul>
         ) : (
           <p className={styles.repositoryExplorerEmpty}>
-            {query.trim() ? 'No matching files.' : 'No files found.'}
+            {query.trim() ? "No matching files." : "No files found."}
           </p>
         )}
       </nav>
@@ -61,5 +64,5 @@ export function RepositoryExplorer() {
         <span>Repository files</span>
       </footer>
     </aside>
-  )
+  );
 }

@@ -12,7 +12,7 @@
   padding: 0.1rem 0.35rem;
   border: 0;
   border-radius: 0.3rem;
-  color: var(--witp-color-text);
+  color: var(--rm-text);
   background: transparent;
   font: inherit;
   font-size: 0.7rem;
@@ -20,31 +20,32 @@
   cursor: pointer;
 
   &:hover {
-    background: #f2f3ff;
+    background: var(--rm-accent);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--witp-color-accent);
+    outline: 2px solid var(--rm-action);
     outline-offset: -2px;
   }
 }
 
 .repositoryTreeFile.isSelected {
-  color: #284f88;
-  background: #eaf1fc;
+  border-left: 2px solid var(--rm-action);
+  color: var(--rm-text-accent);
+  background: var(--rm-accent);
   font-weight: 650;
 }
 
 .repositoryTreeChevron {
   flex: 0 0 0.6rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.85rem;
   text-align: center;
 }
 
 .repositoryTreeFolderIcon {
   flex: 0 0 auto;
-  color: #97a8c3;
+  color: var(--rm-muted);
   font-size: 0.68rem;
 }
 
@@ -89,5 +90,5 @@
 .repositoryTreeChildren {
   margin: 0 0 0 0.6rem;
   padding: 0 0 0 0.35rem;
-  border-left: 1px solid #edf0f5;
+  border-left: 1px solid var(--rm-border);
 }

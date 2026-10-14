@@ -25,24 +25,39 @@ export function RepositoryProvider({
   tree,
 }: RepositoryProviderProps) {
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
+  const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
 
   const onSelectFile = useCallback(
     (path: string) => {
-      setSelectedFiles((files) => {
-        const isSelected = files.some(
-          (file) => file.repositoryId === repositoryId && file.path === path,
+      const isSelected = selectedFiles.some(
+        (file) => file.repositoryId === repositoryId && file.path === path,
+      );
+
+      if (isSelected) {
+        const remainingFiles = selectedFiles.filter(
+          (file) =>
+            file.repositoryId !== repositoryId || file.path !== path,
         );
 
-        return isSelected
-          ? files.filter(
-              (file) =>
-                file.repositoryId !== repositoryId || file.path !== path,
-            )
-          : [...files, { repositoryId, path }];
-      });
+        setSelectedFiles(remainingFiles);
+        setActiveFilePath((activePath) =>
+          activePath === path
+            ? (remainingFiles[remainingFiles.length - 1]?.path ?? null)
+            : activePath,
+        );
+
+        return;
+      }
+
+      setSelectedFiles([...selectedFiles, { repositoryId, path }]);
+      setActiveFilePath(path);
     },
-    [repositoryId],
+    [repositoryId, selectedFiles],
   );
+
+  const onActivateFile = useCallback((path: string) => {
+    setActiveFilePath(path);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -50,9 +65,19 @@ export function RepositoryProvider({
       repositoryId,
       tree,
       selectedFiles,
+      activeFilePath,
       onSelectFile,
+      onActivateFile,
     }),
-    [repository, repositoryId, tree, selectedFiles, onSelectFile],
+    [
+      repository,
+      repositoryId,
+      tree,
+      selectedFiles,
+      activeFilePath,
+      onSelectFile,
+      onActivateFile,
+    ],
   );
 
   return (

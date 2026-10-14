@@ -15,7 +15,9 @@ export interface RepositoryHeaderContextValue {
   repositoryId: string;
   tree: RepositoryTreeNode[];
   selectedFiles: SelectedFile[];
+  activeFilePath: string | null;
   onSelectFile: (path: string) => void;
+  onActivateFile: (path: string) => void;
 }
 
 export const RepositoryHeaderContext =
