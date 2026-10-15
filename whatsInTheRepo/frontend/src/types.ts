@@ -55,6 +55,31 @@ export interface RepositoryInitializationStatusResponse {
   error?: string
 }
 
+export interface RepositoryFileSelection {
+  repositoryId: string
+  path: string
+}
+
+export interface RepositoryFileContentSuccess {
+  path: string
+  content: string
+  success: true
+}
+
+export interface RepositoryFileContentFailure {
+  path: string
+  success: false
+  error: string
+}
+
+export type RepositoryFileContentResult =
+  | RepositoryFileContentSuccess
+  | RepositoryFileContentFailure
+
+export interface RepositoryFileContentsResponse {
+  files: RepositoryFileContentResult[]
+}
+
 export interface RepositoryInitializationAcceptedResponse {
   repositoryId: string
 }

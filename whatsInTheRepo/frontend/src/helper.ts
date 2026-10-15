@@ -3,6 +3,7 @@ import type {
   RepositoryApiErrorResponse,
   RepositoryInitializationAcceptedResponse,
   RepositoryInitializationStatusResponse,
+  RepositoryFileContentsResponse,
   RepositoryStatusMetadata,
   RepositoryTreeNode,
 } from './types'
@@ -59,6 +60,38 @@ export function isRepositoryInitializationStatusResponse(
   }
 
   return value.error === undefined || typeof value.error === 'string'
+}
+
+export function isRepositoryFileContentsResponse(
+  value: unknown,
+): value is RepositoryFileContentsResponse {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.files) &&
+    value.files.every(isRepositoryFileContentResult)
+  )
+}
+
+function isRepositoryFileContentResult(
+  value: unknown,
+): value is RepositoryFileContentsResponse['files'][number] {
+  if (
+    !isRecord(value) ||
+    typeof value.path !== 'string' ||
+    value.path.length === 0
+  ) {
+    return false
+  }
+
+  if (value.success === true) {
+    return typeof value.content === 'string'
+  }
+
+  return (
+    value.success === false &&
+    typeof value.error === 'string' &&
+    value.error.length > 0
+  )
 }
 
 function isRepositoryTree(value: unknown): value is RepositoryTreeNode[] {

@@ -1,9 +1,14 @@
 import {
   isRepositoryApiErrorResponse,
+  isRepositoryFileContentsResponse,
   isRepositoryInitializationStatusResponse,
 } from '../helper'
 
-import type { RepositoryInitializationStatusResponse } from '../types'
+import type {
+  RepositoryFileContentsResponse,
+  RepositoryFileSelection,
+  RepositoryInitializationStatusResponse,
+} from '../types'
 
 export const repositoriesApiUrl = 'http://localhost:5000/api/repositories'
 
@@ -27,6 +32,39 @@ export async function fetchRepositoryInitializationStatus(
 
   if (!isRepositoryInitializationStatusResponse(result)) {
     throw new Error('The RepoMind API returned an invalid status response.')
+  }
+
+  return result
+}
+
+export async function fetchRepositoryFileContents(
+  repositoryId: string,
+  files: RepositoryFileSelection[],
+  signal?: AbortSignal,
+): Promise<RepositoryFileContentsResponse> {
+  const response = await fetch(
+    `${repositoriesApiUrl}/${encodeURIComponent(repositoryId)}/files`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ files }),
+      signal,
+    },
+  )
+  const result: unknown = await response.json()
+
+  if (!response.ok) {
+    throw new Error(
+      isRepositoryApiErrorResponse(result)
+        ? result.message
+        : 'Unable to retrieve repository file contents.',
+    )
+  }
+
+  if (!isRepositoryFileContentsResponse(result)) {
+    throw new Error('The RepoMind API returned an invalid file response.')
   }
 
   return result

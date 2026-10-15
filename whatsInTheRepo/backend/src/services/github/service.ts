@@ -1,4 +1,8 @@
+import { Buffer } from "node:buffer";
+
 import {
+  blobFailure,
+  isGitHubBlobApiResponse,
   isGitHubRepositoryApiResponse,
   isGitHubRepositoryCommitApiResponse,
   isGitHubRepositoryTreeApiResponse,
@@ -7,11 +11,79 @@ import {
   treeShaFailure,
 } from "./helper";
 import type {
+  GitHubBlobResult,
   RepositoryMetadata,
   RepositoryMetadataResult,
   RepositoryTreeResult,
   RepositoryTreeShaResult,
 } from "./types";
+
+export async function fetchGitHubBlob(
+  owner: string,
+  repository: string,
+  sha: string,
+): Promise<GitHubBlobResult> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/blobs/${encodeURIComponent(sha)}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+          "User-Agent": "RepoMind",
+        },
+      },
+    );
+  } catch {
+    return blobFailure(
+      502,
+      "Unable to reach the GitHub API. Please try again later.",
+    );
+  }
+
+  if (response.status === 404) {
+    return blobFailure(
+      404,
+      "GitHub repository blob was not found or is inaccessible.",
+    );
+  }
+
+  if (response.status === 403 || response.status === 429) {
+    return blobFailure(
+      429,
+      "GitHub API rate limit exceeded. Please try again later.",
+    );
+  }
+
+  if (!response.ok) {
+    return blobFailure(
+      502,
+      "GitHub API request failed. Please try again later.",
+    );
+  }
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return blobFailure(502, "GitHub API returned an invalid response.");
+  }
+
+  if (!isGitHubBlobApiResponse(data)) {
+    return blobFailure(
+      502,
+      "GitHub API returned an invalid blob response.",
+    );
+  }
+
+  return {
+    ok: true,
+    data: {
+      content: Buffer.from(data.content, "base64").toString("utf8"),
+    },
+  };
+}
 
 export async function fetchGitHubRepositoryTreeSha(
   owner: string,

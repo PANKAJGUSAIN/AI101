@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 
 import type {
   RepositoryMetadata,
+  RepositoryFileContentResult,
   RepositoryTreeNode,
 } from "../../types";
 
@@ -15,6 +16,9 @@ export interface RepositoryHeaderContextValue {
   repositoryId: string;
   tree: RepositoryTreeNode[];
   selectedFiles: SelectedFile[];
+  fileContents: Record<string, RepositoryFileContentResult>;
+  fileContentsError: string | null;
+  isLoadingFileContents: boolean;
   activeFilePath: string | null;
   onSelectFile: (path: string) => void;
   onActivateFile: (path: string) => void;

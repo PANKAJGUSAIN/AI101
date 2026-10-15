@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -6,10 +6,9 @@ import {
   type SelectedFile,
 } from "../RepositoryHeaderContext";
 
-import type {
-  RepositoryMetadata,
-  RepositoryTreeNode,
-} from "../../../types";
+import type { RepositoryMetadata, RepositoryTreeNode } from "../../../types";
+import type { RepositoryFileContentResult } from "../../../types";
+import { fetchRepositoryFileContents } from "../../../services/repositories";
 
 interface RepositoryProviderProps {
   children: ReactNode;
@@ -26,6 +25,13 @@ export function RepositoryProvider({
 }: RepositoryProviderProps) {
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([]);
   const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
+  const [fileContents, setFileContents] = useState<
+    Record<string, RepositoryFileContentResult>
+  >({});
+  const [fileContentsError, setFileContentsError] = useState<string | null>(
+    null,
+  );
+  const [isLoadingFileContents, setIsLoadingFileContents] = useState(false);
 
   const onSelectFile = useCallback(
     (path: string) => {
@@ -35,11 +41,12 @@ export function RepositoryProvider({
 
       if (isSelected) {
         const remainingFiles = selectedFiles.filter(
-          (file) =>
-            file.repositoryId !== repositoryId || file.path !== path,
+          (file) => file.repositoryId !== repositoryId || file.path !== path,
         );
 
         setSelectedFiles(remainingFiles);
+        setFileContentsError(null);
+        setIsLoadingFileContents(false);
         setActiveFilePath((activePath) =>
           activePath === path
             ? (remainingFiles[remainingFiles.length - 1]?.path ?? null)
@@ -50,14 +57,60 @@ export function RepositoryProvider({
       }
 
       setSelectedFiles([...selectedFiles, { repositoryId, path }]);
+      setFileContentsError(null);
+      setIsLoadingFileContents(fileContents[path] === undefined);
       setActiveFilePath(path);
     },
-    [repositoryId, selectedFiles],
+    [fileContents, repositoryId, selectedFiles],
   );
 
   const onActivateFile = useCallback((path: string) => {
     setActiveFilePath(path);
   }, []);
+
+  useEffect(() => {
+    if (selectedFiles.length === 0) {
+      return;
+    }
+
+    const missingFiles = selectedFiles.filter(
+      (file) => fileContents[file.path] === undefined,
+    );
+    if (missingFiles.length === 0) {
+      return;
+    }
+
+    const request = new AbortController();
+
+    fetchRepositoryFileContents(repositoryId, missingFiles, request.signal)
+      .then((result) => {
+        if (request.signal.aborted) {
+          return;
+        }
+
+        setFileContents((contents) => ({
+          ...contents,
+          ...Object.fromEntries(
+            result.files.map((file) => [file.path, file]),
+          ),
+        }));
+        setIsLoadingFileContents(false);
+      })
+      .catch((error: unknown) => {
+        if (request.signal.aborted) {
+          return;
+        }
+
+        setFileContentsError(
+          error instanceof Error
+            ? error.message
+            : "Unable to retrieve repository file contents.",
+        );
+        setIsLoadingFileContents(false);
+      });
+
+    return () => request.abort();
+  }, [fileContents, repositoryId, selectedFiles]);
 
   const value = useMemo(
     () => ({
@@ -65,6 +118,9 @@ export function RepositoryProvider({
       repositoryId,
       tree,
       selectedFiles,
+      fileContents,
+      fileContentsError,
+      isLoadingFileContents,
       activeFilePath,
       onSelectFile,
       onActivateFile,
@@ -74,6 +130,9 @@ export function RepositoryProvider({
       repositoryId,
       tree,
       selectedFiles,
+      fileContents,
+      fileContentsError,
+      isLoadingFileContents,
       activeFilePath,
       onSelectFile,
       onActivateFile,

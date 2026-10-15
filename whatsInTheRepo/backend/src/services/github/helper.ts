@@ -1,10 +1,12 @@
 import type {
   GitHubRepositoryCommitApiResponse,
+  GitHubBlobApiResponse,
   GitHubRepositoryApiResponse,
   GitHubRepositoryTreeApiResponse,
   RepositoryMetadataResult,
   RepositoryTreeResult,
   RepositoryTreeShaResult,
+  GitHubBlobResult,
 } from "./types";
 
 export function repositoryTreeFailure(
@@ -26,6 +28,23 @@ export function metadataFailure(
   message: string,
 ): RepositoryMetadataResult {
   return { ok: false, statusCode, message };
+}
+
+export function blobFailure(
+  statusCode: 404 | 429 | 502,
+  message: string,
+): GitHubBlobResult {
+  return { ok: false, statusCode, message };
+}
+
+export function isGitHubBlobApiResponse(
+  value: unknown,
+): value is GitHubBlobApiResponse {
+  return (
+    isRecord(value) &&
+    typeof value.content === "string" &&
+    value.encoding === "base64"
+  );
 }
 
 export function isGitHubRepositoryCommitApiResponse(

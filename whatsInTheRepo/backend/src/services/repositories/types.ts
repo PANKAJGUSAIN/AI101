@@ -48,6 +48,31 @@ export interface RepositoryStatusResponse {
   error?: string;
 }
 
+export interface RepositoryFileSelection {
+  repositoryId: string;
+  path: string;
+}
+
+export interface RepositoryFileContentSuccess {
+  path: string;
+  content: string;
+  success: true;
+}
+
+export interface RepositoryFileContentFailure {
+  path: string;
+  success: false;
+  error: string;
+}
+
+export type RepositoryFileContentResult =
+  | RepositoryFileContentSuccess
+  | RepositoryFileContentFailure;
+
+export interface RepositoryFileContentsResponse {
+  files: RepositoryFileContentResult[];
+}
+
 export type RepositoryUrlValidationResult =
   | { valid: true; data: ParsedRepositoryUrl }
   | { valid: false; message: string };
@@ -59,3 +84,7 @@ export type CreateRepositoryResult =
 export type GetRepositoryStatusResult =
   | { ok: true; data: RepositoryStatusResponse }
   | { ok: false; statusCode: 404; message: string };
+
+export type GetRepositoryFileContentsResult =
+  | { ok: true; data: RepositoryFileContentsResponse }
+  | { ok: false; statusCode: 400 | 404 | 409; message: string };

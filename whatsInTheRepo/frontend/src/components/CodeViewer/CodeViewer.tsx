@@ -27,6 +27,9 @@ function getLanguage(filePath: string): string {
 export function CodeViewer() {
   const {
     activeFilePath,
+    fileContents,
+    fileContentsError,
+    isLoadingFileContents,
     selectedFiles,
     onActivateFile,
     onSelectFile,
@@ -35,6 +38,9 @@ export function CodeViewer() {
     selectedFiles.find((file) => file.path === activeFilePath) ??
     selectedFiles[selectedFiles.length - 1]
   const fileName = activeFile?.path.split('/').pop()
+  const activeFileContent = activeFilePath
+    ? fileContents[activeFilePath]
+    : undefined
 
   return (
     <section aria-label="Code viewer" className={styles.codeViewer}>
@@ -83,21 +89,39 @@ export function CodeViewer() {
               </span>
             ))}
           </nav>
-          <div className={styles.codeViewerEditor}>
-            <Editor
-              height="100%"
-              language={getLanguage(activeFile?.path ?? '')}
-              loading="Loading code editor..."
-              options={{
-                minimap: { enabled: false },
-                readOnly: true,
-                scrollBeyondLastLine: false,
-              }}
-              path={activeFile?.path}
-              theme="vs-dark"
-              value=""
-            />
-          </div>
+          {isLoadingFileContents && !activeFileContent ? (
+            <div className={styles.codeViewerState}>
+              <p>Loading file content...</p>
+            </div>
+          ) : fileContentsError ? (
+            <div className={styles.codeViewerState} role="alert">
+              <p>{fileContentsError}</p>
+            </div>
+          ) : activeFileContent?.success ? (
+            <div className={styles.codeViewerEditor}>
+              <Editor
+                height="100%"
+                language={getLanguage(activeFile?.path ?? '')}
+                loading="Loading code editor..."
+                options={{
+                  minimap: { enabled: false },
+                  readOnly: true,
+                  scrollBeyondLastLine: false,
+                }}
+                path={activeFile?.path}
+                theme="vs-dark"
+                value={activeFileContent.content}
+              />
+            </div>
+          ) : (
+            <div className={styles.codeViewerState} role="alert">
+              <p>
+                {activeFileContent?.success === false
+                  ? activeFileContent.error
+                  : 'File content is unavailable.'}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className={styles.codeViewerEmpty}>

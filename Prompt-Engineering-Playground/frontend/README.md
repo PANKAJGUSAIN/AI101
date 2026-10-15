@@ -73,3 +73,16 @@ export default defineConfig([
 ])
 
 ```
+
+## TODO: Improve file-content caching
+
+The current implementation uses React `useState`, so cached file contents are lost when the page is refreshed.
+
+Future improvements:
+
+1. Keep recently opened file contents cached in memory.
+2. Fetch file contents from the backend only when they are not cached.
+3. Evaluate IndexedDB for persistent caching across browser refreshes, especially for larger repositories.
+4. Consider cache cleanup or eviction to prevent excessive browser storage usage.
+
+Implement this optimization after completing the core RepoMind functionality.

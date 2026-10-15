@@ -18,6 +18,15 @@ export interface GitHubRepositoryCommitApiResponse {
   };
 }
 
+export interface GitHubBlobApiResponse {
+  content: string;
+  encoding: string;
+}
+
+export interface GitHubBlob {
+  content: string;
+}
+
 export interface RepositoryMetadata {
   name: string;
   fullName: string;
@@ -58,4 +67,8 @@ export type RepositoryTreeShaResult =
 
 export type RepositoryTreeResult =
   | { ok: true; data: RepositoryTree }
+  | { ok: false; statusCode: 404 | 429 | 502; message: string };
+
+export type GitHubBlobResult =
+  | { ok: true; data: GitHubBlob }
   | { ok: false; statusCode: 404 | 429 | 502; message: string };

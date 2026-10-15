@@ -5,6 +5,14 @@ export interface RepositoryFileIcon {
   tone: "typescript" | "javascript" | "markup" | "style" | "data" | "default";
 }
 
+export function countRepositoryFiles(tree: RepositoryTreeNode[]): number {
+  return tree.reduce(
+    (count, node) =>
+      count + (node.type === "file" ? 1 : countRepositoryFiles(node.children)),
+    0,
+  );
+}
+
 export function filterRepositoryTree(
   tree: RepositoryTreeNode[],
   query: string,
