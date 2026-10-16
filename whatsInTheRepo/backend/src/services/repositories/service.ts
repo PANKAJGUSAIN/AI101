@@ -6,7 +6,7 @@ import {
   fetchGitHubRepositoryTreeSha,
 } from "../github";
 import { isRecord, isValidRepositoryPathSegment } from "./helper";
-import { getRepositoryById, storeRepository } from "./store";
+import { getRepositoryById, insertRepository, storeRepository } from "./store";
 import { buildRepositoryTree } from "./tree";
 import type {
   CreateRepositoryResult,
@@ -137,6 +137,15 @@ export async function createRepository(
     tree: null,
     treeTruncated: false,
   };
+
+  const inserted = await insertRepository(repository);
+  if (!inserted) {
+    return {
+      ok: false,
+      statusCode: 500,
+      message: "Unable to create repository. Please try again later.",
+    };
+  }
 
   storeRepository(repository);
   setImmediate(() => {

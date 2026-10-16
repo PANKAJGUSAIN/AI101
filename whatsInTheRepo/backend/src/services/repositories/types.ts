@@ -79,7 +79,7 @@ export type RepositoryUrlValidationResult =
 
 export type CreateRepositoryResult =
   | { ok: true; data: { repositoryId: string } }
-  | { ok: false; statusCode: 400; message: string };
+  | { ok: false; statusCode: 400 | 500; message: string };
 
 export type GetRepositoryStatusResult =
   | { ok: true; data: RepositoryStatusResponse }

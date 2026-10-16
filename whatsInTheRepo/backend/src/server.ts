@@ -1,5 +1,6 @@
 import { app } from './app'
 import { config } from './config/env'
+import './config/supabase'
 
 const server = app.listen(config.port, () => {
   console.info(`RepoMind backend listening on http://localhost:${config.port}`)

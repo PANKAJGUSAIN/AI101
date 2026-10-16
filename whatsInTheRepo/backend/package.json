@@ -6,9 +6,12 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "tsx --test tests/*.test.ts",
+    "test:db": "tsx src/scripts/test-supabase.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0"

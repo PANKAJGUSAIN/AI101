@@ -38,7 +38,7 @@ src/services/
 ```
 
 `health.service.ts` remains a small standalone service for the health check.
-`repositories/store.ts` provides process-local initialization records and lookup by ID. Repository creation returns an ID immediately; metadata retrieval and status updates run asynchronously.
+`repositories/store.ts` persists the initial repository record in Supabase and temporarily keeps process-local initialization records and lookup by ID. Repository creation returns an ID after the database insertion succeeds; metadata retrieval and status updates still run asynchronously in memory.
 
 Keep route declarations thin and avoid putting business logic in routes or controllers. Services should return typed results and should not write Express responses. Controllers translate those results into HTTP status codes and response bodies.
 
