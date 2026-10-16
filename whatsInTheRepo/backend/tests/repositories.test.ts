@@ -1,0 +1,357 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import type { TestContext } from "node:test";
+import type { RepositoryRecord } from "../src/services/repositories/types";
+
+process.env.SUPABASE_URL = "https://example.supabase.co";
+process.env.SUPABASE_SECRET_KEY = "synthetic-test-secret";
+
+const { createRepository, getRepositoryInitializationStatus } =
+  require("../src/services/repositories/service") as typeof import("../src/services/repositories/service");
+const { getRepositoryById, storeRepository, updateRepository } =
+  require("../src/services/repositories/store") as typeof import("../src/services/repositories/store");
+
+const repositoryUrl = "https://github.com/owner/repo";
+const metadata = {
+  name: "repo",
+  full_name: "owner/repo",
+  description: null,
+  default_branch: "main",
+  language: null,
+  stargazers_count: 0,
+  forks_count: 0,
+  visibility: "public",
+  html_url: repositoryUrl,
+};
+const treeEntry = { path: "README.md", type: "blob", sha: "file-sha" };
+const persistenceMessage = "Unable to persist repository initialization. Please try again.";
+const sensitiveMessage = "sensitive database detail synthetic-test-secret";
+
+function record(): RepositoryRecord {
+  return {
+    repositoryId: "123e4567-e89b-42d3-a456-426614174000",
+    owner: "owner",
+    name: "repo",
+    repositoryUrl,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    status: "initializing",
+    currentStage: "fetching_metadata",
+    progress: 50,
+    repository: null,
+    treeSha: null,
+    flatTree: null,
+    tree: null,
+    treeTruncated: false,
+  };
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function mockFetch(
+  t: TestContext,
+  handler: (url: URL, init?: RequestInit) => Promise<Response>,
+): void {
+  t.mock.method(global, "fetch", (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+    );
+    return handler(url, init);
+  });
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((complete) => { resolve = complete; });
+  return { promise, resolve };
+}
+
+function flushInitialization(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+type WorkflowOptions = {
+  githubFailure?: "metadata" | "sha" | "tree";
+  truncated?: boolean;
+  invalidTree?: boolean;
+  unexpected?: boolean;
+  failStage?: string;
+  failFallback?: boolean;
+  pauseStage?: string;
+};
+
+function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
+  const updates: Record<string, unknown>[] = [];
+  const githubCalls: string[] = [];
+  const diagnostics: unknown[][] = [];
+  const paused = deferred<void>();
+  const pending = deferred<Response>();
+  let id = "";
+
+  t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
+  mockFetch(t, async (url, init) => {
+    if (url.hostname === "example.supabase.co") {
+      const payload = JSON.parse(String(init?.body));
+      if (init?.method === "POST") {
+        id = payload.repository_id;
+        return json({ repository_id: id }, 201);
+      }
+      assert.equal(init?.method, "PATCH");
+      assert.equal(url.searchParams.get("repository_id"), `eq.${id}`);
+      assert.equal(url.searchParams.get("select"), "repository_id");
+      updates.push(payload);
+      const stage = String(payload.current_stage);
+      if (stage === options.pauseStage) {
+        paused.resolve();
+        return pending.promise;
+      }
+      if (stage === options.failStage || (stage === "failed" && options.failFallback)) {
+        return json({ code: "XX000", message: sensitiveMessage }, 500);
+      }
+      return json({ repository_id: id });
+    }
+
+    assert.equal(url.hostname, "api.github.com");
+    if (url.pathname.includes("/commits/")) {
+      githubCalls.push("sha");
+      return options.githubFailure === "sha" ? json({}, 404) : json({ commit: { tree: { sha: "tree-sha" } } });
+    }
+    if (url.pathname.includes("/git/trees/")) {
+      githubCalls.push("tree");
+      if (options.githubFailure === "tree") return json({}, 404);
+      return json({
+        tree: options.invalidTree ? [{ path: "missing/file.txt", type: "blob", sha: "file-sha" }] : [treeEntry],
+        truncated: options.truncated ?? false,
+      });
+    }
+    githubCalls.push("metadata");
+    if (options.githubFailure === "metadata") return json({}, 404);
+    if (options.unexpected) {
+      const response = json(metadata);
+      t.mock.method(response, "json", async () => {
+        return Object.defineProperty({ ...metadata }, "default_branch", {
+          get() { throw new Error("unexpected GitHub data"); },
+        });
+      });
+      return response;
+    }
+    return json(metadata);
+  });
+
+  return {
+    updates,
+    githubCalls,
+    diagnostics,
+    paused,
+    pending,
+    get id() { return id; },
+  };
+}
+
+async function start(): Promise<string> {
+  const result = await createRepository({ repositoryUrl });
+  assert.ok(result.ok);
+  return result.data.repositoryId;
+}
+
+test("initial creation still persists before scheduling and rejects invalid URLs", async (t) => {
+  const workflow = mockWorkflow(t);
+  assert.deepEqual(await createRepository({ repositoryUrl: "http://github.com/owner/repo" }), {
+    ok: false,
+    statusCode: 400,
+    message: "repositoryUrl must be a valid HTTPS GitHub repository URL.",
+  });
+  const id = await start();
+  assert.equal(workflow.id, id);
+  assert.equal(getRepositoryById(id)?.progress, 50);
+  await flushInitialization();
+  assert.equal(getRepositoryById(id)?.status, "completed");
+});
+
+test("updates only mutable columns, verifies the ID, and does not change the Map directly", async (t) => {
+  const repository = record();
+  storeRepository(repository);
+  let result: "success" | "error" | "mismatch" | "missing" | "exception" = "success";
+  let payload: unknown;
+  mockFetch(t, async (url, init) => {
+    assert.equal(url.pathname, "/rest/v1/repositories");
+    assert.equal(url.searchParams.get("repository_id"), `eq.${repository.repositoryId}`);
+    assert.equal(url.searchParams.get("select"), "repository_id");
+    assert.equal(init?.method, "PATCH");
+    payload = JSON.parse(String(init?.body));
+    if (result === "exception") throw new Error(sensitiveMessage);
+    if (result === "error") return json({ code: "XX000", message: sensitiveMessage }, 500);
+    if (result === "mismatch") return json({ repository_id: "different-id" });
+    if (result === "missing") return json({});
+    return json({ repository_id: repository.repositoryId });
+  });
+
+  const update = {
+    ...repository,
+    status: "completed" as const,
+    currentStage: "completed" as const,
+    progress: 100,
+    repository: {
+      name: "repo", fullName: "owner/repo", description: null, defaultBranch: "main",
+      language: null, stargazersCount: 0, forksCount: 0, visibility: "public", htmlUrl: repositoryUrl,
+    },
+    treeSha: "tree-sha",
+    treeTruncated: true,
+    error: "example error",
+    flatTree: [{ path: "README.md", type: "blob" as const, sha: "file-sha" }],
+    tree: [{ name: "README.md", path: "README.md", type: "file" as const, sha: "file-sha" }],
+  };
+  assert.equal(await updateRepository(update), true);
+  assert.deepEqual(payload, {
+    status: "completed",
+    current_stage: "completed",
+    progress: 100,
+    repository_metadata: update.repository,
+    tree_sha: "tree-sha",
+    tree_truncated: true,
+    error: "example error",
+  });
+  assert.equal(getRepositoryById(repository.repositoryId)?.progress, 50);
+
+  assert.equal(await updateRepository({ ...update, error: undefined }), true);
+  assert.equal((payload as Record<string, unknown>).error, null);
+  for (const scenario of ["error", "mismatch", "missing", "exception"] as const) {
+    result = scenario;
+    assert.equal(await updateRepository(update), false);
+  }
+});
+
+test("awaits persistence before synchronizing the Map or fetching the next stage", async (t) => {
+  const workflow = mockWorkflow(t, { pauseStage: "fetching_file_tree" });
+  const id = await start();
+  await workflow.paused.promise;
+  assert.equal(getRepositoryById(id)?.currentStage, "fetching_tree_sha");
+  assert.equal(getRepositoryById(id)?.progress, 70);
+  assert.deepEqual(workflow.githubCalls, ["metadata", "sha"]);
+
+  workflow.pending.resolve(json({ repository_id: id }));
+  await flushInitialization();
+  assert.equal(getRepositoryById(id)?.status, "completed");
+  assert.deepEqual(workflow.githubCalls, ["metadata", "sha", "tree"]);
+  assert.deepEqual(workflow.updates.map((payload) => payload.progress), [70, 80, 90, 95]);
+});
+
+test("keeps completion and the tree in the Map only, leaving Supabase at 95%", async (t) => {
+  const workflow = mockWorkflow(t);
+  const id = await start();
+  await flushInitialization();
+  assert.deepEqual(workflow.updates.map((payload) => [payload.current_stage, payload.progress]), [
+    ["fetching_tree_sha", 70],
+    ["fetching_file_tree", 80],
+    ["building_file_tree", 90],
+    ["storing_repository", 95],
+  ]);
+  assert.ok(workflow.updates.every((payload) => !("flat_tree" in payload) && !("tree" in payload)));
+  assert.equal(workflow.updates[3].status, "initializing");
+  const status = getRepositoryInitializationStatus(id);
+  assert.ok(status.ok);
+  assert.equal(status.data.status, "completed");
+  assert.equal(status.data.currentStage, "completed");
+  assert.equal(status.data.progress, 100);
+  assert.deepEqual(status.data.tree, [{
+    name: "README.md", path: "README.md", type: "file", sha: "file-sha",
+  }]);
+  assert.deepEqual(getRepositoryById(id)?.flatTree, [treeEntry]);
+});
+
+for (const [stage, progress, priorProgress, githubCalls] of [
+  ["fetching_tree_sha", 70, 50, ["metadata"]],
+  ["fetching_file_tree", 80, 70, ["metadata", "sha"]],
+  ["building_file_tree", 90, 80, ["metadata", "sha", "tree"]],
+  ["storing_repository", 95, 90, ["metadata", "sha", "tree"]],
+] as const) {
+  test(`stops initialization when persistence fails at ${progress}%`, async (t) => {
+    const workflow = mockWorkflow(t, { failStage: stage });
+    const id = await start();
+    await flushInitialization();
+    assert.deepEqual(workflow.githubCalls, githubCalls);
+    assert.deepEqual(workflow.updates.at(-2), {
+      status: "initializing",
+      current_stage: stage,
+      progress,
+      repository_metadata: workflow.updates.at(-2)?.repository_metadata,
+      tree_sha: workflow.updates.at(-2)?.tree_sha,
+      tree_truncated: false,
+      error: null,
+    });
+    assert.deepEqual(workflow.updates.at(-1), {
+      status: "failed",
+      current_stage: "failed",
+      progress: priorProgress,
+      repository_metadata: workflow.updates.at(-1)?.repository_metadata,
+      tree_sha: workflow.updates.at(-1)?.tree_sha,
+      tree_truncated: false,
+      error: persistenceMessage,
+    });
+    const status = getRepositoryInitializationStatus(id);
+    assert.ok(status.ok);
+    assert.equal(status.data.status, "failed");
+    assert.equal(status.data.progress, priorProgress);
+    assert.equal(status.data.error, persistenceMessage);
+    assert.equal(workflow.diagnostics.length, 1);
+    assert.deepEqual(workflow.diagnostics[0], ["Failed to persist repository initialization update.", {
+      repositoryId: id, currentStage: stage,
+    }]);
+    assert.ok(!JSON.stringify(workflow.diagnostics).includes("synthetic-test-secret"));
+  });
+}
+
+test("still fails in the Map and stops when both updates fail", async (t) => {
+  const workflow = mockWorkflow(t, { failStage: "fetching_tree_sha", failFallback: true });
+  const id = await start();
+  await flushInitialization();
+  assert.deepEqual(workflow.githubCalls, ["metadata"]);
+  assert.deepEqual(workflow.updates.map((payload) => payload.current_stage), ["fetching_tree_sha", "failed"]);
+  assert.equal(getRepositoryById(id)?.status, "failed");
+  assert.equal(getRepositoryById(id)?.progress, 50);
+  assert.equal(getRepositoryById(id)?.repository, null);
+  assert.equal(workflow.diagnostics.length, 2);
+  assert.deepEqual(workflow.diagnostics[1], ["Failed to persist repository initialization failure.", {
+    repositoryId: id, currentStage: "failed",
+  }]);
+  assert.ok(!JSON.stringify(workflow.diagnostics).includes(sensitiveMessage));
+});
+
+for (const [name, options, progress, message] of [
+  ["metadata failure", { githubFailure: "metadata" }, 50, "GitHub repository was not found or is inaccessible."],
+  ["tree SHA failure", { githubFailure: "sha" }, 70, "GitHub repository commit was not found or is inaccessible."],
+  ["recursive tree failure", { githubFailure: "tree" }, 80, "GitHub repository tree was not found or is inaccessible."],
+  ["truncated tree", { truncated: true }, 80, "GitHub returned an incomplete repository tree because the recursive tree response was truncated."],
+  ["nested tree construction failure", { invalidTree: true }, 90, "Unable to build the nested repository structure from GitHub's file tree."],
+  ["unexpected initialization failure", { unexpected: true }, 50, "Repository initialization failed unexpectedly. Please try again."],
+] as const) {
+  test(`persists ${name} and stops`, async (t) => {
+    const workflow = mockWorkflow(t, options);
+    const id = await start();
+    await flushInitialization();
+    assert.equal(workflow.updates.at(-1)?.status, "failed");
+    assert.equal(workflow.updates.at(-1)?.current_stage, "failed");
+    assert.equal(workflow.updates.at(-1)?.progress, progress);
+    assert.equal(workflow.updates.at(-1)?.error, message);
+    assert.equal(workflow.updates.at(-1)?.tree_truncated, "truncated" in options && Boolean(options.truncated));
+    assert.equal(getRepositoryById(id)?.status, "failed");
+    assert.equal(getRepositoryById(id)?.error, message);
+    assert.equal(getRepositoryById(id)?.progress, progress);
+  });
+}
+
+test("preserves a GitHub failure in the Map when persisting that failure fails without retrying", async (t) => {
+  const workflow = mockWorkflow(t, { githubFailure: "metadata", failStage: "failed" });
+  const id = await start();
+  await flushInitialization();
+  assert.deepEqual(workflow.githubCalls, ["metadata"]);
+  assert.deepEqual(workflow.updates.map((payload) => payload.current_stage), ["failed"]);
+  assert.equal(getRepositoryById(id)?.status, "failed");
+  assert.equal(getRepositoryById(id)?.error, "GitHub repository was not found or is inaccessible.");
+  assert.equal(workflow.diagnostics.length, 1);
+});

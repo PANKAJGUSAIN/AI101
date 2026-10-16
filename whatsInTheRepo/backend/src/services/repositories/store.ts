@@ -31,6 +31,29 @@ export async function insertRepository(repository: RepositoryRecord): Promise<bo
   }
 }
 
+export async function updateRepository(repository: RepositoryRecord): Promise<boolean> {
+  try {
+    const { data, error } = await supabase
+      .from('repositories')
+      .update({
+        status: repository.status,
+        current_stage: repository.currentStage,
+        progress: repository.progress,
+        repository_metadata: repository.repository,
+        tree_sha: repository.treeSha,
+        tree_truncated: repository.treeTruncated,
+        error: repository.error ?? null,
+      })
+      .eq('repository_id', repository.repositoryId)
+      .select('repository_id')
+      .single()
+
+    return !error && data?.repository_id === repository.repositoryId
+  } catch {
+    return false
+  }
+}
+
 export function storeRepository(repository: RepositoryRecord): void {
   repositories.set(repository.repositoryId, { ...repository })
 }

@@ -6,7 +6,12 @@ import {
   fetchGitHubRepositoryTreeSha,
 } from "../github";
 import { isRecord, isValidRepositoryPathSegment } from "./helper";
-import { getRepositoryById, insertRepository, storeRepository } from "./store";
+import {
+  getRepositoryById,
+  insertRepository,
+  storeRepository,
+  updateRepository,
+} from "./store";
 import { buildRepositoryTree } from "./tree";
 import type {
   CreateRepositoryResult,
@@ -22,6 +27,8 @@ const invalidUrlMessage =
   "repositoryUrl must be a valid HTTPS GitHub repository URL.";
 const ownerAndRepositoryMessage =
   "repositoryUrl must include both an owner and repository name.";
+const persistenceFailureMessage =
+  "Unable to persist repository initialization. Please try again.";
 
 export function parseGitHubRepositoryUrl(
   body: unknown,
@@ -149,7 +156,9 @@ export async function createRepository(
 
   storeRepository(repository);
   setImmediate(() => {
-    void initializeRepository(repositoryId);
+    void initializeRepository(repositoryId).catch(() => {
+      console.error("Repository initialization failed unexpectedly.", { repositoryId });
+    });
   });
 
   return { ok: true, data: { repositoryId } };
@@ -189,6 +198,40 @@ export function getRepositoryInitializationStatus(
   return { ok: true, data };
 }
 
+async function persistRepositoryUpdate(repository: RepositoryRecord): Promise<boolean> {
+  if (await updateRepository(repository)) {
+    storeRepository(repository);
+    return true;
+  }
+
+  console.error("Failed to persist repository initialization update.", {
+    repositoryId: repository.repositoryId,
+    currentStage: repository.currentStage,
+  });
+
+  if (repository.status === "failed") {
+    storeRepository(repository);
+    return false;
+  }
+
+  const failedRepository: RepositoryRecord = {
+    ...(getRepositoryById(repository.repositoryId) ?? repository),
+    status: "failed",
+    currentStage: "failed",
+    error: persistenceFailureMessage,
+  };
+
+  if (!(await updateRepository(failedRepository))) {
+    console.error("Failed to persist repository initialization failure.", {
+      repositoryId: repository.repositoryId,
+      currentStage: failedRepository.currentStage,
+    });
+  }
+
+  storeRepository(failedRepository);
+  return false;
+}
+
 async function initializeRepository(repositoryId: string): Promise<void> {
   const record = getRepositoryById(repositoryId);
   if (!record) {
@@ -205,7 +248,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     );
 
     if (!metadataResult.ok) {
-      storeRepository({
+      await persistRepositoryUpdate({
         ...currentRecord,
         status: "failed",
         currentStage: "failed",
@@ -220,7 +263,9 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       progress: 70,
       repository: metadataResult.data,
     };
-    storeRepository(currentRecord);
+    if (!(await persistRepositoryUpdate(currentRecord))) {
+      return;
+    }
 
     // Stage 2: fetch the default branch commit's tree SHA.
     const treeShaResult = await fetchGitHubRepositoryTreeSha(
@@ -230,7 +275,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     );
 
     if (!treeShaResult.ok) {
-      storeRepository({
+      await persistRepositoryUpdate({
         ...currentRecord,
         status: "failed",
         currentStage: "failed",
@@ -246,7 +291,9 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       progress: 80,
       treeSha,
     };
-    storeRepository(currentRecord);
+    if (!(await persistRepositoryUpdate(currentRecord))) {
+      return;
+    }
 
     // Stage 3: fetch the recursive repository file tree.
     const treeResult = await fetchGitHubRepositoryTree(
@@ -256,7 +303,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     );
 
     if (!treeResult.ok) {
-      storeRepository({
+      await persistRepositoryUpdate({
         ...currentRecord,
         status: "failed",
         currentStage: "failed",
@@ -266,7 +313,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     }
 
     if (treeResult.data.truncated) {
-      storeRepository({
+      await persistRepositoryUpdate({
         ...currentRecord,
         status: "failed",
         currentStage: "failed",
@@ -284,7 +331,9 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       flatTree: treeResult.data.tree,
       treeTruncated: false,
     };
-    storeRepository(currentRecord);
+    if (!(await persistRepositoryUpdate(currentRecord))) {
+      return;
+    }
 
     // Stage 4: create repository Tree
     let nestedTree: RepositoryTreeNode[];
@@ -298,7 +347,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
         error:
           "Unable to build the nested repository structure from GitHub's file tree.",
       };
-      storeRepository(currentRecord);
+      await persistRepositoryUpdate(currentRecord);
       return;
     }
 
@@ -308,8 +357,11 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       progress: 95,
       tree: nestedTree,
     };
-    storeRepository(currentRecord);
+    if (!(await persistRepositoryUpdate(currentRecord))) {
+      return;
+    }
 
+    // TODO: Persist database completion only after repository tree entries are successfully stored.
     currentRecord = {
       ...currentRecord,
       status: "completed",
@@ -318,7 +370,7 @@ async function initializeRepository(repositoryId: string): Promise<void> {
     };
     storeRepository(currentRecord);
   } catch {
-    storeRepository({
+    await persistRepositoryUpdate({
       ...currentRecord,
       status: "failed",
       currentStage: "failed",
