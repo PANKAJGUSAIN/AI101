@@ -8,6 +8,8 @@ import {
 import { isRecord, isValidRepositoryPathSegment } from "./helper";
 import {
   getRepositoryById,
+  getRepositoryFilesFromDatabase,
+  getRepositoryFromDatabase,
   insertRepository,
   insertRepositoryFiles,
   storeRepository,
@@ -30,6 +32,8 @@ const ownerAndRepositoryMessage =
   "repositoryUrl must include both an owner and repository name.";
 const persistenceFailureMessage =
   "Unable to persist repository initialization. Please try again.";
+const repositoryIdPattern =
+  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i;
 
 export function parseGitHubRepositoryUrl(
   body: unknown,
@@ -165,18 +169,23 @@ export async function createRepository(
   return { ok: true, data: { repositoryId } };
 }
 
-export function getRepositoryInitializationStatus(
+export async function getRepositoryInitializationStatus(
   repositoryId: string,
-): GetRepositoryStatusResult {
-  const record = getRepositoryById(repositoryId);
-  if (!record) {
+): Promise<GetRepositoryStatusResult> {
+  if (!repositoryIdPattern.test(repositoryId)) {
     return {
       ok: false,
-      statusCode: 404,
-      message: "Repository initialization was not found.",
+      statusCode: 400,
+      message: "Repository ID must be a valid UUID.",
     };
   }
 
+  const result = await getRepositoryFromDatabase(repositoryId.toLowerCase());
+  if (!result.ok) {
+    return result;
+  }
+
+  const record = result.data;
   const data: RepositoryStatusResponse = {
     repositoryId: record.repositoryId,
     status: record.status,
@@ -188,12 +197,25 @@ export function getRepositoryInitializationStatus(
     data.repository = { ...record.repository };
   }
 
-  if (record.status === "completed" && record.tree) {
-    data.tree = record.tree;
+  if (record.status === "failed" && record.error !== undefined) {
+    data.error = record.error;
   }
 
-  if (record.status === "failed" && record.error) {
-    data.error = record.error;
+  if (record.status === "completed") {
+    const files = await getRepositoryFilesFromDatabase(record.repositoryId);
+    if (!files.ok) {
+      return files;
+    }
+
+    try {
+      data.tree = buildRepositoryTree(files.data);
+    } catch {
+      return {
+        ok: false,
+        statusCode: 500,
+        message: "Unable to build repository tree. Please try again later.",
+      };
+    }
   }
 
   return { ok: true, data };

@@ -93,7 +93,7 @@ export type CreateRepositoryResult =
 
 export type GetRepositoryStatusResult =
   | { ok: true; data: RepositoryStatusResponse }
-  | { ok: false; statusCode: 404; message: string };
+  | { ok: false; statusCode: 400 | 404 | 500; message: string };
 
 export type GetRepositoryFileContentsResult =
   | { ok: true; data: RepositoryFileContentsResponse }

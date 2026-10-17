@@ -139,6 +139,7 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
   const filesPaused = deferred<void>();
   const pendingFiles = deferred<Response>();
   let id = "";
+  let databaseRecord: Record<string, unknown> | undefined;
 
   t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
   mockFetch(t, async (url, init) => {
@@ -151,6 +152,13 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
           body: init?.body ? JSON.parse(String(init.body)) : undefined,
         };
         fileRequests.push(request);
+        if (request.method === "GET") {
+          const entries = fileRequests
+            .filter((fileRequest) => fileRequest.method === "POST")
+            .flatMap((fileRequest) => Array.isArray(fileRequest.body) ? fileRequest.body : [])
+            .map(({ path, type, sha, size }) => ({ path, type, sha, size }));
+          return json(entries);
+        }
         if (request.method === "DELETE") {
           events.push("cleanup");
           assert.equal(request.filter, `eq.${id}`);
@@ -167,9 +175,14 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
         return emptyResponse();
       }
       assert.equal(url.pathname, "/rest/v1/repositories");
+      if (init?.method === "GET") {
+        assert.equal(url.searchParams.get("repository_id"), `eq.${id}`);
+        return json(databaseRecord ? [databaseRecord] : []);
+      }
       const payload = JSON.parse(String(init?.body));
       if (init?.method === "POST") {
         id = payload.repository_id;
+        databaseRecord = { ...payload };
         events.push("create");
         return json({ repository_id: id }, 201);
       }
@@ -186,6 +199,7 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       if (stage === options.failStage || (stage === "failed" && options.failFallback)) {
         return json({ code: "XX000", message: sensitiveMessage }, 500);
       }
+      databaseRecord = { ...databaseRecord, ...payload };
       return json({ repository_id: id });
     }
 
@@ -344,7 +358,7 @@ test("persists completion after file insertion and preserves the flat and nested
     select: null,
     body: [{ repository_id: id, path: "README.md", type: "blob", sha: "file-sha", size: null }],
   }]);
-  const status = getRepositoryInitializationStatus(id);
+  const status = await getRepositoryInitializationStatus(id);
   assert.ok(status.ok);
   assert.equal(status.data.status, "completed");
   assert.equal(status.data.currentStage, "completed");
@@ -397,7 +411,7 @@ test("file insertion failure persists failed at 95%, cleans up, and preserves tr
     tree_truncated: false,
     error: "Unable to store repository files. Please try again.",
   });
-  const status = getRepositoryInitializationStatus(id);
+  const status = await getRepositoryInitializationStatus(id);
   assert.ok(status.ok);
   assert.deepEqual(status.data, {
     repositoryId: id,
@@ -426,7 +440,7 @@ test("empty tree entries skip the database insertion and still persist completio
   assert.equal(workflow.updates.at(-1)?.progress, 100);
   assert.deepEqual(getRepositoryById(id)?.flatTree, []);
   assert.deepEqual(getRepositoryById(id)?.tree, []);
-  assert.deepEqual(getRepositoryInitializationStatus(id), {
+  assert.deepEqual(await getRepositoryInitializationStatus(id), {
     ok: true,
     data: {
       repositoryId: id,
@@ -454,7 +468,7 @@ test("final database update failure uses helper fallback without directly comple
     ["failed", "failed", 95, persistenceMessage],
   ]);
   assert.equal(workflow.fileRequests.length, 1);
-  const status = getRepositoryInitializationStatus(id);
+  const status = await getRepositoryInitializationStatus(id);
   assert.ok(status.ok);
   assert.equal(status.data.status, "failed");
   assert.equal(status.data.progress, 95);
@@ -516,7 +530,7 @@ for (const [stage, progress, priorProgress, githubCalls] of [
       tree_truncated: false,
       error: persistenceMessage,
     });
-    const status = getRepositoryInitializationStatus(id);
+    const status = await getRepositoryInitializationStatus(id);
     assert.ok(status.ok);
     assert.equal(status.data.status, "failed");
     assert.equal(status.data.progress, priorProgress);
