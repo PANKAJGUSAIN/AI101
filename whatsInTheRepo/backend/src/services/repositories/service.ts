@@ -9,6 +9,7 @@ import { isRecord, isValidRepositoryPathSegment } from "./helper";
 import {
   getRepositoryById,
   insertRepository,
+  insertRepositoryFiles,
   storeRepository,
   updateRepository,
 } from "./store";
@@ -361,14 +362,23 @@ async function initializeRepository(repositoryId: string): Promise<void> {
       return;
     }
 
-    // TODO: Persist database completion only after repository tree entries are successfully stored.
+    if (!(await insertRepositoryFiles(repositoryId, treeResult.data.tree))) {
+      await persistRepositoryUpdate({
+        ...currentRecord,
+        status: "failed",
+        currentStage: "failed",
+        error: "Unable to store repository files. Please try again.",
+      });
+      return;
+    }
+
     currentRecord = {
       ...currentRecord,
       status: "completed",
       currentStage: "completed",
       progress: 100,
     };
-    storeRepository(currentRecord);
+    await persistRepositoryUpdate(currentRecord);
   } catch {
     await persistRepositoryUpdate({
       ...currentRecord,
