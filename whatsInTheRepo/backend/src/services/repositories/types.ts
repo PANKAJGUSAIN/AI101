@@ -38,6 +38,16 @@ export interface RepositoryRecord {
   error?: string;
 }
 
+export type RepositoryMetadataRecord = Omit<RepositoryRecord, "flatTree" | "tree">;
+
+export type GetRepositoryFromDatabaseResult =
+  | { ok: true; data: RepositoryMetadataRecord }
+  | { ok: false; statusCode: 404 | 500; message: string };
+
+export type GetRepositoryFilesFromDatabaseResult =
+  | { ok: true; data: RepositoryTreeEntry[] }
+  | { ok: false; statusCode: 500; message: string };
+
 export interface RepositoryStatusResponse {
   repositoryId: string;
   status: RepositoryInitializationState;

@@ -40,6 +40,7 @@ src/services/
 `health.service.ts` remains a small standalone service for the health check.
 `repositories/store.ts` persists initial repository records and initialization updates in Supabase and temporarily keeps process-local initialization records and lookup by ID. Repository creation returns an ID after the database insertion succeeds. Metadata retrieval and status updates run asynchronously.
 `repositories/store.ts` also exposes batch insertion for repository tree entries, with cleanup on failure. Initialization calls it after persisting 95% and persists completion only after it succeeds; the Map retains the flat and nested trees for frontend use.
+`repositories/store.ts` also provides standalone paginated reads of repository files without changing the Map. The read page size is 500, separate from insertion batching; Supabase defaults to a 1,000-row API limit, configurable in project settings.
 
 Keep route declarations thin and avoid putting business logic in routes or controllers. Services should return typed results and should not write Express responses. Controllers translate those results into HTTP status codes and response bodies.
 
