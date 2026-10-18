@@ -7,6 +7,7 @@ import {
 
 import type { RepositoryTreeEntry } from "../github";
 import type {
+  GetRepositoryFilesByPathsResult,
   GetRepositoryFilesFromDatabaseResult,
   GetRepositoryFromDatabaseResult,
   RepositoryRecord,
@@ -15,6 +16,7 @@ import type {
 const repositories = new Map<string, RepositoryRecord>();
 const REPOSITORY_FILES_BATCH_SIZE = 500;
 const REPOSITORY_FILES_READ_PAGE_SIZE = 500;
+const REPOSITORY_FILES_LOOKUP_BATCH_SIZE = 50;
 const repositoryDatabaseColumns =
   "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error";
 const repositoryLookupErrorMessage =
@@ -46,6 +48,16 @@ function logRepositoryFilesRetrievalFailure(
     offset,
     code: getRepositoryFilesErrorCode(error),
   });
+}
+
+function toRepositoryFileFilterValue(path: string): string {
+  if (!/["\\]/.test(path)) {
+    return path;
+  }
+
+  // PostgREST quotes reserved characters; the client auto-quotes commas and parentheses only.
+  const escaped = path.replace(/["\\]/g, "\\$&");
+  return /[,()]/.test(path) ? escaped : `"${escaped}"`;
 }
 
 async function cleanupRepositoryFiles(repositoryId: string): Promise<void> {
@@ -223,6 +235,69 @@ export async function getRepositoryFilesFromDatabase(
 
       offset += REPOSITORY_FILES_READ_PAGE_SIZE;
     }
+  } catch (error) {
+    logRepositoryFilesRetrievalFailure(repositoryId, offset, error);
+    return {
+      ok: false,
+      statusCode: 500,
+      message: repositoryFilesLookupErrorMessage,
+    };
+  }
+}
+
+export async function getRepositoryFilesByPaths(
+  repositoryId: string,
+  paths: string[],
+): Promise<GetRepositoryFilesByPathsResult> {
+  const uniquePaths = [...new Set(paths)];
+  const entries: RepositoryTreeEntry[] = [];
+  let offset = 0;
+
+  try {
+    for (; offset < uniquePaths.length; offset += REPOSITORY_FILES_LOOKUP_BATCH_SIZE) {
+      const batch = uniquePaths.slice(offset, offset + REPOSITORY_FILES_LOOKUP_BATCH_SIZE);
+      const requestedPaths = new Set(batch);
+      const { data, error } = await supabase
+        .from("repository_files")
+        .select("path,type,sha,size")
+        .eq("repository_id", repositoryId)
+        .in("path", batch.map(toRepositoryFileFilterValue));
+
+      if (error) {
+        logRepositoryFilesRetrievalFailure(repositoryId, offset, error);
+        return {
+          ok: false,
+          statusCode: 500,
+          message: repositoryFilesLookupErrorMessage,
+        };
+      }
+
+      if (!Array.isArray(data) || data.length > REPOSITORY_FILES_LOOKUP_BATCH_SIZE) {
+        logRepositoryFilesRetrievalFailure(repositoryId, offset);
+        return {
+          ok: false,
+          statusCode: 500,
+          message: repositoryFilesLookupErrorMessage,
+        };
+      }
+
+      for (const row of data) {
+        const entry = parseRepositoryTreeEntry(row);
+        if (!entry) {
+          logRepositoryFilesRetrievalFailure(repositoryId, offset);
+          return {
+            ok: false,
+            statusCode: 500,
+            message: repositoryFilesLookupErrorMessage,
+          };
+        }
+        if (requestedPaths.has(entry.path)) {
+          entries.push(entry);
+        }
+      }
+    }
+
+    return { ok: true, data: entries };
   } catch (error) {
     logRepositoryFilesRetrievalFailure(repositoryId, offset, error);
     return {

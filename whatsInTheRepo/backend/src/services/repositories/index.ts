@@ -7,7 +7,12 @@ export {
   fetchRepositoryFileContent,
   fetchRepositoryFileContents,
 } from "./file-content";
-export { getRepositoryById, getRepositoryFromDatabase, getRepositoryFilesFromDatabase } from "./store";
+export {
+  getRepositoryById,
+  getRepositoryFromDatabase,
+  getRepositoryFilesFromDatabase,
+  getRepositoryFilesByPaths,
+} from "./store";
 export { buildRepositoryTree } from "./tree";
 export type {
   RepositoryTreeDirectoryNode,
@@ -18,6 +23,7 @@ export type {
   CreateRepositoryResult,
   GetRepositoryFromDatabaseResult,
   GetRepositoryFilesFromDatabaseResult,
+  GetRepositoryFilesByPathsResult,
   GetRepositoryStatusResult,
   GetRepositoryFileContentsResult,
   ParsedRepositoryUrl,

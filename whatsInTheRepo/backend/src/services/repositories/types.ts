@@ -48,6 +48,10 @@ export type GetRepositoryFilesFromDatabaseResult =
   | { ok: true; data: RepositoryTreeEntry[] }
   | { ok: false; statusCode: 500; message: string };
 
+export type GetRepositoryFilesByPathsResult =
+  | { ok: true; data: RepositoryTreeEntry[] }
+  | { ok: false; statusCode: 500; message: string };
+
 export interface RepositoryStatusResponse {
   repositoryId: string;
   status: RepositoryInitializationState;
