@@ -5,7 +5,7 @@ import {
   fetchGitHubRepositoryTree,
   fetchGitHubRepositoryTreeSha,
 } from "../github";
-import { isRecord, isValidRepositoryPathSegment } from "./helper";
+import { isRecord, isValidRepositoryId, isValidRepositoryPathSegment } from "./helper";
 import {
   getRepositoryById,
   getRepositoryFilesFromDatabase,
@@ -32,8 +32,6 @@ const ownerAndRepositoryMessage =
   "repositoryUrl must include both an owner and repository name.";
 const persistenceFailureMessage =
   "Unable to persist repository initialization. Please try again.";
-const repositoryIdPattern =
-  /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i;
 
 export function parseGitHubRepositoryUrl(
   body: unknown,
@@ -172,7 +170,7 @@ export async function createRepository(
 export async function getRepositoryInitializationStatus(
   repositoryId: string,
 ): Promise<GetRepositoryStatusResult> {
-  if (!repositoryIdPattern.test(repositoryId)) {
+  if (!isValidRepositoryId(repositoryId)) {
     return {
       ok: false,
       statusCode: 400,

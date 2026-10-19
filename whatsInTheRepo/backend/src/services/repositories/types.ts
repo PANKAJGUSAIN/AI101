@@ -101,4 +101,4 @@ export type GetRepositoryStatusResult =
 
 export type GetRepositoryFileContentsResult =
   | { ok: true; data: RepositoryFileContentsResponse }
-  | { ok: false; statusCode: 400 | 404 | 409; message: string };
+  | { ok: false; statusCode: 400 | 404 | 409 | 500; message: string };

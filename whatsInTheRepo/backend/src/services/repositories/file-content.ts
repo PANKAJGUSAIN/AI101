@@ -1,10 +1,11 @@
 import { fetchGitHubBlob } from "../github";
-import { isRecord } from "./helper";
-import { getRepositoryById } from "./store";
+import { isRecord, isValidRepositoryId } from "./helper";
+import { getRepositoryFilesByPaths, getRepositoryFromDatabase } from "./store";
+import type { RepositoryTreeEntry } from "../github";
 import type {
   GetRepositoryFileContentsResult,
   RepositoryFileContentResult,
-  RepositoryRecord,
+  RepositoryMetadataRecord,
 } from "./types";
 
 export async function fetchRepositoryFileContent(
@@ -20,19 +21,17 @@ export async function fetchRepositoryFileContent(
     return fileFailure(filePath, "File path is required.");
   }
 
-  const record = getRepositoryById(repositoryId);
-  if (!record) {
-    return fileFailure(normalizedPath, "Repository not found.");
-  }
-
-  if (record.status !== "completed" || !record.flatTree) {
+  const result = await fetchRepositoryFileContents(repositoryId, [
+    { repositoryId, path: normalizedPath },
+  ]);
+  if (!result.ok) {
     return fileFailure(
       normalizedPath,
-      "Repository file tree is not ready.",
+      result.statusCode === 404 ? "Repository not found." : result.message,
     );
   }
 
-  return fetchRepositoryFileContentFromRecord(record, normalizedPath);
+  return result.data.files[0] ?? fileFailure(normalizedPath, "File not found in repository.");
 }
 
 export async function fetchRepositoryFileContents(
@@ -47,7 +46,16 @@ export async function fetchRepositoryFileContents(
     };
   }
 
-  const validation = parseRepositoryFileContentsRequest(body, repositoryId);
+  if (!isValidRepositoryId(repositoryId)) {
+    return {
+      ok: false,
+      statusCode: 400,
+      message: "Repository ID must be a valid UUID.",
+    };
+  }
+
+  const normalizedRepositoryId = repositoryId.toLowerCase();
+  const validation = parseRepositoryFileContentsRequest(body, normalizedRepositoryId);
   if (!validation.valid) {
     return {
       ok: false,
@@ -56,16 +64,13 @@ export async function fetchRepositoryFileContents(
     };
   }
 
-  const record = getRepositoryById(repositoryId);
-  if (!record) {
-    return {
-      ok: false,
-      statusCode: 404,
-      message: "Repository was not found.",
-    };
+  const result = await getRepositoryFromDatabase(normalizedRepositoryId);
+  if (!result.ok) {
+    return result;
   }
 
-  if (record.status !== "completed" || !record.flatTree) {
+  const record = result.data;
+  if (record.status !== "completed") {
     return {
       ok: false,
       statusCode: 409,
@@ -73,9 +78,17 @@ export async function fetchRepositoryFileContents(
     };
   }
 
+  const lookup = await getRepositoryFilesByPaths(record.repositoryId, validation.data);
+  if (!lookup.ok) {
+    return lookup;
+  }
+
+  const filesByPath = new Map(
+    lookup.data.map((entry) => [entry.path, entry]),
+  );
   const files = await Promise.all(
     validation.data.map((filePath) =>
-      fetchRepositoryFileContentFromRecord(record, filePath),
+      fetchRepositoryFileContentFromEntry(record, filePath, filesByPath.get(filePath)),
     ),
   );
 
@@ -116,7 +129,9 @@ function parseRepositoryFileContentsRequest(
       };
     }
 
-    if (file.repositoryId !== repositoryId) {
+    if (typeof file.repositoryId !== "string"
+      || !isValidRepositoryId(file.repositoryId)
+      || file.repositoryId.toLowerCase() !== repositoryId) {
       return {
         valid: false,
         message: "Selected file repositoryId does not match the repository.",
@@ -136,11 +151,11 @@ function parseRepositoryFileContentsRequest(
   return { valid: true, data: paths };
 }
 
-async function fetchRepositoryFileContentFromRecord(
-  record: RepositoryRecord,
+async function fetchRepositoryFileContentFromEntry(
+  record: RepositoryMetadataRecord,
   filePath: string,
+  entry: RepositoryTreeEntry | undefined,
 ): Promise<RepositoryFileContentResult> {
-  const entry = record.flatTree?.find((item) => item.path === filePath);
   if (!entry) {
     return fileFailure(filePath, "File not found in repository.");
   }
