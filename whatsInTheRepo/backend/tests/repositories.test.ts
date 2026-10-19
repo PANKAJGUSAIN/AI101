@@ -10,7 +10,7 @@ process.env.SUPABASE_SECRET_KEY = "synthetic-test-secret";
 
 const { createRepository, getRepositoryInitializationStatus } =
   require("../src/services/repositories/service") as typeof import("../src/services/repositories/service");
-const { getRepositoryById, insertRepositoryFiles, storeRepository, updateRepository } =
+const { insertRepositoryFiles, updateRepository } =
   require("../src/services/repositories/store") as typeof import("../src/services/repositories/store");
 
 const repositoryUrl = "https://github.com/owner/repo";
@@ -116,6 +116,7 @@ function emptyResponse(status = 201): Response {
 }
 
 type WorkflowOptions = {
+  failCreate?: boolean;
   githubFailure?: "metadata" | "sha" | "tree";
   truncated?: boolean;
   invalidTree?: boolean;
@@ -182,8 +183,9 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       const payload = JSON.parse(String(init?.body));
       if (init?.method === "POST") {
         id = payload.repository_id;
-        databaseRecord = { ...payload };
         events.push("create");
+        if (options.failCreate) return json({ code: "XX000", message: sensitiveMessage }, 500);
+        databaseRecord = { ...payload };
         return json({ repository_id: id }, 201);
       }
       assert.equal(init?.method, "PATCH");
@@ -194,7 +196,9 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       events.push(stage);
       if (stage === options.pauseStage) {
         paused.resolve();
-        return pending.promise;
+        const response = await pending.promise;
+        if (response.ok) databaseRecord = { ...databaseRecord, ...payload };
+        return response;
       }
       if (stage === options.failStage || (stage === "failed" && options.failFallback)) {
         return json({ code: "XX000", message: sensitiveMessage }, 500);
@@ -243,6 +247,7 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
     filesPaused,
     pendingFiles,
     get id() { return id; },
+    get databaseRecord() { return databaseRecord; },
   };
 }
 
@@ -261,14 +266,26 @@ test("initial creation still persists before scheduling and rejects invalid URLs
   });
   const id = await start();
   assert.equal(workflow.id, id);
-  assert.equal(getRepositoryById(id)?.progress, 50);
+  assert.equal(workflow.databaseRecord?.progress, 50);
   await flushInitialization();
-  assert.equal(getRepositoryById(id)?.status, "completed");
+  assert.equal(workflow.databaseRecord?.status, "completed");
 });
 
-test("updates only mutable columns, verifies the ID, and does not change the Map directly", async (t) => {
+test("initial database insertion failure returns 500 and never schedules initialization", async (t) => {
+  const workflow = mockWorkflow(t, { failCreate: true });
+  assert.deepEqual(await createRepository({ repositoryUrl }), {
+    ok: false, statusCode: 500, message: "Unable to create repository. Please try again later.",
+  });
+  await flushInitialization();
+  assert.deepEqual(workflow.events, ["create"]);
+  assert.deepEqual(workflow.githubCalls, []);
+  assert.deepEqual(workflow.fileRequests, []);
+  assert.deepEqual(workflow.updates, []);
+  assert.equal(workflow.databaseRecord, undefined);
+});
+
+test("updates only mutable columns and verifies the ID", async (t) => {
   const repository = record();
-  storeRepository(repository);
   let result: "success" | "error" | "mismatch" | "missing" | "exception" = "success";
   let payload: unknown;
   mockFetch(t, async (url, init) => {
@@ -309,7 +326,6 @@ test("updates only mutable columns, verifies the ID, and does not change the Map
     tree_truncated: true,
     error: "example error",
   });
-  assert.equal(getRepositoryById(repository.repositoryId)?.progress, 50);
 
   assert.equal(await updateRepository({ ...update, error: undefined }), true);
   assert.equal((payload as Record<string, unknown>).error, null);
@@ -319,22 +335,22 @@ test("updates only mutable columns, verifies the ID, and does not change the Map
   }
 });
 
-test("awaits persistence before synchronizing the Map or fetching the next stage", async (t) => {
+test("awaits persistence before fetching the next stage", async (t) => {
   const workflow = mockWorkflow(t, { pauseStage: "fetching_file_tree" });
   const id = await start();
   await workflow.paused.promise;
-  assert.equal(getRepositoryById(id)?.currentStage, "fetching_tree_sha");
-  assert.equal(getRepositoryById(id)?.progress, 70);
+  assert.equal(workflow.databaseRecord?.current_stage, "fetching_tree_sha");
+  assert.equal(workflow.databaseRecord?.progress, 70);
   assert.deepEqual(workflow.githubCalls, ["metadata", "sha"]);
 
   workflow.pending.resolve(json({ repository_id: id }));
   await flushInitialization();
-  assert.equal(getRepositoryById(id)?.status, "completed");
+  assert.equal(workflow.databaseRecord?.status, "completed");
   assert.deepEqual(workflow.githubCalls, ["metadata", "sha", "tree"]);
   assert.deepEqual(workflow.updates.map((payload) => payload.progress), [70, 80, 90, 95, 100]);
 });
 
-test("persists completion after file insertion and preserves the flat and nested trees in the Map", async (t) => {
+test("persists completion after file insertion and exposes the nested tree from database entries", async (t) => {
   const workflow = mockWorkflow(t);
   const id = await start();
   await flushInitialization();
@@ -366,31 +382,30 @@ test("persists completion after file insertion and preserves the flat and nested
   assert.deepEqual(status.data.tree, [{
     name: "README.md", path: "README.md", type: "file", sha: "file-sha",
   }]);
-  assert.deepEqual(getRepositoryById(id)?.flatTree, [treeEntry]);
 });
 
-test("awaits file insertion and final persistence before completing in the Map", async (t) => {
+test("awaits file insertion and final persistence before completing in the database", async (t) => {
   const workflow = mockWorkflow(t, { pauseFiles: true, pauseStage: "completed" });
   const id = await start();
   await workflow.filesPaused.promise;
   assert.deepEqual(workflow.updates.map((payload) => payload.progress), [70, 80, 90, 95]);
-  assert.equal(getRepositoryById(id)?.status, "initializing");
-  assert.equal(getRepositoryById(id)?.currentStage, "storing_repository");
-  assert.equal(getRepositoryById(id)?.progress, 95);
+  assert.equal(workflow.databaseRecord?.status, "initializing");
+  assert.equal(workflow.databaseRecord?.current_stage, "storing_repository");
+  assert.equal(workflow.databaseRecord?.progress, 95);
 
   workflow.pendingFiles.resolve(emptyResponse());
   await workflow.paused.promise;
   assert.deepEqual(workflow.updates.map((payload) => payload.progress), [70, 80, 90, 95, 100]);
-  assert.equal(getRepositoryById(id)?.status, "initializing");
-  assert.equal(getRepositoryById(id)?.progress, 95);
+  assert.equal(workflow.databaseRecord?.status, "initializing");
+  assert.equal(workflow.databaseRecord?.progress, 95);
 
   workflow.pending.resolve(json({ repository_id: id }));
   await flushInitialization();
-  assert.equal(getRepositoryById(id)?.status, "completed");
-  assert.equal(getRepositoryById(id)?.progress, 100);
+  assert.equal(workflow.databaseRecord?.status, "completed");
+  assert.equal(workflow.databaseRecord?.progress, 100);
 });
 
-test("file insertion failure persists failed at 95%, cleans up, and preserves trees in the Map", async (t) => {
+test("file insertion failure persists failed at 95% and cleans up", async (t) => {
   const workflow = mockWorkflow(t, { failFiles: true });
   const id = await start();
   await flushInitialization();
@@ -421,10 +436,6 @@ test("file insertion failure persists failed at 95%, cleans up, and preserves tr
     repository: workflow.updates.at(-1)?.repository_metadata,
     error: "Unable to store repository files. Please try again.",
   });
-  assert.deepEqual(getRepositoryById(id)?.flatTree, [treeEntry]);
-  assert.deepEqual(getRepositoryById(id)?.tree, [{
-    name: "README.md", path: "README.md", type: "file", sha: "file-sha",
-  }]);
 });
 
 test("empty tree entries skip the database insertion and still persist completion", async (t) => {
@@ -438,8 +449,6 @@ test("empty tree entries skip the database insertion and still persist completio
   ]);
   assert.equal(workflow.updates.at(-1)?.status, "completed");
   assert.equal(workflow.updates.at(-1)?.progress, 100);
-  assert.deepEqual(getRepositoryById(id)?.flatTree, []);
-  assert.deepEqual(getRepositoryById(id)?.tree, []);
   assert.deepEqual(await getRepositoryInitializationStatus(id), {
     ok: true,
     data: {
@@ -453,7 +462,7 @@ test("empty tree entries skip the database insertion and still persist completio
   });
 });
 
-test("final database update failure uses helper fallback without directly completing the Map", async (t) => {
+test("final database update failure uses the last acknowledged state for fallback", async (t) => {
   const workflow = mockWorkflow(t, { failStage: "completed" });
   const id = await start();
   await flushInitialization();
@@ -473,16 +482,12 @@ test("final database update failure uses helper fallback without directly comple
   assert.equal(status.data.status, "failed");
   assert.equal(status.data.progress, 95);
   assert.equal(status.data.error, persistenceMessage);
-  assert.deepEqual(getRepositoryById(id)?.flatTree, [treeEntry]);
-  assert.deepEqual(getRepositoryById(id)?.tree, [{
-    name: "README.md", path: "README.md", type: "file", sha: "file-sha",
-  }]);
   assert.deepEqual(workflow.diagnostics, [["Failed to persist repository initialization update.", {
     repositoryId: id, currentStage: "completed",
   }]]);
 });
 
-test("final database update and fallback failures leave the Map failed at 95%", async (t) => {
+test("final database update and fallback failures leave the last acknowledged database state at 95%", async (t) => {
   const workflow = mockWorkflow(t, { failStage: "completed", failFallback: true });
   const id = await start();
   await flushInitialization();
@@ -490,10 +495,10 @@ test("final database update and fallback failures leave the Map failed at 95%", 
     payload.current_stage, payload.progress,
   ]), [["completed", 100], ["failed", 95]]);
   assert.equal(workflow.fileRequests.length, 1);
-  assert.equal(getRepositoryById(id)?.status, "failed");
-  assert.equal(getRepositoryById(id)?.progress, 95);
-  assert.equal(getRepositoryById(id)?.error, persistenceMessage);
-  assert.deepEqual(getRepositoryById(id)?.flatTree, [treeEntry]);
+  assert.equal(workflow.databaseRecord?.status, "initializing");
+  assert.equal(workflow.databaseRecord?.current_stage, "storing_repository");
+  assert.equal(workflow.databaseRecord?.progress, 95);
+  assert.equal(workflow.databaseRecord?.error, null);
   assert.deepEqual(workflow.diagnostics, [
     ["Failed to persist repository initialization update.", { repositoryId: id, currentStage: "completed" }],
     ["Failed to persist repository initialization failure.", { repositoryId: id, currentStage: "failed" }],
@@ -543,15 +548,15 @@ for (const [stage, progress, priorProgress, githubCalls] of [
   });
 }
 
-test("still fails in the Map and stops when both updates fail", async (t) => {
+test("stops when both updates fail and leaves the last acknowledged database state", async (t) => {
   const workflow = mockWorkflow(t, { failStage: "fetching_tree_sha", failFallback: true });
   const id = await start();
   await flushInitialization();
   assert.deepEqual(workflow.githubCalls, ["metadata"]);
   assert.deepEqual(workflow.updates.map((payload) => payload.current_stage), ["fetching_tree_sha", "failed"]);
-  assert.equal(getRepositoryById(id)?.status, "failed");
-  assert.equal(getRepositoryById(id)?.progress, 50);
-  assert.equal(getRepositoryById(id)?.repository, null);
+  assert.equal(workflow.databaseRecord?.status, "initializing");
+  assert.equal(workflow.databaseRecord?.progress, 50);
+  assert.equal(workflow.databaseRecord?.repository_metadata, null);
   assert.equal(workflow.diagnostics.length, 2);
   assert.deepEqual(workflow.diagnostics[1], ["Failed to persist repository initialization failure.", {
     repositoryId: id, currentStage: "failed",
@@ -576,21 +581,108 @@ for (const [name, options, progress, message] of [
     assert.equal(workflow.updates.at(-1)?.progress, progress);
     assert.equal(workflow.updates.at(-1)?.error, message);
     assert.equal(workflow.updates.at(-1)?.tree_truncated, "truncated" in options && Boolean(options.truncated));
-    assert.equal(getRepositoryById(id)?.status, "failed");
-    assert.equal(getRepositoryById(id)?.error, message);
-    assert.equal(getRepositoryById(id)?.progress, progress);
+    assert.equal(workflow.databaseRecord?.status, "failed");
+    assert.equal(workflow.databaseRecord?.error, message);
+    assert.equal(workflow.databaseRecord?.progress, progress);
   });
 }
 
-test("preserves a GitHub failure in the Map when persisting that failure fails without retrying", async (t) => {
+test("does not retry a GitHub failure when its failed-status update fails", async (t) => {
   const workflow = mockWorkflow(t, { githubFailure: "metadata", failStage: "failed" });
-  const id = await start();
+  await start();
   await flushInitialization();
   assert.deepEqual(workflow.githubCalls, ["metadata"]);
   assert.deepEqual(workflow.updates.map((payload) => payload.current_stage), ["failed"]);
-  assert.equal(getRepositoryById(id)?.status, "failed");
-  assert.equal(getRepositoryById(id)?.error, "GitHub repository was not found or is inaccessible.");
+  assert.equal(workflow.databaseRecord?.status, "initializing");
+  assert.equal(workflow.databaseRecord?.error, null);
   assert.equal(workflow.diagnostics.length, 1);
+});
+
+test("concurrent initializations keep independent last acknowledged states", async (t) => {
+  const alphaPaused = deferred<void>();
+  const alphaPending = deferred<Response>();
+  const ids = new Map<string, string>();
+  const rows = new Map<string, Record<string, unknown>>();
+  const attempts = new Map<string, Record<string, unknown>[]>();
+  const diagnostics: unknown[][] = [];
+  t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
+
+  mockFetch(t, async (url, init) => {
+    if (url.hostname === "example.supabase.co") {
+      assert.equal(url.pathname, "/rest/v1/repositories");
+      const payload = JSON.parse(String(init?.body));
+      if (init?.method === "POST") {
+        const id = String(payload.repository_id);
+        ids.set(String(payload.name), id);
+        rows.set(id, payload);
+        attempts.set(id, []);
+        return json({ repository_id: id }, 201);
+      }
+      assert.equal(init?.method, "PATCH");
+      const id = String(url.searchParams.get("repository_id")).slice(3);
+      const name = String(rows.get(id)?.name);
+      attempts.get(id)?.push(payload);
+      if (name === "alpha" && payload.current_stage === "fetching_tree_sha") {
+        alphaPaused.resolve();
+        const response = await alphaPending.promise;
+        if (response.ok) rows.set(id, { ...rows.get(id), ...payload });
+        return response;
+      }
+      if (name === "alpha" && payload.current_stage === "fetching_file_tree") {
+        return json({ code: "XX000", message: sensitiveMessage }, 500);
+      }
+      rows.set(id, { ...rows.get(id), ...payload });
+      return json({ repository_id: id });
+    }
+
+    assert.equal(url.hostname, "api.github.com");
+    const name = url.pathname.split("/")[3];
+    if (url.pathname.includes("/commits/")) return json({ commit: { tree: { sha: `${name}-sha` } } });
+    if (url.pathname.includes("/git/trees/")) return json({ tree: [], truncated: false });
+    return json({ ...metadata, name, full_name: `owner/${name}`, html_url: `https://github.com/owner/${name}` });
+  });
+
+  const alpha = await createRepository({ repositoryUrl: "https://github.com/owner/alpha" });
+  assert.ok(alpha.ok);
+  await alphaPaused.promise;
+  const beta = await createRepository({ repositoryUrl: "https://github.com/owner/beta" });
+  assert.ok(beta.ok);
+  await flushInitialization();
+  assert.equal(rows.get(beta.data.repositoryId)?.status, "completed");
+  assert.equal(rows.get(alpha.data.repositoryId)?.progress, 50);
+
+  alphaPending.resolve(json({ repository_id: alpha.data.repositoryId }));
+  await flushInitialization();
+  assert.equal(ids.get("alpha"), alpha.data.repositoryId);
+  assert.equal(ids.get("beta"), beta.data.repositoryId);
+  assert.deepEqual(attempts.get(alpha.data.repositoryId)?.map((payload) => payload.current_stage), [
+    "fetching_tree_sha", "fetching_file_tree", "failed",
+  ]);
+  assert.deepEqual(attempts.get(beta.data.repositoryId)?.map((payload) => payload.progress), [70, 80, 90, 95, 100]);
+  assert.deepEqual(rows.get(alpha.data.repositoryId), {
+    repository_id: alpha.data.repositoryId,
+    owner: "owner",
+    name: "alpha",
+    repository_url: "https://github.com/owner/alpha",
+    created_at: rows.get(alpha.data.repositoryId)?.created_at,
+    status: "failed",
+    current_stage: "failed",
+    progress: 70,
+    repository_metadata: {
+      name: "alpha", fullName: "owner/alpha", description: null, defaultBranch: "main",
+      language: null, stargazersCount: 0, forksCount: 0, visibility: "public",
+      htmlUrl: "https://github.com/owner/alpha",
+    },
+    tree_sha: null,
+    tree_truncated: false,
+    error: persistenceMessage,
+  });
+  assert.equal(rows.get(beta.data.repositoryId)?.status, "completed");
+  assert.equal(rows.get(beta.data.repositoryId)?.progress, 100);
+  assert.equal(rows.get(beta.data.repositoryId)?.tree_sha, "beta-sha");
+  assert.deepEqual(diagnostics, [["Failed to persist repository initialization update.", {
+    repositoryId: alpha.data.repositoryId, currentStage: "fetching_file_tree",
+  }]]);
 });
 
 test("inserting empty repository files succeeds without a database request", async (t) => {

@@ -8,7 +8,6 @@ export {
   fetchRepositoryFileContents,
 } from "./file-content";
 export {
-  getRepositoryById,
   getRepositoryFromDatabase,
   getRepositoryFilesFromDatabase,
   getRepositoryFilesByPaths,

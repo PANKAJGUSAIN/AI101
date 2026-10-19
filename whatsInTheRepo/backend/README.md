@@ -34,7 +34,7 @@ flowchart TD
 | Routes and controllers | HTTP request handling, validation boundaries and response contracts |
 | Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
-| Repository store | Database writes, status, paginated tree reads and targeted path lookups |
+| Repository store | Database writes, status, paginated tree reads and selected file lookups |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -73,7 +73,7 @@ Intermediate progress writes occur throughout initialization; the diagram groups
 
 ### File browsing and data representation
 
-The flat tree preserves GitHub paths, object types and SHAs for lookup. The nested tree is a derived representation for the directory explorer. When a user selects a file, the backend queries matching persisted flat tree entries and fetches the corresponding blob from GitHub. The frontend caches the decoded content in memory to avoid repeat requests during the session.
+The flat tree preserves GitHub paths, object types and SHAs for lookup. The nested tree is a derived representation for the directory explorer. When a user selects a file, the backend looks up its path in Supabase and fetches the corresponding blob from GitHub. The frontend caches the decoded content in memory to avoid repeat requests during the session.
 
 ```mermaid
 erDiagram
@@ -104,7 +104,7 @@ erDiagram
 | Fetch source content on demand | Avoids eagerly downloading every source file for browsing, at the cost of GitHub requests on cache misses. |
 | Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
 | Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
-| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Both read endpoints use PostgreSQL; the global repository Map has been removed (developer-reported). |
+| Database-backed repository state | Preserves existing API behavior while removing process-local repository storage. Status and file-content reads survive restart; in-flight initialization is not durable. |
 
 ### Planned AI architecture (not implemented)
 
@@ -114,19 +114,18 @@ The intended RAG pipeline will select and chunk relevant source code, generate e
 
 1. Validate and normalize the HTTPS GitHub repository URL on the backend.
 2. Generate a UUID and insert an initial repository record into PostgreSQL.
-3. Pass the successfully inserted record directly to the scheduled initialization function.
-4. Schedule initialization with `setImmediate()` and return HTTP 202 with the repository ID.
-5. Fetch repository metadata, default branch tree SHA and recursive tree entries.
-6. Build a nested directory structure from the flat tree.
-7. Persist the storing_repository stage at 95%, insert flat tree entries in batches, then persist completion at 100% before allowing the frontend to open the workspace.
+3. Pass the inserted record directly to initialization scheduled with `setImmediate()` and return HTTP 202 with the repository ID.
+4. Fetch repository metadata, default branch tree SHA and recursive tree entries.
+5. Build a nested directory structure from the flat tree.
+6. Persist the storing_repository stage at 95%, insert flat tree entries in batches, then persist completion at 100% before the frontend opens the workspace.
 
 | Stage | Progress | Persistence |
 | --- | --- | --- |
 | fetching_metadata | 50% | Database |
 | fetching_tree_sha | 70% | Database |
 | fetching_file_tree | 80% | Database |
-| building_file_tree | 90% | Database metadata |
-| storing_repository | 95% | Database metadata |
+| building_file_tree | 90% | Database metadata; flat entries retained only in the initialization call |
+| storing_repository | 95% | Database metadata; tree entries inserted in batches |
 | completed | 100% | Database |
 
 Truncated GitHub tree responses are rejected rather than presented as complete.
@@ -142,7 +141,7 @@ Truncated GitHub tree responses are rejected rather than presented as complete.
 
 Initialization request: `{ "repositoryUrl": "https://github.com/owner/repository" }`. Successful creation returns HTTP 202 with `{ "repositoryId": "..." }`.
 
-File requests contain a `files` array of objects with `repositoryId` and `path`. The backend resolves paths against persisted flat tree entries, retrieves GitHub blobs by SHA and decodes Base64 content as UTF-8. The frontend temporarily caches opened files in memory.
+File requests contain a `files` array of objects with `repositoryId` and `path`. The backend looks up selected paths in Supabase, retrieves GitHub blobs by SHA and decodes Base64 content as UTF-8. The frontend temporarily caches opened files in memory.
 
 ## Database design
 
@@ -186,6 +185,7 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 - `insertRepositoryFiles()` maps flat tree entries into database rows and inserts sequential batches of 500. Empty arrays succeed without a database request. On failure, it stops and attempts repository-specific cleanup, logs safe diagnostics, and returns false.
 - The global `repositories` Map, `storeRepository()` and `getRepositoryById()` have been removed, including imports and barrel exports, as reported by the developer.
 - `persistRepositoryUpdate()` uses the last acknowledged persisted record for failure handling rather than a global lookup.
+- If persistence fails, initialization stops and a failed status is attempted once using the last acknowledged state. If that write also fails, the database retains its last acknowledged state.
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
@@ -217,7 +217,7 @@ Local variables belong to each active initialization, not to every HTTP request.
 
 `getRepositoryFilesFromDatabase()` reads flat entries ordered by path in inclusive offset ranges of 500, validates each row and maps nullable size to an optional property. A short page ends retrieval; any page failure discards partial results and returns a safe error without changing stored status.
 
-The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is not persistent repository storage. The frontend response contract is unchanged.
+The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents. The frontend response contract is unchanged.
 
 ### Database-backed file content reads
 
@@ -314,7 +314,7 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Implement metadata and paginated flat-tree database reads
 - [x] Migrate status API and verify restart recovery (developer-reported)
 - [x] Migrate file content lookup to database (developer-reported working; static review)
-- [x] Remove global repository Map (developer-reported; 77 tests passed)
+- [x] Remove global repository storage
 - [ ] Verify live restart after Map removal and redesign durable initialization recovery
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application

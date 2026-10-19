@@ -10,8 +10,6 @@ process.env.SUPABASE_SECRET_KEY = "synthetic-test-secret";
 
 const { fetchRepositoryFileContent, fetchRepositoryFileContents } =
   require("../src/services/repositories/file-content") as typeof import("../src/services/repositories/file-content");
-const { getRepositoryById } =
-  require("../src/services/repositories/store") as typeof import("../src/services/repositories/store");
 const { app } = require("../src/app") as typeof import("../src/app");
 const nativeFetch = global.fetch;
 
@@ -165,7 +163,6 @@ test("returns 409 for non-completed repositories without querying files", async 
 
 test("retrieves a single blob from GitHub using database owner, name and SHA", async (t) => {
   const { calls } = mockDatabase(t, { files: [entry("README.md")] });
-  assert.equal(getRepositoryById(repositoryId), undefined);
   assert.deepEqual(await fetchRepositoryFileContents(repositoryId, selection("README.md")), {
     ok: true, data: { files: [{ path: "README.md", content: "content:sha-README.md", success: true }] },
   });
@@ -238,9 +235,8 @@ test("keeps individual GitHub failures separate from other results", async (t) =
   });
 });
 
-test("single-file helper uses the same database-backed path without a Map entry", async (t) => {
+test("single-file helper uses the same database-backed path", async (t) => {
   mockDatabase(t, { files: [entry("a")] });
-  assert.equal(getRepositoryById(repositoryId), undefined);
   assert.deepEqual(await fetchRepositoryFileContent(repositoryId, "a"), {
     path: "a", content: "content:sha-a", success: true,
   });
@@ -273,13 +269,12 @@ test("controller preserves HTTP success and error response contracts", async (t)
   assert.deepEqual(await failure.json(), { message: fileError });
 });
 
-test("file retrieval works in a fresh backend process without an in-memory record", () => {
+test("status and file retrieval work in a fresh backend process without an in-memory record", () => {
   const script = `
     const assert = require('node:assert/strict');
-    const { fetchRepositoryFileContents } = require('./src/services/repositories/file-content.ts');
-    const { getRepositoryById } = require('./src/services/repositories/store.ts');
+    const { app } = require('./src/app.ts');
+    const nativeFetch = global.fetch;
     const id = '${repositoryId}';
-    assert.equal(getRepositoryById(id), undefined);
     global.fetch = async (input) => {
       const url = new URL(String(input));
       if (url.pathname === '/rest/v1/repositories') {
@@ -291,9 +286,27 @@ test("file retrieval works in a fresh backend process without an in-memory recor
       assert.equal(url.hostname, 'api.github.com');
       return new Response(JSON.stringify({ content: Buffer.from('fresh process').toString('base64'), encoding: 'base64' }));
     };
-    fetchRepositoryFileContents(id, [{ repositoryId: id, path: 'a' }])
-      .then((result) => console.log(JSON.stringify(result)))
-      .catch(() => { process.exitCode = 1; });
+    const server = app.listen(0, '127.0.0.1', async () => {
+      try {
+        const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/repositories/' + id;
+        const [status, files] = await Promise.all([
+          nativeFetch(endpoint + '/status'),
+          nativeFetch(endpoint + '/files', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify([{ repositoryId: id, path: 'a' }]),
+          }),
+        ]);
+        console.log(JSON.stringify([
+          { status: status.status, body: await status.json() },
+          { status: files.status, body: await files.json() },
+        ]));
+      } catch {
+        process.exitCode = 1;
+      } finally {
+        server.close();
+      }
+    });
   `;
   const child = spawnSync(process.execPath, ["--import", "tsx", "-e", script], {
     cwd: process.cwd(),
@@ -301,7 +314,14 @@ test("file retrieval works in a fresh backend process without an in-memory recor
     encoding: "utf8",
   });
   assert.equal(child.status, 0, child.stderr);
-  assert.deepEqual(JSON.parse(child.stdout), {
-    ok: true, data: { files: [{ path: "a", content: "fresh process", success: true }] },
-  });
+  assert.deepEqual(JSON.parse(child.stdout), [
+    {
+      status: 200,
+      body: {
+        repositoryId, status: "completed", currentStage: "completed", progress: 100,
+        tree: [{ name: "a", path: "a", type: "file", sha: "sha-a" }],
+      },
+    },
+    { status: 200, body: { files: [{ path: "a", content: "fresh process", success: true }] } },
+  ]);
 });
