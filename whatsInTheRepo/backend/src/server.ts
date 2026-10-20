@@ -7,6 +7,6 @@ const server = app.listen(config.port, () => {
 })
 
 server.on('error', (error: NodeJS.ErrnoException) => {
-  console.error('Failed to start RepoMind backend:', error)
+  console.error('Failed to start RepoMind backend.', { code: error.code })
   process.exitCode = 1
 })

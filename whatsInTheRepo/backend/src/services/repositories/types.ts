@@ -1,4 +1,5 @@
 import type { RepositoryMetadata, RepositoryTreeEntry } from "../github";
+import type { stageProgress } from "./constants";
 import type { RepositoryTreeNode } from "./tree";
 
 export interface ParsedRepositoryUrl {
@@ -12,14 +13,7 @@ export type RepositoryInitializationState =
   | "completed"
   | "failed";
 
-export type RepositoryInitializationStage =
-  | "fetching_metadata"
-  | "fetching_tree_sha"
-  | "fetching_file_tree"
-  | "building_file_tree"
-  | "storing_repository"
-  | "completed"
-  | "failed";
+export type RepositoryInitializationStage = keyof typeof stageProgress | "failed";
 
 export interface RepositoryRecord {
   repositoryId: string;

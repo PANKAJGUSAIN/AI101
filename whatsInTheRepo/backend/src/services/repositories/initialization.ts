@@ -3,13 +3,13 @@ import {
   fetchGitHubRepositoryTree,
   fetchGitHubRepositoryTreeSha,
 } from "../github";
+import { initializationStage } from "./helper";
 import { insertRepositoryFiles, updateRepository } from "./store";
 import { buildRepositoryTree } from "./tree";
 
-import type { RepositoryRecord } from "./types";
+import { messages } from "./constants";
 
-const persistenceFailureMessage =
-  "Unable to persist repository initialization. Please try again.";
+import type { RepositoryRecord } from "./types";
 
 export async function initializeRepository(record: RepositoryRecord): Promise<void> {
   const { owner, name, repositoryId } = record;
@@ -38,7 +38,7 @@ export async function initializeRepository(record: RepositoryRecord): Promise<vo
         repositoryId,
         currentStage: next.currentStage,
       });
-      await fail(persistenceFailureMessage);
+      await fail(messages.persistence);
       return false;
     }
     current = next;
@@ -49,15 +49,14 @@ export async function initializeRepository(record: RepositoryRecord): Promise<vo
     const metadata = await fetchGitHubRepositoryMetadata(owner, name);
     if (!metadata.ok) return await fail(metadata.message);
     if (!(await advance({
-      currentStage: "fetching_tree_sha",
-      progress: 70,
+      ...initializationStage("fetching_tree_sha"),
       repository: metadata.data,
     }))) return;
 
     const commit = await fetchGitHubRepositoryTreeSha(owner, name, metadata.data.defaultBranch);
     if (!commit.ok) return await fail(commit.message);
     const { treeSha } = commit.data;
-    if (!(await advance({ currentStage: "fetching_file_tree", progress: 80, treeSha }))) return;
+    if (!(await advance({ ...initializationStage("fetching_file_tree"), treeSha }))) return;
 
     const result = await fetchGitHubRepositoryTree(owner, name, treeSha);
     if (!result.ok) return await fail(result.message);
@@ -70,8 +69,7 @@ export async function initializeRepository(record: RepositoryRecord): Promise<vo
 
     const flatTree = result.data.tree;
     if (!(await advance({
-      currentStage: "building_file_tree",
-      progress: 90,
+      ...initializationStage("building_file_tree"),
       flatTree,
       treeTruncated: false,
     }))) return;
@@ -80,15 +78,17 @@ export async function initializeRepository(record: RepositoryRecord): Promise<vo
     try {
       tree = buildRepositoryTree(flatTree);
     } catch {
+      console.error("Failed to build repository tree.", { repositoryId });
       return await fail("Unable to build the nested repository structure from GitHub's file tree.");
     }
 
-    if (!(await advance({ currentStage: "storing_repository", progress: 95, tree }))) return;
+    if (!(await advance({ ...initializationStage("storing_repository"), tree }))) return;
     if (!(await insertRepositoryFiles(repositoryId, flatTree))) {
       return await fail("Unable to store repository files. Please try again.");
     }
-    await advance({ status: "completed", currentStage: "completed", progress: 100 });
+    await advance({ status: "completed", ...initializationStage("completed") });
   } catch {
+    console.error("Repository initialization failed.", { repositoryId, currentStage: current.currentStage });
     await fail("Repository initialization failed unexpectedly. Please try again.");
   }
 }

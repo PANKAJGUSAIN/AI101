@@ -2,7 +2,7 @@ import type { ErrorRequestHandler } from 'express'
 
 export const errorHandler: ErrorRequestHandler = (
   error,
-  _request,
+  request,
   response,
   next,
 ) => {
@@ -18,7 +18,7 @@ export const errorHandler: ErrorRequestHandler = (
     return
   }
 
-  console.error(error)
+  console.error(new Error('Unhandled request failure'), { method: request.method })
   response.status(500).json({
     status: 'error',
     message: 'Internal server error',

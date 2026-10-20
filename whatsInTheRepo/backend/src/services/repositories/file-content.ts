@@ -1,6 +1,10 @@
+import { isRecord } from "../../utils/validation";
 import { fetchGitHubBlob } from "../github";
-import { isRecord, isValidRepositoryId } from "./helper";
+import { normalizeRepositoryId } from "./helper";
 import { getRepositoryFilesByPaths, getRepositoryFromDatabase } from "./store";
+
+import { MAX_CONCURRENT_FILE_FETCHES, messages } from "./constants";
+
 import type { RepositoryTreeEntry } from "../github";
 import type {
   GetRepositoryFileContentsResult,
@@ -8,14 +12,12 @@ import type {
   RepositoryMetadataRecord,
 } from "./types";
 
-const MAX_CONCURRENT_FILE_FETCHES = 5;
-
 export async function fetchRepositoryFileContent(
   repositoryId: string,
   filePath: string,
 ): Promise<RepositoryFileContentResult> {
   if (repositoryId.trim().length === 0) {
-    return fileFailure(filePath, "Repository ID is required.");
+    return fileFailure(filePath, messages.missingId);
   }
 
   const normalizedPath = filePath.trim();
@@ -33,7 +35,7 @@ export async function fetchRepositoryFileContent(
     );
   }
 
-  return result.data.files[0] ?? fileFailure(normalizedPath, "File not found in repository.");
+  return result.data.files[0] ?? fileFailure(normalizedPath, messages.missingFile);
 }
 
 export async function fetchRepositoryFileContents(
@@ -44,19 +46,19 @@ export async function fetchRepositoryFileContents(
     return {
       ok: false,
       statusCode: 400,
-      message: "Repository ID is required.",
+      message: messages.missingId,
     };
   }
 
-  if (!isValidRepositoryId(repositoryId)) {
+  const normalizedRepositoryId = normalizeRepositoryId(repositoryId);
+  if (!normalizedRepositoryId) {
     return {
       ok: false,
       statusCode: 400,
-      message: "Repository ID must be a valid UUID.",
+      message: messages.invalidId,
     };
   }
 
-  const normalizedRepositoryId = repositoryId.toLowerCase();
   const validation = parseRepositoryFileContentsRequest(body, normalizedRepositoryId);
   if (!validation.valid) {
     return {
@@ -140,9 +142,7 @@ function parseRepositoryFileContentsRequest(
       };
     }
 
-    if (typeof file.repositoryId !== "string"
-      || !isValidRepositoryId(file.repositoryId)
-      || file.repositoryId.toLowerCase() !== repositoryId) {
+    if (normalizeRepositoryId(file.repositoryId) !== repositoryId) {
       return {
         valid: false,
         message: "Selected file repositoryId does not match the repository.",
@@ -168,7 +168,7 @@ async function fetchRepositoryFileContentFromEntry(
   entry: RepositoryTreeEntry | undefined,
 ): Promise<RepositoryFileContentResult> {
   if (!entry) {
-    return fileFailure(filePath, "File not found in repository.");
+    return fileFailure(filePath, messages.missingFile);
   }
 
   if (entry.type !== "blob") {
@@ -192,6 +192,7 @@ async function fetchRepositoryFileContentFromEntry(
       success: true,
     };
   } catch {
+    console.error("Failed to fetch repository file content.", { repositoryId: record.repositoryId });
     return fileFailure(
       filePath,
       "Unable to fetch file content. Please try again later.",

@@ -1,11 +1,14 @@
+import { isRecord } from "../../utils/validation";
+
 import type {
+  GitHubErrorStatus,
   GitHubRepositoryCommitApiResponse,
   GitHubBlobApiResponse,
   GitHubRepositoryApiResponse,
   GitHubRepositoryTreeApiResponse,
 } from "./types";
 
-export function githubFailure(statusCode: 404 | 429 | 502, message: string) {
+export function githubFailure(statusCode: GitHubErrorStatus, message: string) {
   return { ok: false, statusCode, message } as const;
 }
 
@@ -74,8 +77,4 @@ function isGitHubRepositoryTreeEntry(
         Number.isFinite(value.size) &&
         value.size >= 0))
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

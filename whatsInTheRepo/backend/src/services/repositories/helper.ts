@@ -1,3 +1,7 @@
+import { isRecord } from '../../utils/validation'
+
+import { stageProgress } from './constants'
+
 import type { RepositoryMetadata, RepositoryTreeEntry } from '../github'
 import type {
   RepositoryInitializationStage,
@@ -8,12 +12,14 @@ import type {
 const repositoryIdPattern =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/i
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+export function normalizeRepositoryId(value: unknown): string | undefined {
+  return typeof value === 'string' && repositoryIdPattern.test(value)
+    ? value.toLowerCase()
+    : undefined
 }
 
-export function isValidRepositoryId(value: string): boolean {
-  return repositoryIdPattern.test(value)
+export function initializationStage(currentStage: keyof typeof stageProgress) {
+  return { currentStage, progress: stageProgress[currentStage] }
 }
 
 export function isValidRepositoryPathSegment(value: string): boolean {
@@ -150,7 +156,5 @@ function isRepositoryState(value: unknown): value is RepositoryInitializationSta
 }
 
 function isRepositoryStage(value: unknown): value is RepositoryInitializationStage {
-  return value === 'fetching_metadata' || value === 'fetching_tree_sha'
-    || value === 'fetching_file_tree' || value === 'building_file_tree'
-    || value === 'storing_repository' || value === 'completed' || value === 'failed'
+  return value === 'failed' || (typeof value === 'string' && Object.hasOwn(stageProgress, value))
 }

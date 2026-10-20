@@ -124,6 +124,8 @@ test("returns 404 for zero rows without treating it as a database error", async 
 });
 
 test("returns a safe 500 for database errors and unexpected exceptions", async (t) => {
+  const diagnostics: unknown[][] = [];
+  t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
   let exception = false;
   mockLookup(t, async () => {
     if (exception) throw new Error(sensitiveMessage);
@@ -133,6 +135,9 @@ test("returns a safe 500 for database errors and unexpected exceptions", async (
   assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
   exception = true;
   assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
+  assert.equal(diagnostics.length, 2);
+  assert.equal((diagnostics[0][1] as { code: string }).code, "XX000");
+  assert.ok(!JSON.stringify(diagnostics).includes(sensitiveMessage));
 });
 
 test("treats multiple rows as a database error, not a missing repository", async (t) => {

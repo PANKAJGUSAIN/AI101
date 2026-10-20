@@ -8,6 +8,9 @@ import {
   isGitHubRepositoryCommitApiResponse,
   isGitHubRepositoryTreeApiResponse,
 } from "./helper";
+
+import { githubMessages } from "./constants";
+
 import type {
   GitHubBlobResult,
   RepositoryMetadata,
@@ -113,7 +116,7 @@ export async function fetchGitHubRepositoryMetadata(
 
   const { data } = result;
   if (!isGitHubRepositoryApiResponse(data)) {
-    return githubFailure(502, "GitHub API returned an invalid response.");
+    return githubFailure(502, githubMessages.invalid);
   }
 
   const metadata: RepositoryMetadata = {

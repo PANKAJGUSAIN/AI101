@@ -1,6 +1,7 @@
 import * as crypto from "node:crypto";
 
-import { isRecord, isValidRepositoryId, isValidRepositoryPathSegment } from "./helper";
+import { isRecord } from "../../utils/validation";
+import { initializationStage, isValidRepositoryPathSegment, normalizeRepositoryId } from "./helper";
 import { initializeRepository } from "./initialization";
 import {
   getRepositoryFilesFromDatabase,
@@ -8,6 +9,9 @@ import {
   insertRepository,
 } from "./store";
 import { buildRepositoryTree } from "./tree";
+
+import { messages } from "./constants";
+
 import type {
   CreateRepositoryResult,
   GetRepositoryStatusResult,
@@ -16,11 +20,6 @@ import type {
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";
-
-const invalidUrlMessage =
-  "repositoryUrl must be a valid HTTPS GitHub repository URL.";
-const ownerAndRepositoryMessage =
-  "repositoryUrl must include both an owner and repository name.";
 
 export function parseGitHubRepositoryUrl(
   body: unknown,
@@ -31,7 +30,7 @@ export function parseGitHubRepositoryUrl(
 
   const repositoryUrl = body.repositoryUrl;
   if (repositoryUrl === undefined) {
-    return { valid: false, message: "repositoryUrl is required." };
+    return { valid: false, message: messages.missingUrl };
   }
 
   if (typeof repositoryUrl !== "string") {
@@ -40,18 +39,18 @@ export function parseGitHubRepositoryUrl(
 
   const input = repositoryUrl.trim();
   if (input.length === 0) {
-    return { valid: false, message: "repositoryUrl is required." };
+    return { valid: false, message: messages.missingUrl };
   }
 
   if (/[?#\\]/.test(input)) {
-    return { valid: false, message: invalidUrlMessage };
+    return { valid: false, message: messages.invalidUrl };
   }
 
   let url: URL;
   try {
     url = new URL(input);
   } catch {
-    return { valid: false, message: invalidUrlMessage };
+    return { valid: false, message: messages.invalidUrl };
   }
 
   if (
@@ -61,7 +60,7 @@ export function parseGitHubRepositoryUrl(
     url.password.length > 0 ||
     url.port.length > 0
   ) {
-    return { valid: false, message: invalidUrlMessage };
+    return { valid: false, message: messages.invalidUrl };
   }
 
   const path = url.pathname.endsWith("/")
@@ -70,7 +69,7 @@ export function parseGitHubRepositoryUrl(
   const encodedSegments = path.split("/").slice(1);
 
   if (encodedSegments.length !== 2 || encodedSegments.some((part) => !part)) {
-    return { valid: false, message: ownerAndRepositoryMessage };
+    return { valid: false, message: messages.missingSegments };
   }
 
   let owner: string;
@@ -79,14 +78,14 @@ export function parseGitHubRepositoryUrl(
     owner = decodeURIComponent(encodedSegments[0]);
     repository = decodeURIComponent(encodedSegments[1]);
   } catch {
-    return { valid: false, message: invalidUrlMessage };
+    return { valid: false, message: messages.invalidUrl };
   }
 
   if (
     !isValidRepositoryPathSegment(owner) ||
     !isValidRepositoryPathSegment(repository)
   ) {
-    return { valid: false, message: invalidUrlMessage };
+    return { valid: false, message: messages.invalidUrl };
   }
 
   if (repository.endsWith(".git")) {
@@ -94,7 +93,7 @@ export function parseGitHubRepositoryUrl(
   }
 
   if (repository.length === 0) {
-    return { valid: false, message: ownerAndRepositoryMessage };
+    return { valid: false, message: messages.missingSegments };
   }
 
   const data: ParsedRepositoryUrl = {
@@ -128,8 +127,7 @@ export async function createRepository(
     repositoryUrl: validationResult.data.repositoryUrl,
     createdAt: new Date().toISOString(),
     status: "initializing",
-    currentStage: "fetching_metadata",
-    progress: 50,
+    ...initializationStage("fetching_metadata"),
     repository: null,
     treeSha: null,
     flatTree: null,
@@ -158,15 +156,16 @@ export async function createRepository(
 export async function getRepositoryInitializationStatus(
   repositoryId: string,
 ): Promise<GetRepositoryStatusResult> {
-  if (!isValidRepositoryId(repositoryId)) {
+  const normalizedRepositoryId = normalizeRepositoryId(repositoryId);
+  if (!normalizedRepositoryId) {
     return {
       ok: false,
       statusCode: 400,
-      message: "Repository ID must be a valid UUID.",
+      message: messages.invalidId,
     };
   }
 
-  const result = await getRepositoryFromDatabase(repositoryId.toLowerCase());
+  const result = await getRepositoryFromDatabase(normalizedRepositoryId);
   if (!result.ok) {
     return result;
   }
@@ -196,6 +195,7 @@ export async function getRepositoryInitializationStatus(
     try {
       data.tree = buildRepositoryTree(files.data);
     } catch {
+      console.error("Failed to build repository tree.", { repositoryId });
       return {
         ok: false,
         statusCode: 500,

@@ -275,4 +275,5 @@ test("unexpected service exceptions reach the existing Express error handler", a
   assert.deepEqual(await response.json(), { status: "error", message: "Internal server error" });
   assert.equal(diagnostics.length, 1);
   assert.ok(diagnostics[0][0] instanceof Error);
+  assert.doesNotMatch(diagnostics[0][0].message, /unexpected service failure/);
 });
