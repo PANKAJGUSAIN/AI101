@@ -16,3 +16,9 @@ export interface FileFilteringResult {
   eligibleFiles: RepositoryTreeEntry[];
   excludedFiles: ExcludedRepositoryFile[];
 }
+
+export interface PrioritizedRepositoryFile {
+  entry: RepositoryTreeEntry;
+  score: number;
+  reasons: string[];
+}
