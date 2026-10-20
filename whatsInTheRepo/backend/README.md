@@ -4,7 +4,7 @@ Documentation milestone: October 16
 
 ## Overview
 
-RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. A repository-aware AI assistant using RAG is planned, not yet implemented.
+RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. The RAG file-filtering foundation is implemented; the repository-aware AI assistant and indexing pipeline are planned.
 
 ## Stack
 
@@ -35,6 +35,7 @@ flowchart TD
 | Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
 | Repository store | Database writes, status, paginated tree reads and selected file lookups |
+| RAG service | Standalone file eligibility filtering; future indexing and retrieval stages remain separate |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -105,10 +106,28 @@ erDiagram
 | Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
 | Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
 | Database-backed repository state | Preserves existing API behavior while removing process-local repository storage. Status and file-content reads survive restart; in-flight initialization is not durable. |
+| Modular monolith for RAG | Keeps RAG in the backend as a loosely coupled module, with an explicit public interface, so it can be extracted into a microservice later without introducing a separate service now. |
+| Hybrid indexing | Plans an initial pass over high-value files, followed by on-demand indexing for additional eligible files. Eligibility filtering is separate from indexing priority and is not wired into repository initialization or routes yet. |
 
-### Planned AI architecture (not implemented)
+### Planned AI architecture and filtering foundation
 
-The intended RAG pipeline will select and chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. Chunking, embedding model, retrieval parameters and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering is implemented; chunking, embedding model, retrieval parameters, content validation and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+
+### RAG file filtering
+
+`src/services/rag/index.ts` exports `filterRepositoryFiles()` and its public result and exclusion types. It accepts existing repository tree entries, returns eligible and excluded entries in their original order, and does not mutate them. Consumers can use it without coupling to the repository controller, GitHub fetching or Supabase.
+
+Rules are evaluated in this order, with case-insensitive matching:
+
+1. Reject non-blob tree entries as `not_a_file`.
+2. Reject exact excluded directory segments such as `node_modules`, `.git`, `dist`, `build`, `coverage`, `.next`, `.nuxt`, `__pycache__`, `.venv`, `venv` and `.cache` as `excluded_directory`. `src/build-utils/` remains eligible.
+3. Reject lockfiles and explicitly excluded filenames (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `poetry.lock`, `Cargo.lock`, `.env`, `.npmrc`, `.pypirc`) as `excluded_filename`.
+4. Reject sensitive filename patterns (`.env` variants, `.pem`, `.key`, `.p12`, `.pfx`), minified JavaScript/CSS and source maps as `excluded_pattern`.
+5. Accept extensionless `Dockerfile`, `Makefile`, `README`, `LICENSE`, `Jenkinsfile`, `Gemfile` and `Procfile`.
+6. Accept supported JavaScript/TypeScript, Python, Java, Go, Rust, Ruby, PHP, C#, C/C++, Kotlin and Swift extensions; web files; Markdown/MDX, reStructuredText and text documentation; and JSON, YAML, TOML, XML, SQL, GraphQL and protobuf configuration or schema files. Test files such as `AuthService.test.ts` are eligible.
+7. Reject remaining extensions as `unsupported_extension`.
+
+Blocklists take precedence over allowlists, and large eligible files are not excluded here. Eligibility is independent of priority: initial high-value indexing and later on-demand indexing must implement their own selection and budgets. Filename-based filtering cannot guarantee detection of sensitive or binary content (for example, a secret in an allowed `.ts` file or binary bytes under an allowed extension). Content validation, file-size limits and indexing budgets remain pending; the filter does not fetch or inspect content.
 
 ## Repository initialization
 
@@ -317,6 +336,8 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Remove global repository storage
 - [x] Verify live restart after Map removal (developer-reported)
 - [ ] Redesign durable initialization recovery
+- [x] Implement standalone RAG file eligibility filtering
+- [ ] Implement hybrid indexing priorities, content validation, file-size limits and indexing budgets
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 

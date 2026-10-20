@@ -29,11 +29,16 @@ src/services/
 │   ├── index.ts
 │   ├── service.ts
 │   └── types.ts
-└── repositories/
-    ├── helper.ts
+├── repositories/
+│   ├── helper.ts
+│   ├── index.ts
+│   ├── service.ts
+│   ├── store.ts
+│   └── types.ts
+└── rag/
+    ├── constants.ts
+    ├── file-filter.ts
     ├── index.ts
-    ├── service.ts
-    ├── store.ts
     └── types.ts
 ```
 
@@ -43,6 +48,8 @@ src/services/
 `repositories/store.ts` also provides standalone paginated reads of repository files. The read page size is 500, separate from insertion batching; Supabase defaults to a 1,000-row API limit, configurable in project settings.
 `repositories/store.ts` also exposes standalone lookups for selected file paths; it batches up to 50 unique paths and does not change repository status or fetch GitHub contents.
 The repository status and file-content endpoints read metadata and file entries from Supabase.
+
+The RAG module is a standalone service within the modular monolith, exposed through `rag/index.ts`. Its filtering constants are internal to the module; consumers import `filterRepositoryFiles()` and public types from the barrel. Filtering is pure eligibility logic, not indexing priority, content retrieval or validation. Hybrid indexing is planned: initial high-value files followed by on-demand indexing. Keep the module loosely coupled so it can be extracted later; do not wire it into repository initialization or routes as part of filtering.
 
 Keep route declarations thin and avoid putting business logic in routes or controllers. Services should return typed results and should not write Express responses. Controllers translate those results into HTTP status codes and response bodies.
 
