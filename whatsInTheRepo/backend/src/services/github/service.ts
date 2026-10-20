@@ -1,14 +1,12 @@
 import { Buffer } from "node:buffer";
 
+import { requestGitHub } from "./client";
 import {
-  blobFailure,
+  githubFailure,
   isGitHubBlobApiResponse,
   isGitHubRepositoryApiResponse,
   isGitHubRepositoryCommitApiResponse,
   isGitHubRepositoryTreeApiResponse,
-  metadataFailure,
-  repositoryTreeFailure,
-  treeShaFailure,
 } from "./helper";
 import type {
   GitHubBlobResult,
@@ -23,55 +21,17 @@ export async function fetchGitHubBlob(
   repository: string,
   sha: string,
 ): Promise<GitHubBlobResult> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/blobs/${encodeURIComponent(sha)}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "RepoMind",
-        },
-      },
-    );
-  } catch {
-    return blobFailure(
-      502,
-      "Unable to reach the GitHub API. Please try again later.",
-    );
-  }
+  const result = await requestGitHub(
+    owner,
+    repository,
+    `/git/blobs/${encodeURIComponent(sha)}`,
+    "GitHub repository blob was not found or is inaccessible.",
+  );
+  if (!result.ok) return result;
 
-  if (response.status === 404) {
-    return blobFailure(
-      404,
-      "GitHub repository blob was not found or is inaccessible.",
-    );
-  }
-
-  if (response.status === 403 || response.status === 429) {
-    return blobFailure(
-      429,
-      "GitHub API rate limit exceeded. Please try again later.",
-    );
-  }
-
-  if (!response.ok) {
-    return blobFailure(
-      502,
-      "GitHub API request failed. Please try again later.",
-    );
-  }
-
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    return blobFailure(502, "GitHub API returned an invalid response.");
-  }
-
+  const { data } = result;
   if (!isGitHubBlobApiResponse(data)) {
-    return blobFailure(
+    return githubFailure(
       502,
       "GitHub API returned an invalid blob response.",
     );
@@ -90,55 +50,17 @@ export async function fetchGitHubRepositoryTreeSha(
   repository: string,
   defaultBranch: string,
 ): Promise<RepositoryTreeShaResult> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/commits/${encodeURIComponent(defaultBranch)}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "RepoMind",
-        },
-      },
-    );
-  } catch {
-    return treeShaFailure(
-      502,
-      "Unable to reach the GitHub API. Please try again later.",
-    );
-  }
+  const result = await requestGitHub(
+    owner,
+    repository,
+    `/commits/${encodeURIComponent(defaultBranch)}`,
+    "GitHub repository commit was not found or is inaccessible.",
+  );
+  if (!result.ok) return result;
 
-  if (response.status === 404) {
-    return treeShaFailure(
-      404,
-      "GitHub repository commit was not found or is inaccessible.",
-    );
-  }
-
-  if (response.status === 403 || response.status === 429) {
-    return treeShaFailure(
-      429,
-      "GitHub API rate limit exceeded. Please try again later.",
-    );
-  }
-
-  if (!response.ok) {
-    return treeShaFailure(
-      502,
-      "GitHub API request failed. Please try again later.",
-    );
-  }
-
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    return treeShaFailure(502, "GitHub API returned an invalid response.");
-  }
-
+  const { data } = result;
   if (!isGitHubRepositoryCommitApiResponse(data)) {
-    return treeShaFailure(
+    return githubFailure(
       502,
       "GitHub API returned an invalid commit response.",
     );
@@ -152,58 +74,17 @@ export async function fetchGitHubRepositoryTree(
   repository: string,
   treeSha: string,
 ): Promise<RepositoryTreeResult> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "RepoMind",
-        },
-      },
-    );
-  } catch {
-    return repositoryTreeFailure(
-      502,
-      "Unable to reach the GitHub API. Please try again later.",
-    );
-  }
+  const result = await requestGitHub(
+    owner,
+    repository,
+    `/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
+    "GitHub repository tree was not found or is inaccessible.",
+  );
+  if (!result.ok) return result;
 
-  if (response.status === 404) {
-    return repositoryTreeFailure(
-      404,
-      "GitHub repository tree was not found or is inaccessible.",
-    );
-  }
-
-  if (response.status === 403 || response.status === 429) {
-    return repositoryTreeFailure(
-      429,
-      "GitHub API rate limit exceeded. Please try again later.",
-    );
-  }
-
-  if (!response.ok) {
-    return repositoryTreeFailure(
-      502,
-      "GitHub API request failed. Please try again later.",
-    );
-  }
-
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    return repositoryTreeFailure(
-      502,
-      "GitHub API returned an invalid response.",
-    );
-  }
-
+  const { data } = result;
   if (!isGitHubRepositoryTreeApiResponse(data)) {
-    return repositoryTreeFailure(
+    return githubFailure(
       502,
       "GitHub API returned an invalid repository tree response.",
     );
@@ -222,55 +103,17 @@ export async function fetchGitHubRepositoryMetadata(
   owner: string,
   repository: string,
 ): Promise<RepositoryMetadataResult> {
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repository)}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-          "User-Agent": "RepoMind",
-        },
-      },
-    );
-  } catch {
-    return metadataFailure(
-      502,
-      "Unable to reach the GitHub API. Please try again later.",
-    );
-  }
+  const result = await requestGitHub(
+    owner,
+    repository,
+    "",
+    "GitHub repository was not found or is inaccessible.",
+  );
+  if (!result.ok) return result;
 
-  if (response.status === 404) {
-    return metadataFailure(
-      404,
-      "GitHub repository was not found or is inaccessible.",
-    );
-  }
-
-  if (response.status === 403 || response.status === 429) {
-    return metadataFailure(
-      429,
-      "GitHub API rate limit exceeded. Please try again later.",
-    );
-  }
-
-  if (!response.ok) {
-    return metadataFailure(
-      502,
-      "GitHub API request failed. Please try again later.",
-    );
-  }
-
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    return metadataFailure(502, "GitHub API returned an invalid response.");
-  }
-
+  const { data } = result;
   if (!isGitHubRepositoryApiResponse(data)) {
-    return metadataFailure(502, "GitHub API returned an invalid response.");
+    return githubFailure(502, "GitHub API returned an invalid response.");
   }
 
   const metadata: RepositoryMetadata = {

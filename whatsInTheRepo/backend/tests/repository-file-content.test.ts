@@ -59,6 +59,7 @@ type Options = {
   filesFailure?: boolean;
   githubFailures?: Record<string, number>;
   githubException?: string;
+  beforeBlob?: () => Promise<void>;
 };
 
 function mockDatabase(t: TestContext, options: Options = {}) {
@@ -88,6 +89,7 @@ function mockDatabase(t: TestContext, options: Options = {}) {
     assert.equal(url.hostname, "api.github.com");
     const sha = decodeURIComponent(url.pathname.split("/").at(-1) ?? "");
     calls.push({ kind: "github", value: sha });
+    await options.beforeBlob?.();
     if (options.githubException === sha) throw new Error(sensitiveMessage);
     const status = options.githubFailures?.[sha];
     if (status) return json({ message: sensitiveMessage }, status);
@@ -324,4 +326,27 @@ test("status and file retrieval work in a fresh backend process without an in-me
     },
     { status: 200, body: { files: [{ path: "a", content: "fresh process", success: true }] } },
   ]);
+});
+
+test("bounds concurrent blob requests while preserving selection order", async (t) => {
+  const paths = Array.from({ length: 13 }, (_, index) => String(index));
+  let active = 0;
+  let peak = 0;
+  mockDatabase(t, {
+    files: paths.map((path) => entry(path)),
+    async beforeBlob() {
+      peak = Math.max(peak, ++active);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      active--;
+    },
+  });
+
+  const result = await fetchRepositoryFileContents(repositoryId, selection(...paths));
+  assert.equal(peak, 5);
+  assert.deepEqual(result, {
+    ok: true,
+    data: {
+      files: paths.map((path) => ({ path, content: `content:sha-${path}`, success: true })),
+    },
+  });
 });

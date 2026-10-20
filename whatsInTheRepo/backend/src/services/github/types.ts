@@ -57,18 +57,11 @@ export interface RepositoryTree {
 
 export type GitHubRepositoryTreeApiResponse = RepositoryTree;
 
-export type RepositoryMetadataResult =
-  | { ok: true; data: RepositoryMetadata }
+export type GitHubResult<T> =
+  | { ok: true; data: T }
   | { ok: false; statusCode: 404 | 429 | 502; message: string };
 
-export type RepositoryTreeShaResult =
-  | { ok: true; data: RepositoryTreeSha }
-  | { ok: false; statusCode: 404 | 429 | 502; message: string };
-
-export type RepositoryTreeResult =
-  | { ok: true; data: RepositoryTree }
-  | { ok: false; statusCode: 404 | 429 | 502; message: string };
-
-export type GitHubBlobResult =
-  | { ok: true; data: GitHubBlob }
-  | { ok: false; statusCode: 404 | 429 | 502; message: string };
+export type RepositoryMetadataResult = GitHubResult<RepositoryMetadata>;
+export type RepositoryTreeShaResult = GitHubResult<RepositoryTreeSha>;
+export type RepositoryTreeResult = GitHubResult<RepositoryTree>;
+export type GitHubBlobResult = GitHubResult<GitHubBlob>;

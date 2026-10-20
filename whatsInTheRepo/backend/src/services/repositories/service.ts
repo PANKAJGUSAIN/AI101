@@ -1,17 +1,11 @@
 import * as crypto from "node:crypto";
 
-import {
-  fetchGitHubRepositoryMetadata,
-  fetchGitHubRepositoryTree,
-  fetchGitHubRepositoryTreeSha,
-} from "../github";
 import { isRecord, isValidRepositoryId, isValidRepositoryPathSegment } from "./helper";
+import { initializeRepository } from "./initialization";
 import {
   getRepositoryFilesFromDatabase,
   getRepositoryFromDatabase,
   insertRepository,
-  insertRepositoryFiles,
-  updateRepository,
 } from "./store";
 import { buildRepositoryTree } from "./tree";
 import type {
@@ -22,14 +16,11 @@ import type {
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";
-import type { RepositoryTreeNode } from "./tree";
 
 const invalidUrlMessage =
   "repositoryUrl must be a valid HTTPS GitHub repository URL.";
 const ownerAndRepositoryMessage =
   "repositoryUrl must include both an owner and repository name.";
-const persistenceFailureMessage =
-  "Unable to persist repository initialization. Please try again.";
 
 export function parseGitHubRepositoryUrl(
   body: unknown,
@@ -214,199 +205,4 @@ export async function getRepositoryInitializationStatus(
   }
 
   return { ok: true, data };
-}
-
-async function persistRepositoryUpdate(
-  repository: RepositoryRecord,
-  lastPersistedRecord: RepositoryRecord,
-): Promise<boolean> {
-  if (await updateRepository(repository)) {
-    return true;
-  }
-
-  console.error("Failed to persist repository initialization update.", {
-    repositoryId: repository.repositoryId,
-    currentStage: repository.currentStage,
-  });
-
-  if (repository.status === "failed") {
-    return false;
-  }
-
-  const failedRepository: RepositoryRecord = {
-    ...lastPersistedRecord,
-    status: "failed",
-    currentStage: "failed",
-    error: persistenceFailureMessage,
-  };
-
-  if (!(await updateRepository(failedRepository))) {
-    console.error("Failed to persist repository initialization failure.", {
-      repositoryId: repository.repositoryId,
-      currentStage: failedRepository.currentStage,
-    });
-  }
-
-  return false;
-}
-
-async function initializeRepository(record: RepositoryRecord): Promise<void> {
-  const repositoryId = record.repositoryId;
-  let currentRecord = record;
-  let lastPersistedRecord = record;
-
-  async function persist(nextRecord: RepositoryRecord): Promise<boolean> {
-    const success = await persistRepositoryUpdate(nextRecord, lastPersistedRecord);
-    if (success) {
-      lastPersistedRecord = nextRecord;
-    }
-    return success;
-  }
-
-  try {
-    // Stage 1: fetch repository metadata.
-    const metadataResult = await fetchGitHubRepositoryMetadata(
-      currentRecord.owner,
-      currentRecord.name,
-    );
-
-    if (!metadataResult.ok) {
-      await persist({
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        error: metadataResult.message,
-      });
-      return;
-    }
-
-    currentRecord = {
-      ...currentRecord,
-      currentStage: "fetching_tree_sha",
-      progress: 70,
-      repository: metadataResult.data,
-    };
-    if (!(await persist(currentRecord))) {
-      return;
-    }
-
-    // Stage 2: fetch the default branch commit's tree SHA.
-    const treeShaResult = await fetchGitHubRepositoryTreeSha(
-      currentRecord.owner,
-      currentRecord.name,
-      metadataResult.data.defaultBranch,
-    );
-
-    if (!treeShaResult.ok) {
-      await persist({
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        error: treeShaResult.message,
-      });
-      return;
-    }
-
-    const treeSha = treeShaResult.data.treeSha;
-    currentRecord = {
-      ...currentRecord,
-      currentStage: "fetching_file_tree",
-      progress: 80,
-      treeSha,
-    };
-    if (!(await persist(currentRecord))) {
-      return;
-    }
-
-    // Stage 3: fetch the recursive repository file tree.
-    const treeResult = await fetchGitHubRepositoryTree(
-      currentRecord.owner,
-      currentRecord.name,
-      treeSha,
-    );
-
-    if (!treeResult.ok) {
-      await persist({
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        error: treeResult.message,
-      });
-      return;
-    }
-
-    if (treeResult.data.truncated) {
-      await persist({
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        treeTruncated: true,
-        error:
-          "GitHub returned an incomplete repository tree because the recursive tree response was truncated.",
-      });
-      return;
-    }
-
-    currentRecord = {
-      ...currentRecord,
-      currentStage: "building_file_tree",
-      progress: 90,
-      flatTree: treeResult.data.tree,
-      treeTruncated: false,
-    };
-    if (!(await persist(currentRecord))) {
-      return;
-    }
-
-    // Stage 4: create repository Tree
-    let nestedTree: RepositoryTreeNode[];
-    try {
-      nestedTree = buildRepositoryTree(treeResult.data.tree);
-    } catch {
-      currentRecord = {
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        error:
-          "Unable to build the nested repository structure from GitHub's file tree.",
-      };
-      await persist(currentRecord);
-      return;
-    }
-
-    currentRecord = {
-      ...currentRecord,
-      currentStage: "storing_repository",
-      progress: 95,
-      tree: nestedTree,
-    };
-    if (!(await persist(currentRecord))) {
-      return;
-    }
-
-    if (!(await insertRepositoryFiles(repositoryId, treeResult.data.tree))) {
-      await persist({
-        ...currentRecord,
-        status: "failed",
-        currentStage: "failed",
-        error: "Unable to store repository files. Please try again.",
-      });
-      return;
-    }
-
-    currentRecord = {
-      ...currentRecord,
-      status: "completed",
-      currentStage: "completed",
-      progress: 100,
-    };
-    await persist(currentRecord);
-  } catch {
-    await persist({
-      ...currentRecord,
-      status: "failed",
-      currentStage: "failed",
-      error: "Repository initialization failed unexpectedly. Please try again.",
-    });
-  }
 }

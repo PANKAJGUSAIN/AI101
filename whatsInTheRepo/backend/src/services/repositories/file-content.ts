@@ -8,6 +8,8 @@ import type {
   RepositoryMetadataRecord,
 } from "./types";
 
+const MAX_CONCURRENT_FILE_FETCHES = 5;
+
 export async function fetchRepositoryFileContent(
   repositoryId: string,
   filePath: string,
@@ -86,11 +88,20 @@ export async function fetchRepositoryFileContents(
   const filesByPath = new Map(
     lookup.data.map((entry) => [entry.path, entry]),
   );
-  const files = await Promise.all(
-    validation.data.map((filePath) =>
-      fetchRepositoryFileContentFromEntry(record, filePath, filesByPath.get(filePath)),
-    ),
-  );
+  const paths = validation.data;
+  const files: RepositoryFileContentResult[] = [];
+  let nextIndex = 0;
+
+  async function fetchNextFiles() {
+    while (nextIndex < paths.length) {
+      const index = nextIndex++;
+      const path = paths[index];
+      files[index] = await fetchRepositoryFileContentFromEntry(record, path, filesByPath.get(path));
+    }
+  }
+
+  const workerCount = Math.min(MAX_CONCURRENT_FILE_FETCHES, paths.length);
+  await Promise.all(Array.from({ length: workerCount }, fetchNextFiles));
 
   return { ok: true, data: { files } };
 }

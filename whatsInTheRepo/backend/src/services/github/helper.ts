@@ -3,38 +3,10 @@ import type {
   GitHubBlobApiResponse,
   GitHubRepositoryApiResponse,
   GitHubRepositoryTreeApiResponse,
-  RepositoryMetadataResult,
-  RepositoryTreeResult,
-  RepositoryTreeShaResult,
-  GitHubBlobResult,
 } from "./types";
 
-export function repositoryTreeFailure(
-  statusCode: 404 | 429 | 502,
-  message: string,
-): RepositoryTreeResult {
-  return { ok: false, statusCode, message };
-}
-
-export function treeShaFailure(
-  statusCode: 404 | 429 | 502,
-  message: string,
-): RepositoryTreeShaResult {
-  return { ok: false, statusCode, message };
-}
-
-export function metadataFailure(
-  statusCode: 404 | 429 | 502,
-  message: string,
-): RepositoryMetadataResult {
-  return { ok: false, statusCode, message };
-}
-
-export function blobFailure(
-  statusCode: 404 | 429 | 502,
-  message: string,
-): GitHubBlobResult {
-  return { ok: false, statusCode, message };
+export function githubFailure(statusCode: 404 | 429 | 502, message: string) {
+  return { ok: false, statusCode, message } as const;
 }
 
 export function isGitHubBlobApiResponse(
