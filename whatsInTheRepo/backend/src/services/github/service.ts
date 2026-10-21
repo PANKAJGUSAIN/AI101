@@ -12,6 +12,7 @@ import {
 import { githubMessages } from "./constants";
 
 import type {
+  GitHubBlobBytesResult,
   GitHubBlobResult,
   RepositoryMetadata,
   RepositoryMetadataResult,
@@ -24,6 +25,20 @@ export async function fetchGitHubBlob(
   repository: string,
   sha: string,
 ): Promise<GitHubBlobResult> {
+  const result = await fetchGitHubBlobBytes(owner, repository, sha);
+  if (!result.ok) return result;
+
+  return {
+    ok: true,
+    data: { content: result.data.bytes.toString("utf8") },
+  };
+}
+
+export async function fetchGitHubBlobBytes(
+  owner: string,
+  repository: string,
+  sha: string,
+): Promise<GitHubBlobBytesResult> {
   const result = await requestGitHub(
     owner,
     repository,
@@ -42,9 +57,7 @@ export async function fetchGitHubBlob(
 
   return {
     ok: true,
-    data: {
-      content: Buffer.from(data.content, "base64").toString("utf8"),
-    },
+    data: { bytes: Buffer.from(data.content, "base64") },
   };
 }
 

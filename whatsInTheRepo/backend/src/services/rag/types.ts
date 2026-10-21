@@ -22,3 +22,43 @@ export interface PrioritizedRepositoryFile {
   score: number;
   reasons: string[];
 }
+
+export interface IndexingBudget {
+  maxFiles: number;
+  maxFileSizeBytes: number;
+  maxTotalSizeBytes: number;
+}
+
+export type FileDeferralReason =
+  | "unknown_size"
+  | "file_size_limit"
+  | "total_size_limit"
+  | "file_count_limit";
+
+export interface DeferredRepositoryFile {
+  file: PrioritizedRepositoryFile;
+  reason: FileDeferralReason;
+}
+
+export interface FileSelectionResult {
+  selectedFiles: PrioritizedRepositoryFile[];
+  deferredFiles: DeferredRepositoryFile[];
+  totalSelectedBytes: number;
+}
+
+export type ContentValidationFailureReason =
+  | "empty_content"
+  | "binary_content"
+  | "invalid_encoding"
+  | "file_size_limit";
+
+export type ContentValidationResult =
+  | {
+      valid: true;
+      content: string;
+      sizeBytes: number;
+    }
+  | {
+      valid: false;
+      reason: ContentValidationFailureReason;
+    };

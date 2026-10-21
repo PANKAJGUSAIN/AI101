@@ -1,3 +1,5 @@
+import type { Buffer } from "node:buffer";
+
 export interface GitHubRepositoryApiResponse {
   name: string;
   full_name: string;
@@ -25,6 +27,10 @@ export interface GitHubBlobApiResponse {
 
 export interface GitHubBlob {
   content: string;
+}
+
+export interface GitHubBlobBytes {
+  bytes: Buffer;
 }
 
 export interface RepositoryMetadata {
@@ -67,3 +73,4 @@ export type RepositoryMetadataResult = GitHubResult<RepositoryMetadata>;
 export type RepositoryTreeShaResult = GitHubResult<RepositoryTreeSha>;
 export type RepositoryTreeResult = GitHubResult<RepositoryTree>;
 export type GitHubBlobResult = GitHubResult<GitHubBlob>;
+export type GitHubBlobBytesResult = GitHubResult<GitHubBlobBytes>;

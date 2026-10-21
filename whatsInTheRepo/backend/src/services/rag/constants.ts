@@ -1,3 +1,5 @@
+import type { IndexingBudget } from "./types";
+
 export const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
   ".py", ".java", ".go", ".rs", ".rb", ".php", ".cs", ".cpp", ".c", ".h", ".kt", ".swift",
@@ -91,3 +93,9 @@ export const TEST_FILENAME_PREFIX_PATTERN = /^test/i;
 export const TEST_FILENAME_SUFFIX_PATTERN = /(?:test|tests|spec|specs)$/i;
 
 export const STYLESHEET_EXTENSIONS: ReadonlySet<string> = new Set([".css", ".scss"]);
+
+export const DEFAULT_INDEXING_BUDGET: Readonly<IndexingBudget> = {
+  maxFiles: 50,
+  maxFileSizeBytes: 100 * 1024,
+  maxTotalSizeBytes: 500 * 1024,
+};
