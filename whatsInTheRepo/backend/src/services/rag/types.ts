@@ -62,3 +62,27 @@ export type ContentValidationResult =
       valid: false;
       reason: ContentValidationFailureReason;
     };
+
+/** Chunk sizes and overlap are measured in UTF-8 bytes. */
+export interface ChunkingConfig {
+  targetChunkSizeBytes: number;
+  maxChunkSizeBytes: number;
+  overlapBytes: number;
+}
+
+export interface CodeChunk {
+  filePath: string;
+  language: string;
+  /** Source text without embedding enrichment. */
+  content: string;
+  /** Zero-based within each file. */
+  chunkIndex: number;
+  /** One-based, inclusive line numbers. */
+  startLine: number;
+  endLine: number;
+  /** UTF-8 byte size of content. */
+  sizeBytes: number;
+  /** Optional symbol metadata. */
+  symbolName?: string;
+  symbolType?: string;
+}

@@ -1,4 +1,4 @@
-import type { IndexingBudget } from "./types";
+import type { ChunkingConfig, IndexingBudget } from "./types";
 
 export const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
@@ -98,4 +98,10 @@ export const DEFAULT_INDEXING_BUDGET: Readonly<IndexingBudget> = {
   maxFiles: 50,
   maxFileSizeBytes: 100 * 1024,
   maxTotalSizeBytes: 500 * 1024,
+};
+
+export const DEFAULT_CHUNKING_CONFIG: Readonly<ChunkingConfig> = {
+  targetChunkSizeBytes: 2048,
+  maxChunkSizeBytes: 4096,
+  overlapBytes: 256,
 };
