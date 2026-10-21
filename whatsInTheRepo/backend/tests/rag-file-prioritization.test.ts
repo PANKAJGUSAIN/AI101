@@ -16,12 +16,41 @@ function scores(paths: string[]): Map<string, PrioritizedRepositoryFile> {
 }
 
 test("scores project documentation once, including README files and docs directories", () => {
-  const result = scores(["README.md", "README", "docs/README.MD", "docs/guide.txt", "src/readme-guide.md", "other/guide.md"]);
-  for (const path of ["README.md", "README", "docs/README.MD", "docs/guide.txt", "src/readme-guide.md"]) {
+  const result = scores([
+    "README.md", "README", "docs/README.MD", "docs/guide.txt", "docs/setup.md",
+    "docs/guide.mdx", "docs/guide.rst", "src/readme-guide.md", "other/guide.md",
+  ]);
+  for (const path of ["README.md", "README", "docs/README.MD", "docs/guide.txt", "docs/setup.md", "docs/guide.mdx", "docs/guide.rst", "src/readme-guide.md"]) {
     assert.equal(result.get(path)?.score, 30);
     assert.deepEqual(result.get(path)?.reasons, ["project_documentation"]);
   }
   assert.equal(result.get("other/guide.md")?.score, 0);
+});
+
+test("only documentation extensions receive the docs directory bonus", () => {
+  const result = scores([
+    "docs/example.ts", "docs/styles.css", "docs/package.json", "src/services/auth.ts",
+    "DOCS/GUIDE.MDX", "DOCS/EXAMPLE.TS", "DOCS/PACKAGE.JSON", "DOCS/STYLE.CSS",
+    "docs/nested/example.py", "docs-old/guide.md",
+  ]);
+  for (const path of ["docs/example.ts", "DOCS/EXAMPLE.TS", "docs/nested/example.py"]) {
+    assert.equal(result.get(path)?.score, 20);
+    assert.deepEqual(result.get(path)?.reasons, ["source_code"]);
+  }
+  for (const path of ["docs/styles.css", "DOCS/STYLE.CSS"]) {
+    assert.equal(result.get(path)?.score, -15);
+    assert.deepEqual(result.get(path)?.reasons, ["stylesheet_penalty"]);
+  }
+  for (const path of ["docs/package.json", "DOCS/PACKAGE.JSON"]) {
+    assert.equal(result.get(path)?.score, 30);
+    assert.deepEqual(result.get(path)?.reasons, ["dependency_manifest"]);
+  }
+  assert.equal(result.get("DOCS/GUIDE.MDX")?.score, 30);
+  assert.deepEqual(result.get("DOCS/GUIDE.MDX")?.reasons, ["project_documentation"]);
+  assert.equal(result.get("src/services/auth.ts")?.score, 35);
+  assert.deepEqual(result.get("src/services/auth.ts")?.reasons, ["source_code", "architectural_directory"]);
+  assert.equal(result.get("docs-old/guide.md")?.score, 0);
+  assert.deepEqual(result.get("docs-old/guide.md")?.reasons, []);
 });
 
 test("scores dependency manifests and equivalent supported manifests", () => {
@@ -120,16 +149,16 @@ test("adds source and architecture scores while applying a single test penalty",
   assert.equal(scores(["src/contest.ts"]).get("src/contest.ts")?.score, 20);
 });
 
-test("adds documentation and manifest bonuses independently and applies a single penalty", () => {
+test("keeps README documentation additive while non-documentation files retain their own scores", () => {
   const result = scores(["docs/package.json", "docs/README.test.md", "docs/main.css"]);
   assert.deepEqual(result.get("docs/package.json"), {
-    entry: entry("docs/package.json"), score: 60, reasons: ["project_documentation", "dependency_manifest"],
+    entry: entry("docs/package.json"), score: 30, reasons: ["dependency_manifest"],
   });
   assert.deepEqual(result.get("docs/README.test.md"), {
     entry: entry("docs/README.test.md"), score: 20, reasons: ["project_documentation", "test_file_penalty"],
   });
   assert.deepEqual(result.get("docs/main.css"), {
-    entry: entry("docs/main.css"), score: 15, reasons: ["project_documentation", "stylesheet_penalty"],
+    entry: entry("docs/main.css"), score: -15, reasons: ["stylesheet_penalty"],
   });
 });
 

@@ -3,6 +3,7 @@ import {
   DEPENDENCY_MANIFEST_FILENAMES,
   DEPENDENCY_MANIFEST_PATTERNS,
   DOCUMENTATION_DIRECTORIES,
+  DOCUMENTATION_EXTENSIONS,
   ENTRY_POINT_EXTENSIONS,
   ENTRY_POINT_FILENAMES,
   ENTRY_POINT_ROOT_DIRECTORIES,
@@ -41,8 +42,15 @@ function prioritizeFile(entry: RepositoryTreeEntry): PrioritizedRepositoryFile {
     result.reasons.push(PRIORITY_REASONS[category]);
   }
 
-  if (README_FILENAME_PATTERN.test(filename)
-    || directories.some((directory) => DOCUMENTATION_DIRECTORIES.has(directory))) {
+  if (
+    README_FILENAME_PATTERN.test(filename) ||
+    (
+      DOCUMENTATION_EXTENSIONS.has(extension) &&
+      directories.some((directory) =>
+        DOCUMENTATION_DIRECTORIES.has(directory)
+      )
+    )
+  ) {
     add("projectDocumentation");
   }
 

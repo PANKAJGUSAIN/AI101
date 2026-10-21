@@ -48,6 +48,8 @@ export const PRIORITY_REASONS = {
 } as const;
 
 export const DOCUMENTATION_DIRECTORIES: ReadonlySet<string> = new Set(["docs"]);
+export const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> =
+  new Set([".md", ".mdx", ".rst", ".txt"]);
 export const README_FILENAME_PATTERN = /^readme(?:$|[.-].+)/i;
 
 export const DEPENDENCY_MANIFEST_FILENAMES: ReadonlySet<string> = new Set([
