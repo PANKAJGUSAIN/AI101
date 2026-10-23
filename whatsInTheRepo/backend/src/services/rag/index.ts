@@ -3,6 +3,7 @@ export { prioritizeRepositoryFiles } from "./file-prioritization";
 export { selectFilesForIndexing } from "./file-selection";
 export { validateFileContent } from "./content-validation";
 export { chunkText } from "./chunking";
+export { getParserLanguage, parseSource } from "./parser";
 export { DEFAULT_CHUNKING_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
 export type {
   ChunkingConfig,
@@ -16,5 +17,11 @@ export type {
   FileFilteringResult,
   FileSelectionResult,
   IndexingBudget,
+  ParseFailureReason,
+  ParseSourceResult,
+  ParserLanguage,
   PrioritizedRepositoryFile,
+  SyntaxIssue,
+  SyntaxNode,
+  SyntaxPoint,
 } from "./types";
