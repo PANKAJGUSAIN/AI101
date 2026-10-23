@@ -3,6 +3,7 @@ export { prioritizeRepositoryFiles } from "./file-prioritization";
 export { selectFilesForIndexing } from "./file-selection";
 export { validateFileContent } from "./content-validation";
 export { chunkText } from "./chunking";
+export { chunkSyntax } from "./syntax-chunking";
 export { getParserLanguage, parseSource } from "./parser";
 export { DEFAULT_CHUNKING_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
 export type {

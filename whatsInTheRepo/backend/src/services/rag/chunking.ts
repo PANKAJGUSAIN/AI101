@@ -12,13 +12,29 @@ interface SourceIndex {
   boundaries: number[][];
 }
 
+export interface TextChunkRange {
+  start: number;
+  end: number;
+  chunk: CodeChunk;
+}
+
 export function chunkText(
   content: string,
   filePath: string,
   language: string,
   config: ChunkingConfig = DEFAULT_CHUNKING_CONFIG,
 ): CodeChunk[] {
-  validateConfig(config);
+  return chunkTextRanges(content, filePath, language, config).map((range) => range.chunk);
+}
+
+/** Internal range-aware variant so callers can translate offsets without substring searches. */
+export function chunkTextRanges(
+  content: string,
+  filePath: string,
+  language: string,
+  config: ChunkingConfig,
+): TextChunkRange[] {
+  validateChunkingConfig(config);
   if (content.trim().length === 0) {
     return [];
   }
@@ -31,7 +47,7 @@ export function chunkText(
         endLine++;
       }
     }
-    return [{
+    return [{ start: 0, end: content.length, chunk: {
       filePath,
       language,
       content,
@@ -39,12 +55,12 @@ export function chunkText(
       startLine: 1,
       endLine,
       sizeBytes,
-    }];
+    } }];
   }
 
   const source = indexSource(content);
   const last = source.positions.length - 1;
-  const chunks: CodeChunk[] = [];
+  const chunks: TextChunkRange[] = [];
   let cursor = 0;
   let previousStart = 0;
 
@@ -72,7 +88,7 @@ export function chunkText(
       lastFitting(source.bytes, cursor, config.targetChunkSizeBytes),
     );
     const end = maxEnd === last ? last : splitAt(source, cursor, targetEnd, maxEnd);
-    chunks.push({
+    chunks.push({ start: source.positions[start], end: source.positions[end], chunk: {
       filePath,
       language,
       content: content.slice(source.positions[start], source.positions[end]),
@@ -80,7 +96,7 @@ export function chunkText(
       startLine: lineAt(source.lineStarts, start),
       endLine: lineAt(source.lineStarts, end - 1),
       sizeBytes: source.bytes[end] - source.bytes[start],
-    });
+    } });
     previousStart = start;
     cursor = end;
   }
@@ -88,7 +104,7 @@ export function chunkText(
   return chunks;
 }
 
-function validateConfig(config: ChunkingConfig): void {
+export function validateChunkingConfig(config: ChunkingConfig): void {
   if (!config || typeof config !== "object") {
     throw new Error("Chunking configuration must be an object.");
   }
