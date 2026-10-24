@@ -138,3 +138,12 @@ export type ParseSourceResult =
       reason: ParseFailureReason;
       message: string;
     };
+
+export type ChunkingFallbackReason =
+  | ParseFailureReason
+  | "syntax_errors"
+  | "syntax_chunking_failed";
+
+export type ChunkFileResult =
+  | { strategy: "syntax"; chunks: CodeChunk[]; fallbackReason?: never }
+  | { strategy: "text"; chunks: CodeChunk[]; fallbackReason?: ChunkingFallbackReason };

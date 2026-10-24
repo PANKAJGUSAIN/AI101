@@ -4,10 +4,14 @@ export { selectFilesForIndexing } from "./file-selection";
 export { validateFileContent } from "./content-validation";
 export { chunkText } from "./chunking";
 export { chunkSyntax } from "./syntax-chunking";
+export { chunkFile } from "./dispatcher";
+export { buildEmbeddingInput } from "./embedding-input";
 export { getParserLanguage, parseSource } from "./parser";
 export { DEFAULT_CHUNKING_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
 export type {
   ChunkingConfig,
+  ChunkFileResult,
+  ChunkingFallbackReason,
   CodeChunk,
   ContentValidationFailureReason,
   ContentValidationResult,
