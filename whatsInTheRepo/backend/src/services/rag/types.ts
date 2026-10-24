@@ -147,3 +147,30 @@ export type ChunkingFallbackReason =
 export type ChunkFileResult =
   | { strategy: "syntax"; chunks: CodeChunk[]; fallbackReason?: never }
   | { strategy: "text"; chunks: CodeChunk[]; fallbackReason?: ChunkingFallbackReason };
+
+export interface EmbeddingData {
+  embedding: number[];
+}
+
+export type EmbeddingFailureReason =
+  | "configuration_error"
+  | "invalid_input"
+  | "authentication_failed"
+  | "rate_limited"
+  | "timeout"
+  | "provider_failure"
+  | "network_error"
+  | "invalid_response";
+
+export type EmbeddingErrorStatus = 400 | 401 | 403 | 429 | 500 | 502 | 504;
+
+export type EmbeddingResult =
+  | { ok: true; data: EmbeddingData }
+  | { ok: false; reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus; message: string };
+
+export interface EmbeddingDependencies {
+  fetch: typeof fetch;
+  getApiKey: () => string | undefined;
+  timeoutMs: number;
+  logError: (message: string, context: { reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus }) => void;
+}
