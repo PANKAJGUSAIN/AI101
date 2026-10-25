@@ -113,6 +113,14 @@ export const GEMINI_EMBEDDING = {
   timeoutMs: 30_000,
 } as const;
 
+export const GEMINI_RETRIEVAL_FORMAT = {
+  documentTitle: "title",
+  documentContent: "text",
+  queryTask: "task: code retrieval",
+  queryContent: "query",
+  separator: " | ",
+} as const;
+
 export const embeddingMessages = {
   configuration_error: "Gemini embedding is not configured.",
   invalid_input: "Embedding input must be a non-empty string.",

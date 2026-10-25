@@ -6,6 +6,7 @@ export { chunkText } from "./chunking";
 export { chunkSyntax } from "./syntax-chunking";
 export { chunkFile } from "./dispatcher";
 export { buildEmbeddingInput } from "./embedding-input";
+export { formatDocumentEmbeddingInput, formatQueryEmbeddingInput } from "./retrieval-input";
 export { createEmbeddingService, generateEmbedding } from "./embedding";
 export { getParserLanguage, parseSource } from "./parser";
 export { DEFAULT_CHUNKING_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
