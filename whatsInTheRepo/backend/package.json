@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "tsx --test tests/*.test.ts",
-    "test:db": "tsx src/scripts/test-supabase.ts"
+    "test:db": "tsx src/scripts/test-supabase.ts",
+    "verify:embeddings": "tsx src/scripts/verify-embeddings.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
