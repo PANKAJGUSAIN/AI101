@@ -8,8 +8,10 @@ export { chunkFile } from "./dispatcher";
 export { buildEmbeddingInput } from "./embedding-input";
 export { formatDocumentEmbeddingInput, formatQueryEmbeddingInput } from "./retrieval-input";
 export { createEmbeddingService, generateEmbedding } from "./embedding";
+export { estimateTokenCount } from "./token-estimation";
+export { planEmbeddingBatches } from "./batch-planning";
 export { getParserLanguage, parseSource } from "./parser";
-export { DEFAULT_CHUNKING_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
+export { DEFAULT_CHUNKING_CONFIG, DEFAULT_EMBEDDING_BATCH_CONFIG, DEFAULT_INDEXING_BUDGET } from "./constants";
 export type {
   ChunkingConfig,
   ChunkFileResult,
@@ -18,10 +20,14 @@ export type {
   ContentValidationFailureReason,
   ContentValidationResult,
   DeferredRepositoryFile,
+  EmbeddingBatch,
+  EmbeddingBatchConfig,
+  EmbeddingBatchPlan,
   EmbeddingData,
   EmbeddingDependencies,
   EmbeddingErrorStatus,
   EmbeddingFailureReason,
+  EmbeddingInputRejectionReason,
   EmbeddingResult,
   ExcludedRepositoryFile,
   FileDeferralReason,
@@ -32,7 +38,9 @@ export type {
   ParseFailureReason,
   ParseSourceResult,
   ParserLanguage,
+  PlannedEmbeddingInput,
   PrioritizedRepositoryFile,
+  RejectedEmbeddingInput,
   SyntaxIssue,
   SyntaxNode,
   SyntaxPoint,
