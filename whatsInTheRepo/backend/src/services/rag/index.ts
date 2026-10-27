@@ -8,6 +8,7 @@ export { chunkFile } from "./dispatcher";
 export { buildEmbeddingInput } from "./embedding-input";
 export { formatDocumentEmbeddingInput, formatQueryEmbeddingInput } from "./retrieval-input";
 export { createEmbeddingService, generateEmbedding } from "./embedding";
+export { createBatchEmbeddingService, generateBatchEmbeddings } from "./batch-embedding";
 export { estimateTokenCount } from "./token-estimation";
 export { planEmbeddingBatches } from "./batch-planning";
 export { createEmbeddingRateLimiter } from "./rate-limiting";
@@ -20,6 +21,9 @@ export {
   EMBEDDING_RATE_LIMIT_DAY_WINDOW_MS,
 } from "./constants";
 export type {
+  BatchEmbeddingData,
+  BatchEmbeddingDependencies,
+  BatchEmbeddingResult,
   ChunkingConfig,
   ChunkFileResult,
   ChunkingFallbackReason,
@@ -33,6 +37,7 @@ export type {
   EmbeddingData,
   EmbeddingDependencies,
   EmbeddingErrorStatus,
+  EmbeddingFailure,
   EmbeddingFailureReason,
   EmbeddingInputRejectionReason,
   EmbeddingRateLimitConfig,
@@ -49,6 +54,7 @@ export type {
   FileFilteringResult,
   FileSelectionResult,
   IndexingBudget,
+  IndexedEmbedding,
   ParseFailureReason,
   ParseSourceResult,
   ParserLanguage,

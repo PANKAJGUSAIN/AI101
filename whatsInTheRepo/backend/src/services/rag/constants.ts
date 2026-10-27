@@ -110,6 +110,7 @@ export const GEMINI_EMBEDDING = {
   model: "gemini-embedding-2",
   dimensions: 768,
   endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent",
+  batchEndpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents",
   timeoutMs: 30_000,
 } as const;
 

@@ -3,9 +3,9 @@ import { isRecord } from "../../utils/validation";
 
 import { embeddingMessages, GEMINI_EMBEDDING } from "./constants";
 
-import type { EmbeddingDependencies, EmbeddingErrorStatus, EmbeddingFailureReason, EmbeddingResult } from "./types";
+import type { EmbeddingDependencies, EmbeddingErrorStatus, EmbeddingFailure, EmbeddingFailureReason, EmbeddingResult } from "./types";
 
-const defaultDependencies: EmbeddingDependencies = {
+export const defaultEmbeddingDependencies: EmbeddingDependencies = {
   fetch: (...args) => fetch(...args),
   getApiKey: () => config.geminiApiKey,
   timeoutMs: GEMINI_EMBEDDING.timeoutMs,
@@ -13,7 +13,7 @@ const defaultDependencies: EmbeddingDependencies = {
 };
 
 export function createEmbeddingService(overrides: Partial<EmbeddingDependencies> = {}) {
-  const dependencies = { ...defaultDependencies, ...overrides };
+  const dependencies = { ...defaultEmbeddingDependencies, ...overrides };
 
   return async function generateEmbedding(text: string): Promise<EmbeddingResult> {
     if (typeof text !== "string" || text.trim().length === 0) {
@@ -93,11 +93,11 @@ export function createEmbeddingService(overrides: Partial<EmbeddingDependencies>
 
 export const generateEmbedding = createEmbeddingService();
 
-function failure(reason: EmbeddingFailureReason, statusCode: EmbeddingErrorStatus): EmbeddingResult {
+export function failure(reason: EmbeddingFailureReason, statusCode: EmbeddingErrorStatus): EmbeddingFailure {
   return { ok: false, reason, statusCode, message: embeddingMessages[reason] };
 }
 
-function isEmbeddingVector(value: unknown): value is number[] {
+export function isEmbeddingVector(value: unknown): value is number[] {
   if (!Array.isArray(value) || value.length !== GEMINI_EMBEDDING.dimensions) return false;
 
   let nonzero = false;

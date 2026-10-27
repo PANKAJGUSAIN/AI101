@@ -164,9 +164,16 @@ export type EmbeddingFailureReason =
 
 export type EmbeddingErrorStatus = 400 | 401 | 403 | 429 | 500 | 502 | 504;
 
+export interface EmbeddingFailure {
+  ok: false;
+  reason: EmbeddingFailureReason;
+  statusCode: EmbeddingErrorStatus;
+  message: string;
+}
+
 export type EmbeddingResult =
   | { ok: true; data: EmbeddingData }
-  | { ok: false; reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus; message: string };
+  | EmbeddingFailure;
 
 export interface EmbeddingDependencies {
   fetch: typeof fetch;
@@ -190,6 +197,23 @@ export interface PlannedEmbeddingInput {
 export interface EmbeddingBatch {
   inputs: PlannedEmbeddingInput[];
   totalEstimatedTokens: number;
+}
+
+export interface IndexedEmbedding {
+  inputIndex: number;
+  embedding: number[];
+}
+
+export interface BatchEmbeddingData {
+  embeddings: IndexedEmbedding[];
+}
+
+export type BatchEmbeddingResult =
+  | { ok: true; data: BatchEmbeddingData }
+  | EmbeddingFailure;
+
+export interface BatchEmbeddingDependencies extends EmbeddingDependencies {
+  batchConfig: Partial<EmbeddingBatchConfig>;
 }
 
 export type EmbeddingInputRejectionReason =
