@@ -32,6 +32,7 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
     if (batch.inputs.length > budget.maxInputsPerBatch || !validBatchInputs(batch, budget)) {
       return failure("invalid_input", 400);
     }
+    const inputs = batch.inputs.map(({ inputIndex, text }) => ({ inputIndex, text }));
 
     const apiKey = dependencies.getApiKey();
     if (typeof apiKey !== "string" || apiKey.trim().length === 0) return failure("configuration_error", 500);
@@ -63,7 +64,7 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
-            requests: batch.inputs.map(({ text }) => ({
+            requests: inputs.map(({ text }) => ({
               model: `models/${GEMINI_EMBEDDING.model}`,
               content: { parts: [{ text }] },
               embedContentConfig: { outputDimensionality: GEMINI_EMBEDDING.dimensions },
@@ -88,14 +89,14 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
       }
 
       if (controller.signal.aborted) return failure("timeout", 504);
-      if (!isRecord(payload) || !Array.isArray(payload.embeddings) || payload.embeddings.length !== batch.inputs.length) {
+      if (!isRecord(payload) || !Array.isArray(payload.embeddings) || payload.embeddings.length !== inputs.length) {
         return failure("invalid_response", 502);
       }
 
       const embeddings: IndexedEmbedding[] = [];
       for (const [position, entry] of payload.embeddings.entries()) {
         if (!isRecord(entry) || !isEmbeddingVector(entry.values)) return failure("invalid_response", 502);
-        embeddings.push({ inputIndex: batch.inputs[position].inputIndex, embedding: entry.values });
+        embeddings.push({ inputIndex: inputs[position].inputIndex, embedding: entry.values });
       }
       return { ok: true, data: { embeddings } };
     }

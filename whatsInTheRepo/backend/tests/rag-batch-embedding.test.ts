@@ -88,6 +88,57 @@ test("accepts single inputs and safe indexes including zero and the maximum safe
   assert.equal(fetch.mock.callCount(), 2);
 });
 
+test("snapshots validated inputs before sending and mapping an in-flight response", async (t) => {
+  for (const mutation of ["replace", "reorder", "truncate"] as const) {
+    const value = batch(["first", "second"], [8, 2]);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let request: unknown;
+    const fetch = fetchMock(t, async (_url, init) => {
+      request = JSON.parse(String(init?.body));
+      await gate;
+      return response(vector(0.25), vector(-0.5));
+    });
+    const pending = service(fetch)(value);
+    assert.deepEqual(request, {
+      requests: ["first", "second"].map((text) => ({
+        model: "models/gemini-embedding-2",
+        content: { parts: [{ text }] },
+        embedContentConfig: { outputDimensionality: 768 },
+      })),
+    });
+    if (mutation === "replace") {
+      value.inputs[0].inputIndex = 99;
+      value.inputs[0].text = "changed";
+      value.inputs[1] = { inputIndex: 88, text: "replaced", estimatedTokens: 8 };
+    } else if (mutation === "reorder") {
+      value.inputs.reverse();
+    } else {
+      value.inputs.splice(0);
+    }
+    release();
+    assert.deepEqual(await pending, {
+      ok: true, data: { embeddings: [
+        { inputIndex: 8, embedding: vector(0.25) },
+        { inputIndex: 2, embedding: vector(-0.5) },
+      ] },
+    });
+  }
+});
+
+test("validates response cardinality against the snapshot if the caller empties inputs during body parsing", async (t) => {
+  const value = batch(["first", "second"], [8, 2]);
+  const fetch = fetchMock(t, async () => {
+    const result = new Response();
+    result.json = async () => {
+      value.inputs.splice(0);
+      return { embeddings: [{ values: vector() }] };
+    };
+    return result;
+  });
+  failure(await service(fetch)(value), "invalid_response", 502);
+});
+
 test("rejects empty and malformed batches before reading the key or making a request", async (t) => {
   const fetch = fetchMock(t, async () => response(vector()));
   const getApiKey = t.mock.fn(() => key);
