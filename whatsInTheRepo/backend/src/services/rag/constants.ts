@@ -120,6 +120,18 @@ export const DEFAULT_EMBEDDING_BATCH_CONFIG = {
   maxInputsPerBatch: 20,
 } as const;
 
+/** Conservative application budgets, not verified Gemini quota limits. */
+export const DEFAULT_EMBEDDING_RATE_LIMIT_CONFIG = {
+  maxRequestsPerMinute: 80,
+  maxTokensPerMinute: 24_000,
+  maxRequestsPerDay: 800,
+  reservedQueryTokensPerMinute: 4_000,
+  minuteWindowMs: 60_000,
+} as const;
+
+/** Application-level rolling window; it may differ from Gemini's daily quota reset schedule. */
+export const EMBEDDING_RATE_LIMIT_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 export const GEMINI_RETRIEVAL_FORMAT = {
   documentTitle: "title",
   documentContent: "text",

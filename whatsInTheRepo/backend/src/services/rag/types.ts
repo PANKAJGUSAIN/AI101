@@ -207,3 +207,48 @@ export interface EmbeddingBatchPlan {
   batches: EmbeddingBatch[];
   rejectedInputs: RejectedEmbeddingInput[];
 }
+
+export type EmbeddingRequestCategory = "indexing" | "query";
+
+export interface EmbeddingRateLimitConfig {
+  maxRequestsPerMinute: number;
+  maxTokensPerMinute: number;
+  maxRequestsPerDay: number;
+  reservedQueryTokensPerMinute: number;
+  minuteWindowMs: number;
+  /** Optional override for the conservative rolling 24-hour application policy. */
+  dayWindowMs?: number;
+}
+
+export interface EmbeddingRateLimiterOptions {
+  config?: Partial<EmbeddingRateLimitConfig>;
+  clock?: () => number;
+}
+
+export interface EmbeddingRateLimitRequest {
+  /** Quota request units supplied by the caller, not inferred from HTTP batches. */
+  requestCount: number;
+  estimatedTokens: number;
+  category: EmbeddingRequestCategory;
+}
+
+export type EmbeddingRateLimitConstraint =
+  | "requests_per_minute"
+  | "requests_per_day"
+  | "tokens_per_minute"
+  | "indexing_tokens_per_minute";
+
+export type EmbeddingRateLimitResult =
+  | { ok: true }
+  | { ok: false; reason: "temporarily_unavailable"; retryAfterMs: number }
+  | {
+      ok: false;
+      reason: "permanently_exceeds_capacity";
+      constraint: EmbeddingRateLimitConstraint;
+      requested: number;
+      limit: number;
+    };
+
+export interface EmbeddingRateLimiter {
+  tryReserve(request: EmbeddingRateLimitRequest): EmbeddingRateLimitResult;
+}
