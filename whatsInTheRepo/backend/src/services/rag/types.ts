@@ -276,3 +276,29 @@ export type EmbeddingRateLimitResult =
 export interface EmbeddingRateLimiter {
   tryReserve(request: EmbeddingRateLimitRequest): EmbeddingRateLimitResult;
 }
+
+export interface EmbeddingExecutionDependencies {
+  rateLimiter: EmbeddingRateLimiter;
+  generateBatchEmbeddings: (batch: EmbeddingBatch) => Promise<BatchEmbeddingResult>;
+  generateEmbedding: (text: string) => Promise<EmbeddingResult>;
+  batchConfig: Partial<EmbeddingBatchConfig>;
+  batchEmbeddingService?: (batch: EmbeddingBatch) => Promise<BatchEmbeddingResult>;
+  embeddingService?: (text: string) => Promise<EmbeddingResult>;
+}
+
+export type EmbeddingExecutionDeferral = Extract<EmbeddingRateLimitResult, { reason: "temporarily_unavailable" }>;
+export type EmbeddingExecutionRejection = Extract<EmbeddingRateLimitResult, { reason: "permanently_exceeds_capacity" }>;
+
+export type EmbeddingExecutionResult<T> =
+  | { ok: true; data: T }
+  | EmbeddingFailure
+  | EmbeddingExecutionDeferral
+  | EmbeddingExecutionRejection;
+
+export type BatchEmbeddingExecutionResult = EmbeddingExecutionResult<BatchEmbeddingData>;
+export type QueryEmbeddingExecutionResult = EmbeddingExecutionResult<EmbeddingData>;
+
+export interface EmbeddingExecutionService {
+  executeBatchEmbedding(batch: EmbeddingBatch): Promise<BatchEmbeddingExecutionResult>;
+  executeQueryEmbedding(text: string): Promise<QueryEmbeddingExecutionResult>;
+}

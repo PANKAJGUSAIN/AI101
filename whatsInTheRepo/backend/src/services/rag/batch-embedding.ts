@@ -5,7 +5,7 @@ import { estimateTokenCount } from "./token-estimation";
 import { DEFAULT_EMBEDDING_BATCH_CONFIG, GEMINI_EMBEDDING } from "./constants";
 
 import type {
-  BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingBatch, EmbeddingBatchConfig, IndexedEmbedding,
+  BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingBatch, EmbeddingBatchConfig, EmbeddingFailure, IndexedEmbedding,
 } from "./types";
 
 /**
@@ -20,19 +20,9 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
   };
 
   return async function generateBatchEmbeddings(batch: EmbeddingBatch): Promise<BatchEmbeddingResult> {
-    if (!validBatchShape(batch)) return failure("invalid_input", 400);
-    const rawBudget: unknown = dependencies.batchConfig;
-    if (!isRecord(rawBudget)) return failure("configuration_error", 500);
-    const budget: EmbeddingBatchConfig = { ...DEFAULT_EMBEDDING_BATCH_CONFIG, ...dependencies.batchConfig };
-    for (const field of ["maxTokensPerInput", "maxTokensPerBatch", "maxInputsPerBatch"] as const) {
-      if (typeof budget[field] !== "number" || !Number.isSafeInteger(budget[field]) || budget[field] <= 0) {
-        return failure("configuration_error", 500);
-      }
-    }
-    if (batch.inputs.length > budget.maxInputsPerBatch || !validBatchInputs(batch, budget)) {
-      return failure("invalid_input", 400);
-    }
-    const inputs = batch.inputs.map(({ inputIndex, text }) => ({ inputIndex, text }));
+    const validation = validateEmbeddingBatch(batch, dependencies.batchConfig);
+    if (!validation.ok) return validation;
+    const inputs = validation.data.inputs;
 
     const apiKey = dependencies.getApiKey();
     if (typeof apiKey !== "string" || apiKey.trim().length === 0) return failure("configuration_error", 500);
@@ -104,6 +94,32 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
 }
 
 export const generateBatchEmbeddings = createBatchEmbeddingService();
+
+/** Internal shared validation returns a detached snapshot for asynchronous callers. */
+export function validateEmbeddingBatch(
+  batch: EmbeddingBatch,
+  config: Partial<EmbeddingBatchConfig> = DEFAULT_EMBEDDING_BATCH_CONFIG,
+): { ok: true; data: EmbeddingBatch } | EmbeddingFailure {
+  if (!validBatchShape(batch)) return failure("invalid_input", 400);
+  const rawBudget: unknown = config;
+  if (!isRecord(rawBudget)) return failure("configuration_error", 500);
+  const budget: EmbeddingBatchConfig = { ...DEFAULT_EMBEDDING_BATCH_CONFIG, ...config };
+  for (const field of ["maxTokensPerInput", "maxTokensPerBatch", "maxInputsPerBatch"] as const) {
+    if (typeof budget[field] !== "number" || !Number.isSafeInteger(budget[field]) || budget[field] <= 0) {
+      return failure("configuration_error", 500);
+    }
+  }
+  if (batch.inputs.length > budget.maxInputsPerBatch || !validBatchInputs(batch, budget)) {
+    return failure("invalid_input", 400);
+  }
+  return {
+    ok: true,
+    data: {
+      inputs: batch.inputs.map(({ inputIndex, text, estimatedTokens }) => ({ inputIndex, text, estimatedTokens })),
+      totalEstimatedTokens: batch.totalEstimatedTokens,
+    },
+  };
+}
 
 function validBatchShape(batch: EmbeddingBatch): boolean {
   return isRecord(batch) && Array.isArray(batch.inputs) && batch.inputs.length > 0

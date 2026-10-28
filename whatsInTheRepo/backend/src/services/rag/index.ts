@@ -12,6 +12,7 @@ export { createBatchEmbeddingService, generateBatchEmbeddings } from "./batch-em
 export { estimateTokenCount } from "./token-estimation";
 export { planEmbeddingBatches } from "./batch-planning";
 export { createEmbeddingRateLimiter } from "./rate-limiting";
+export { createEmbeddingExecutionService, executeBatchEmbedding, executeQueryEmbedding } from "./embedding-execution";
 export { getParserLanguage, parseSource } from "./parser";
 export {
   DEFAULT_CHUNKING_CONFIG,
@@ -23,6 +24,7 @@ export {
 export type {
   BatchEmbeddingData,
   BatchEmbeddingDependencies,
+  BatchEmbeddingExecutionResult,
   BatchEmbeddingResult,
   ChunkingConfig,
   ChunkFileResult,
@@ -37,6 +39,11 @@ export type {
   EmbeddingData,
   EmbeddingDependencies,
   EmbeddingErrorStatus,
+  EmbeddingExecutionDeferral,
+  EmbeddingExecutionDependencies,
+  EmbeddingExecutionRejection,
+  EmbeddingExecutionResult,
+  EmbeddingExecutionService,
   EmbeddingFailure,
   EmbeddingFailureReason,
   EmbeddingInputRejectionReason,
@@ -60,6 +67,7 @@ export type {
   ParserLanguage,
   PlannedEmbeddingInput,
   PrioritizedRepositoryFile,
+  QueryEmbeddingExecutionResult,
   RejectedEmbeddingInput,
   SyntaxIssue,
   SyntaxNode,
