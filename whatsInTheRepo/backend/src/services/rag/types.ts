@@ -282,8 +282,6 @@ export interface EmbeddingExecutionDependencies {
   generateBatchEmbeddings: (batch: EmbeddingBatch) => Promise<BatchEmbeddingResult>;
   generateEmbedding: (text: string) => Promise<EmbeddingResult>;
   batchConfig: Partial<EmbeddingBatchConfig>;
-  batchEmbeddingService?: (batch: EmbeddingBatch) => Promise<BatchEmbeddingResult>;
-  embeddingService?: (text: string) => Promise<EmbeddingResult>;
 }
 
 export type EmbeddingExecutionDeferral = Extract<EmbeddingRateLimitResult, { reason: "temporarily_unavailable" }>;

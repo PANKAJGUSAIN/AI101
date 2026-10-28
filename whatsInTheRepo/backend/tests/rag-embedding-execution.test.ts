@@ -150,6 +150,43 @@ test("invalid queries never reach the limiter or provider", async (t) => {
   assert.equal(generateEmbedding.mock.callCount(), 0);
 });
 
+test("enforces the default and configured per-input query budgets before reserving quota", async (t) => {
+  const { service, rateLimiter, generateEmbedding } = mocks(t);
+  const oversized = "x".repeat(15_000);
+  assert.deepEqual(await service.executeQueryEmbedding(oversized), {
+    ok: false, reason: "invalid_input", statusCode: 400, message: "Embedding input exceeds the per-input token limit.",
+  });
+  assert.equal(rateLimiter.tryReserve.mock.callCount(), 0);
+  assert.equal(generateEmbedding.mock.callCount(), 0);
+
+  assert.strictEqual(await service.executeQueryEmbedding("x".repeat(8000)), querySuccess);
+  assert.equal(rateLimiter.tryReserve.mock.calls[0].arguments[0].estimatedTokens, 8000);
+  assert.equal(generateEmbedding.mock.callCount(), 1);
+
+  const budgeted = createEmbeddingExecutionService({
+    rateLimiter, generateEmbedding, batchConfig: { maxTokensPerInput: 4 },
+  });
+  assert.equal((await budgeted.executeQueryEmbedding("abcde")).ok, false);
+  assert.equal(rateLimiter.tryReserve.mock.callCount(), 1);
+  assert.strictEqual(await budgeted.executeQueryEmbedding("abcd"), querySuccess);
+  assert.equal(rateLimiter.tryReserve.mock.calls[1].arguments[0].estimatedTokens, 4);
+  assert.equal(generateEmbedding.mock.callCount(), 2);
+});
+
+test("rejects invalid per-input query configuration before reserving quota", async (t) => {
+  const { rateLimiter, generateEmbedding } = mocks(t);
+  for (const limit of [0, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1, "4", null]) {
+    const batchConfig = { maxTokensPerInput: 4 };
+    Reflect.set(batchConfig, "maxTokensPerInput", limit);
+    const service = createEmbeddingExecutionService({ rateLimiter, generateEmbedding, batchConfig });
+    assert.deepEqual(await service.executeQueryEmbedding("x"), {
+      ok: false, reason: "configuration_error", statusCode: 500, message: "Gemini embedding is not configured.",
+    });
+  }
+  assert.equal(rateLimiter.tryReserve.mock.callCount(), 0);
+  assert.equal(generateEmbedding.mock.callCount(), 0);
+});
+
 test("preserves provider failures and does not refund reservations or retry", async (t) => {
   for (const failure of [
     { ok: false, reason: "rate_limited", statusCode: 429, message: "provider detail" },
@@ -209,15 +246,15 @@ test("snapshots batches before reserving and protects caller input during provid
   assert.equal(generateBatchEmbeddings.mock.callCount(), 1);
 });
 
-test("supports provider aliases and does not share limiter state across factory instances", async (t) => {
+test("supports canonical provider names and does not share limiter state across factory instances", async (t) => {
   let now = 0;
   const config: Partial<EmbeddingRateLimitConfig> = { maxRequestsPerMinute: 1, minuteWindowMs: 1000 };
   const firstLimiter = createEmbeddingRateLimiter({ config, clock: () => now });
   const secondLimiter = createEmbeddingRateLimiter({ config, clock: () => now });
-  const batchEmbeddingService = t.mock.fn(async (_batch: EmbeddingBatch): Promise<BatchEmbeddingResult> => batchSuccess);
-  const embeddingService = t.mock.fn(async (_text: string): Promise<EmbeddingResult> => querySuccess);
-  const first = createEmbeddingExecutionService({ rateLimiter: firstLimiter, batchEmbeddingService, embeddingService });
-  const second = createEmbeddingExecutionService({ rateLimiter: secondLimiter, batchEmbeddingService, embeddingService });
+  const generateBatchEmbeddings = t.mock.fn(async (_batch: EmbeddingBatch): Promise<BatchEmbeddingResult> => batchSuccess);
+  const generateEmbedding = t.mock.fn(async (_text: string): Promise<EmbeddingResult> => querySuccess);
+  const first = createEmbeddingExecutionService({ rateLimiter: firstLimiter, generateBatchEmbeddings, generateEmbedding });
+  const second = createEmbeddingExecutionService({ rateLimiter: secondLimiter, generateBatchEmbeddings, generateEmbedding });
   assert.strictEqual(await first.executeBatchEmbedding(batch(["x"])), batchSuccess);
   assert.strictEqual(await second.executeQueryEmbedding("x"), querySuccess);
   assert.deepEqual(await first.executeQueryEmbedding("y"), { ok: false, reason: "temporarily_unavailable", retryAfterMs: 1000 });
