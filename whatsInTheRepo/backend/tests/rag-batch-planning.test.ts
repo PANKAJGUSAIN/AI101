@@ -100,6 +100,7 @@ test("rejects non-strings, blank strings and sparse entries without estimated to
   })));
   assert.deepEqual(plan.batches, [{ inputs: [input(9, "ok", 2)], totalEstimatedTokens: 2 }]);
 
+  // eslint-disable-next-line no-sparse-arrays -- Verify that a missing input keeps its original index.
   const sparse = ["a", , "b"];
   assert.deepEqual(planEmbeddingBatches(sparse, config()), {
     batches: [{ inputs: [input(0, "a", 1), input(2, "b", 1)], totalEstimatedTokens: 2 }],

@@ -574,7 +574,7 @@ for (const [name, options, progress, message] of [
 ] as const) {
   test(`persists ${name} and stops`, async (t) => {
     const workflow = mockWorkflow(t, options);
-    const id = await start();
+    await start();
     await flushInitialization();
     assert.equal(workflow.updates.at(-1)?.status, "failed");
     assert.equal(workflow.updates.at(-1)?.current_stage, "failed");

@@ -296,7 +296,7 @@ test("rejects malformed JSON and invalid response shapes without exposing raw bo
   }
 });
 
-test("requires exactly one vector per input and rejects any invalid vector all-or-nothing", async (t) => {
+test("requires exactly one vector per input and rejects any invalid vector all-or-nothing", async () => {
   for (const value of [[], [vector()], [vector(), vector(), vector()]]) {
     failure(await service(async () => response(...value))(batch()), "invalid_response", 502);
   }
