@@ -1,4 +1,4 @@
-import type { ChunkingConfig, EmbeddingFailureReason, IndexingBudget } from "./types";
+import type { ChunkingConfig, EmbeddingFailureReason, EmbeddingRetryConfig, IndexingBudget } from "./types";
 
 export const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
@@ -132,6 +132,12 @@ export const DEFAULT_EMBEDDING_RATE_LIMIT_CONFIG = {
 
 /** Application-level rolling window; it may differ from Gemini's daily quota reset schedule. */
 export const EMBEDDING_RATE_LIMIT_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export const DEFAULT_EMBEDDING_RETRY_CONFIG: Readonly<EmbeddingRetryConfig> = {
+  maxRetries: 3,
+  baseDelayMs: 1000,
+  maxDelayMs: 30000,
+};
 
 export const GEMINI_RETRIEVAL_FORMAT = {
   documentTitle: "title",

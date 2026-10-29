@@ -302,3 +302,27 @@ export interface EmbeddingExecutionService {
   executeBatchEmbedding(batch: EmbeddingBatch): Promise<BatchEmbeddingExecutionResult>;
   executeQueryEmbedding(text: string): Promise<QueryEmbeddingExecutionResult>;
 }
+
+export interface EmbeddingRetryConfig {
+  maxRetries: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+}
+
+export interface EmbeddingRetryPolicyOptions {
+  config?: Partial<EmbeddingRetryConfig>;
+  random?: () => number;
+}
+
+export type EmbeddingRetryFailure = EmbeddingFailure | EmbeddingExecutionDeferral | EmbeddingExecutionRejection;
+
+export type EmbeddingRetryDecision =
+  | { action: "retry"; delayMs: number; failure: EmbeddingRetryFailure }
+  | { action: "defer"; retryAfterMs: number; failure: EmbeddingExecutionDeferral }
+  | { action: "stop"; reason: "non_retryable"; failure: EmbeddingFailure }
+  | { action: "stop"; reason: "exhausted"; failure: EmbeddingFailure }
+  | { action: "stop"; reason: "permanent_capacity"; failure: EmbeddingExecutionRejection };
+
+export interface EmbeddingRetryPolicy {
+  decide(failure: EmbeddingRetryFailure, retriesUsed: number): EmbeddingRetryDecision;
+}
