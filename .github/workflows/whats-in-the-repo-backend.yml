@@ -24,10 +24,35 @@ jobs:
           cache: npm
           cache-dependency-path: whatsInTheRepo/backend/package-lock.json
       - name: Install dependencies
-        id: install
         run: npm ci
       - name: Lint
         run: npm run lint
       - name: Run tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
+      - name: Check integration settings
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          missing=0
+          for key in SUPABASE_URL SUPABASE_SECRET_KEY GEMINI_API_KEY; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing GitHub Actions setting $key"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Test Supabase connectivity
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npm run test:db
+      - name: Verify embeddings
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run verify:embeddings
+      - name: Verify batch embeddings
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run verify:batch-embeddings
