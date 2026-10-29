@@ -1,5 +1,6 @@
 import { isRecord } from "../../utils/validation";
 import { defaultEmbeddingDependencies, failure, isEmbeddingVector } from "./embedding";
+import { providerFailure } from "./provider-metadata";
 import { estimateTokenCount } from "./token-estimation";
 
 import { DEFAULT_EMBEDDING_BATCH_CONFIG, GEMINI_EMBEDDING } from "./constants";
@@ -67,9 +68,11 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
       }
 
       if (controller.signal.aborted) return failure("timeout", 504);
-      if (response.status === 401 || response.status === 403) return failure("authentication_failed", response.status);
-      if (response.status === 429) return failure("rate_limited", 429);
-      if (!response.ok) return failure("provider_failure", 502);
+      if (response.status === 401 || response.status === 403) {
+        return providerFailure(response, failure("authentication_failed", response.status));
+      }
+      if (response.status === 429) return providerFailure(response, failure("rate_limited", 429));
+      if (!response.ok) return providerFailure(response, failure("provider_failure", 502));
 
       let payload: unknown;
       try {

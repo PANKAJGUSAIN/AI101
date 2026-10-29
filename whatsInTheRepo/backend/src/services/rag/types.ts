@@ -169,6 +169,8 @@ export interface EmbeddingFailure {
   reason: EmbeddingFailureReason;
   statusCode: EmbeddingErrorStatus;
   message: string;
+  providerStatusCode?: number;
+  retryAfterMs?: number;
 }
 
 export type EmbeddingResult =

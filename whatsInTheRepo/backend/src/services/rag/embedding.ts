@@ -1,5 +1,6 @@
 import { config } from "../../config/env";
 import { isRecord } from "../../utils/validation";
+import { providerFailure } from "./provider-metadata";
 
 import { embeddingMessages, GEMINI_EMBEDDING } from "./constants";
 
@@ -68,10 +69,10 @@ export function createEmbeddingService(overrides: Partial<EmbeddingDependencies>
 
       if (controller.signal.aborted) return failure("timeout", 504);
       if (response.status === 401 || response.status === 403) {
-        return failure("authentication_failed", response.status);
+        return providerFailure(response, failure("authentication_failed", response.status));
       }
-      if (response.status === 429) return failure("rate_limited", 429);
-      if (!response.ok) return failure("provider_failure", 502);
+      if (response.status === 429) return providerFailure(response, failure("rate_limited", 429));
+      if (!response.ok) return providerFailure(response, failure("provider_failure", 502));
 
       let payload: unknown;
       try {
