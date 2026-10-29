@@ -45,6 +45,18 @@ test("parses standard and obsolete HTTP-date formats relative to injected wall-c
   assert.equal(parseRetryAfter("Thu, 31 Dec 2026 12:00:01 GMT", now + 999), 1);
 });
 
+test("applies the complete RFC 850 50-year boundary including hours, minutes, seconds and milliseconds", () => {
+  const boundary = Date.UTC(2026, 0, 1, 12, 30, 45, 500);
+  const future = Date.UTC(2076, 0, 1, 12, 30, 45);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:45 GMT", boundary), future - boundary);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:46 GMT", boundary), undefined);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:44 GMT", boundary), future - 1000 - boundary);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:45 GMT", boundary - 500), future - boundary + 500);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:45 GMT", boundary - 499), future - boundary + 499);
+  assert.equal(parseRetryAfter("Wednesday, 01-Jan-76 12:30:45 GMT", boundary - 501), undefined);
+  assert.equal(parseRetryAfter("Thursday, 01-Jan-76 12:30:46 GMT", boundary), 0);
+});
+
 test("rejects missing, malformed, negative and unsafe values without exposing input", () => {
   for (const value of [
     undefined, null, "", " ", "-1", "+1", "1.5", "1e3", "Infinity", "NaN",
