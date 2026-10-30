@@ -14,6 +14,7 @@ export { planEmbeddingBatches } from "./batch-planning";
 export { createEmbeddingRateLimiter } from "./rate-limiting";
 export { createEmbeddingExecutionService, executeBatchEmbedding, executeQueryEmbedding } from "./embedding-execution";
 export { createEmbeddingRetryPolicy } from "./retry-policy";
+export { createEmbeddingScheduler } from "./embedding-scheduler";
 export { getParserLanguage, parseSource } from "./parser";
 export {
   DEFAULT_CHUNKING_CONFIG,
@@ -62,6 +63,10 @@ export type {
   EmbeddingRetryFailure,
   EmbeddingRetryPolicy,
   EmbeddingRetryPolicyOptions,
+  EmbeddingScheduler,
+  EmbeddingSchedulerOptions,
+  EmbeddingSchedulerStatus,
+  EmbeddingSchedulerStopReason,
   ExcludedRepositoryFile,
   FileDeferralReason,
   FileExclusionReason,
@@ -76,6 +81,7 @@ export type {
   PrioritizedRepositoryFile,
   QueryEmbeddingExecutionResult,
   RejectedEmbeddingInput,
+  ScheduledEmbeddingBatch,
   SyntaxIssue,
   SyntaxNode,
   SyntaxPoint,

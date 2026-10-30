@@ -326,3 +326,36 @@ export type EmbeddingRetryDecision =
 export interface EmbeddingRetryPolicy {
   decide(failure: EmbeddingRetryFailure, retriesUsed: number): EmbeddingRetryDecision;
 }
+
+export type EmbeddingSchedulerStatus = "pending" | "running" | "deferred" | "completed" | "failed";
+export type EmbeddingSchedulerStopReason = "non_retryable" | "exhausted" | "permanent_capacity" | "unexpected_error" | "scheduling_overflow";
+
+export interface ScheduledEmbeddingBatch {
+  batchId: string;
+  batch: EmbeddingBatch;
+  status: EmbeddingSchedulerStatus;
+  retriesUsed: number;
+  nextAttemptAt?: number;
+  result?: BatchEmbeddingExecutionResult;
+  failure?: EmbeddingRetryFailure;
+  stopReason?: EmbeddingSchedulerStopReason;
+}
+
+export interface EmbeddingSchedulerOptions {
+  executionService?: Pick<EmbeddingExecutionService, "executeBatchEmbedding">;
+  retryPolicy?: EmbeddingRetryPolicy;
+  clock?: () => number;
+  setTimer?: (callback: () => void, delayMs: number) => unknown;
+  clearTimer?: (timer: unknown) => void;
+}
+
+export interface EmbeddingScheduler {
+  enqueue(batchId: string, batch: EmbeddingBatch): ScheduledEmbeddingBatch;
+  enqueueBatch(batchId: string, batch: EmbeddingBatch): ScheduledEmbeddingBatch;
+  getBatch(batchId: string): ScheduledEmbeddingBatch | undefined;
+  getBatchState(batchId: string): ScheduledEmbeddingBatch | undefined;
+  getState(batchId: string): ScheduledEmbeddingBatch | undefined;
+  getBatches(): ScheduledEmbeddingBatch[];
+  start(): void;
+  stop(): void;
+}
