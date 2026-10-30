@@ -46,6 +46,10 @@ export interface FileSelectionResult {
   totalSelectedBytes: number;
 }
 
+export interface FilePreparationResult extends FileSelectionResult {
+  excludedFiles: ExcludedRepositoryFile[];
+}
+
 export type ContentValidationFailureReason =
   | "empty_content"
   | "binary_content"
