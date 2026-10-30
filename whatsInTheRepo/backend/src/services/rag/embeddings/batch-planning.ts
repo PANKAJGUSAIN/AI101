@@ -1,4 +1,4 @@
-import { isRecord } from "../../utils/validation";
+import { isRecord } from "../../../utils/validation";
 import { estimateTokenCount } from "./token-estimation";
 
 import type { EmbeddingBatch, EmbeddingBatchConfig, EmbeddingBatchPlan } from "./types";

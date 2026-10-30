@@ -8,7 +8,7 @@ import { Language, Parser } from "web-tree-sitter";
 import * as TreeSitter from "web-tree-sitter";
 
 import { getParserLanguage, parseSource } from "../src/services/rag";
-import { createParserService, grammarAsset } from "../src/services/rag/parser";
+import { createParserService, grammarAsset } from "../src/services/rag/chunking/parser";
 
 import type { ParseSourceResult, ParserLanguage, SyntaxNode } from "../src/services/rag";
 
@@ -270,7 +270,7 @@ test("compiled backend resolves and loads the runtime and all grammar WASM asset
     const script = `
       const assert = require('node:assert/strict');
       const fs = require('node:fs');
-      const { parseSource, getParserLanguage } = require(${JSON.stringify(path.join(output, "services/rag/parser.js"))});
+      const { parseSource, getParserLanguage } = require(${JSON.stringify(path.join(output, "services/rag/chunking/parser.js"))});
       assert.equal(fs.existsSync(require.resolve('web-tree-sitter/tree-sitter.wasm')), true);
       assert.equal(fs.existsSync(require.resolve('tree-sitter-javascript/tree-sitter-javascript.wasm')), true);
       assert.equal(fs.existsSync(require.resolve('tree-sitter-typescript/tree-sitter-typescript.wasm')), true);

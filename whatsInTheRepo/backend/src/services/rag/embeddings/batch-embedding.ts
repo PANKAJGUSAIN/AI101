@@ -1,4 +1,4 @@
-import { isRecord } from "../../utils/validation";
+import { isRecord } from "../../../utils/validation";
 import { defaultEmbeddingDependencies, failure, isEmbeddingVector } from "./embedding";
 import { providerFailure } from "./provider-metadata";
 import { estimateTokenCount } from "./token-estimation";

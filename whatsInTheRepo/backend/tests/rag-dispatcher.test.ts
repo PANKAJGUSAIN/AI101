@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { test } from "node:test";
 
 import { chunkFile, chunkText, DEFAULT_CHUNKING_CONFIG, parseSource } from "../src/services/rag";
-import { createChunkDispatcher } from "../src/services/rag/dispatcher";
+import { createChunkDispatcher } from "../src/services/rag/chunking/dispatcher";
 
 import type { ChunkingConfig, CodeChunk, ParseFailureReason, ParseSourceResult } from "../src/services/rag";
 

@@ -1,9 +1,10 @@
-import { isRecord } from "../../utils/validation";
+import { isRecord } from "../../../utils/validation";
 
 import { DEFAULT_EMBEDDING_RETRY_CONFIG } from "./constants";
 
+import type { EmbeddingFailure } from "../embeddings";
 import type {
-  EmbeddingFailure, EmbeddingRetryConfig, EmbeddingRetryDecision, EmbeddingRetryFailure, EmbeddingRetryPolicy,
+  EmbeddingRetryConfig, EmbeddingRetryDecision, EmbeddingRetryFailure, EmbeddingRetryPolicy,
   EmbeddingRetryPolicyOptions,
 } from "./types";
 

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { chunkTextRanges, validateChunkingConfig } from "./chunking";
+import { chunkTextRanges, validateChunkingConfig } from "./text-chunking";
 
 import { DEFAULT_CHUNKING_CONFIG } from "./constants";
 

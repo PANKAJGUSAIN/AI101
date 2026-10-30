@@ -1,6 +1,6 @@
 import { performance } from "node:perf_hooks";
 
-import { isRecord } from "../../utils/validation";
+import { isRecord } from "../../../utils/validation";
 
 import { DEFAULT_EMBEDDING_RATE_LIMIT_CONFIG, EMBEDDING_RATE_LIMIT_DAY_WINDOW_MS } from "./constants";
 

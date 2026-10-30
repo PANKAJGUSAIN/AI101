@@ -2,7 +2,7 @@ import { buildEmbeddingInput } from "./embedding-input";
 
 import { GEMINI_RETRIEVAL_FORMAT } from "./constants";
 
-import type { CodeChunk } from "./types";
+import type { CodeChunk } from "../chunking";
 
 export function formatDocumentEmbeddingInput(chunk: CodeChunk): string {
   return `${GEMINI_RETRIEVAL_FORMAT.documentTitle}: ${chunk.filePath}${GEMINI_RETRIEVAL_FORMAT.separator}${GEMINI_RETRIEVAL_FORMAT.documentContent}: ${buildEmbeddingInput(chunk)}`;

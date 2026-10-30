@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { test } from "node:test";
 
 import { chunkSyntax, chunkText, parseSource } from "../src/services/rag";
-import { chunkTextRanges } from "../src/services/rag/chunking";
+import { chunkTextRanges } from "../src/services/rag/chunking/text-chunking";
 
 import type { ChunkingConfig, CodeChunk, SyntaxNode } from "../src/services/rag";
 

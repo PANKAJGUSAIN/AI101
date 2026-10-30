@@ -1,4 +1,4 @@
-import type { CodeChunk } from "./types";
+import type { CodeChunk } from "../chunking";
 
 export function buildEmbeddingInput(chunk: CodeChunk): string {
   const lines = [`File: ${chunk.filePath}`, `Language: ${chunk.language}`];

@@ -1,8 +1,9 @@
 import { executeBatchEmbedding } from "./embedding-execution";
 import { createEmbeddingRetryPolicy } from "./retry-policy";
 
+import type { EmbeddingBatch } from "../embeddings";
 import type {
-  BatchEmbeddingExecutionResult, EmbeddingBatch, EmbeddingRetryFailure, EmbeddingScheduler,
+  BatchEmbeddingExecutionResult, EmbeddingRetryFailure, EmbeddingScheduler,
   EmbeddingSchedulerOptions, ScheduledEmbeddingBatch,
 } from "./types";
 

@@ -1,4 +1,4 @@
-import type { ChunkingConfig, EmbeddingFailureReason, EmbeddingRetryConfig, IndexingBudget } from "./types";
+import type { IndexingBudget } from "./types";
 
 export const ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
@@ -99,61 +99,3 @@ export const DEFAULT_INDEXING_BUDGET: Readonly<IndexingBudget> = {
   maxFileSizeBytes: 100 * 1024,
   maxTotalSizeBytes: 500 * 1024,
 };
-
-export const DEFAULT_CHUNKING_CONFIG: Readonly<ChunkingConfig> = {
-  targetChunkSizeBytes: 2048,
-  maxChunkSizeBytes: 4096,
-  overlapBytes: 256,
-};
-
-export const GEMINI_EMBEDDING = {
-  model: "gemini-embedding-2",
-  dimensions: 768,
-  endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent",
-  batchEndpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:batchEmbedContents",
-  timeoutMs: 30_000,
-} as const;
-
-/** Conservative application budgets, not verified provider batch limits. */
-export const DEFAULT_EMBEDDING_BATCH_CONFIG = {
-  maxTokensPerInput: 8000,
-  maxTokensPerBatch: 10000,
-  maxInputsPerBatch: 20,
-} as const;
-
-/** Conservative application budgets, not verified Gemini quota limits. */
-export const DEFAULT_EMBEDDING_RATE_LIMIT_CONFIG = {
-  maxRequestsPerMinute: 80,
-  maxTokensPerMinute: 24_000,
-  maxRequestsPerDay: 800,
-  reservedQueryTokensPerMinute: 4_000,
-  minuteWindowMs: 60_000,
-} as const;
-
-/** Application-level rolling window; it may differ from Gemini's daily quota reset schedule. */
-export const EMBEDDING_RATE_LIMIT_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-export const DEFAULT_EMBEDDING_RETRY_CONFIG: Readonly<EmbeddingRetryConfig> = {
-  maxRetries: 3,
-  baseDelayMs: 1000,
-  maxDelayMs: 30000,
-};
-
-export const GEMINI_RETRIEVAL_FORMAT = {
-  documentTitle: "title",
-  documentContent: "text",
-  queryTask: "task: code retrieval",
-  queryContent: "query",
-  separator: " | ",
-} as const;
-
-export const embeddingMessages = {
-  configuration_error: "Gemini embedding is not configured.",
-  invalid_input: "Embedding input must be a non-empty string.",
-  authentication_failed: "Gemini embedding authentication failed.",
-  rate_limited: "Gemini embedding rate limit exceeded. Please try again later.",
-  timeout: "Gemini embedding request timed out. Please try again later.",
-  provider_failure: "Gemini embedding request failed. Please try again later.",
-  network_error: "Unable to reach the Gemini embedding API. Please try again later.",
-  invalid_response: "Gemini embedding API returned an invalid response.",
-} as const satisfies Record<EmbeddingFailureReason, string>;

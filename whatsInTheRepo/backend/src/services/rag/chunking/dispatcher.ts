@@ -1,4 +1,4 @@
-import { chunkText, validateChunkingConfig } from "./chunking";
+import { chunkText, validateChunkingConfig } from "./text-chunking";
 import { getParserLanguage, parseSource } from "./parser";
 import { chunkSyntax } from "./syntax-chunking";
 

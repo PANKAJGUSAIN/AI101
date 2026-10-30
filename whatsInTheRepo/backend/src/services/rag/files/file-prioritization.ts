@@ -18,7 +18,7 @@ import {
   TEST_FILENAME_SUFFIX_PATTERN,
 } from "./constants";
 
-import type { RepositoryTreeEntry } from "../github";
+import type { RepositoryTreeEntry } from "../../github";
 import type { PrioritizedRepositoryFile } from "./types";
 
 export function prioritizeRepositoryFiles(

@@ -111,6 +111,22 @@ erDiagram
 
 The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation, separator-aware text chunking, WebAssembly syntax parsing, syntax-aware chunking, the common chunking dispatcher, embedding input enrichment and single-input embedding generation are implemented as standalone building blocks. Retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
+### RAG source layout
+
+Start with [the public RAG entry point](src/services/rag/index.ts). Each folder has an
+`index.ts` for public exports, a `types.ts` for its data structures and a `constants.ts`
+for its defaults. Callers outside RAG continue to import from `services/rag`.
+
+| Folder | Responsibility | Where to start |
+| --- | --- | --- |
+| [files](src/services/rag/files/index.ts) | Filter and rank paths, apply indexing budgets and validate file bytes | `filterRepositoryFiles`, `selectFilesForIndexing` |
+| [chunking](src/services/rag/chunking/index.ts) | Parse source and choose syntax-aware or plain text splitting | `chunkFile` in `dispatcher.ts` |
+| [embeddings](src/services/rag/embeddings/index.ts) | Format documents and queries, estimate tokens, plan batches and call Gemini | `planEmbeddingBatches`, `generateBatchEmbeddings` |
+| [execution](src/services/rag/execution/index.ts) | Decide when requests can run, retry failures and schedule batches | `createEmbeddingScheduler`, `createEmbeddingExecutionService` |
+
+For example, change how a batch is formed in `embeddings/batch-planning.ts`.
+Change when a failed batch runs again in `execution/retry-policy.ts`.
+
 ### RAG service flow
 
 The following diagram describes the intended composition of the standalone functions already implemented. Solid arrows represent the proposed data flow, not an existing integrated execution path.

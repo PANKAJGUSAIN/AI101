@@ -6,7 +6,7 @@ import {
   EXCLUDED_FILENAMES,
 } from "./constants";
 
-import type { RepositoryTreeEntry } from "../github";
+import type { RepositoryTreeEntry } from "../../github";
 import type { FileFilteringResult } from "./types";
 
 export function filterRepositoryFiles(

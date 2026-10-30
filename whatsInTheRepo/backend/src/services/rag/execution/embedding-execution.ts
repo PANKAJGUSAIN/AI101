@@ -1,13 +1,14 @@
-import { isRecord } from "../../utils/validation";
-import { createBatchEmbeddingService, generateBatchEmbeddings, validateEmbeddingBatch } from "./batch-embedding";
-import { failure, generateEmbedding } from "./embedding";
+import { isRecord } from "../../../utils/validation";
+import { createBatchEmbeddingService, generateBatchEmbeddings, validateEmbeddingBatch } from "../embeddings/batch-embedding";
+import { failure, generateEmbedding } from "../embeddings/embedding";
 import { createEmbeddingRateLimiter } from "./rate-limiting";
-import { estimateTokenCount } from "./token-estimation";
+import { estimateTokenCount } from "../embeddings/token-estimation";
 
-import { DEFAULT_EMBEDDING_BATCH_CONFIG } from "./constants";
+import { DEFAULT_EMBEDDING_BATCH_CONFIG } from "../embeddings";
 
+import type { EmbeddingBatch } from "../embeddings";
 import type {
-  BatchEmbeddingExecutionResult, EmbeddingBatch, EmbeddingExecutionDependencies, EmbeddingExecutionService,
+  BatchEmbeddingExecutionResult, EmbeddingExecutionDependencies, EmbeddingExecutionService,
   QueryEmbeddingExecutionResult,
 } from "./types";
 

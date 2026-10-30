@@ -44,6 +44,8 @@ Keep `health.service.ts` standalone. Keep routes thin. Controllers translate typ
 
 ## RAG
 
+Group RAG changes by responsibility in `files/`, `chunking/`, `embeddings/` or `execution/`. Keep types, constants and explicit public exports in the owning folder. Keep the root `rag/index.ts` limited to re-exports. Inside RAG, import directly from the owning module to avoid cycles through the root.
+
 Keep RAG independent within the modular monolith. Import public functions and types through `rag/index.ts`. Keep filtering constants private. Keep eligibility filtering, prioritization, content retrieval and validation separate. Preserve the option to index high-value files first and others on demand. Do not wire filtering into initialization or routes as part of cleanup.
 
 ## Import order

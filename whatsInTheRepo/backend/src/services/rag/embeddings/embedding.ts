@@ -1,5 +1,5 @@
-import { config } from "../../config/env";
-import { isRecord } from "../../utils/validation";
+import { config } from "../../../config/env";
+import { isRecord } from "../../../utils/validation";
 import { providerFailure } from "./provider-metadata";
 
 import { embeddingMessages, GEMINI_EMBEDDING } from "./constants";
