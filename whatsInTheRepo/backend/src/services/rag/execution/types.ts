@@ -125,10 +125,7 @@ export interface EmbeddingSchedulerOptions {
 
 export interface EmbeddingScheduler {
   enqueue(batchId: string, batch: EmbeddingBatch): ScheduledEmbeddingBatch;
-  enqueueBatch(batchId: string, batch: EmbeddingBatch): ScheduledEmbeddingBatch;
   getBatch(batchId: string): ScheduledEmbeddingBatch | undefined;
-  getBatchState(batchId: string): ScheduledEmbeddingBatch | undefined;
-  getState(batchId: string): ScheduledEmbeddingBatch | undefined;
   getBatches(): ScheduledEmbeddingBatch[];
   start(): void;
   stop(): void;

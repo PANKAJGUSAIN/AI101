@@ -77,8 +77,9 @@ async function settle(): Promise<void> {
 test("starts explicitly, executes FIFO, and maintains pending, running and completed states", async () => {
   const gate = deferred<BatchEmbeddingExecutionResult>();
   const { scheduler, calls, time } = setup({}, (value) => value.inputs[0].text === "first" ? gate.promise : Promise.resolve(success()));
+  assert.deepEqual(Object.keys(scheduler).sort(), ["enqueue", "getBatch", "getBatches", "start", "stop"]);
   assert.equal(scheduler.enqueue("one", batch("first")).status, "pending");
-  scheduler.enqueueBatch("two", batch("second"));
+  scheduler.enqueue("two", batch("second"));
   assert.deepEqual(calls, []);
   scheduler.start();
   scheduler.start();
@@ -88,7 +89,7 @@ test("starts explicitly, executes FIFO, and maintains pending, running and compl
   await settle();
   assert.deepEqual(calls.map((item: EmbeddingBatch) => item.inputs[0].text), ["first", "second"]);
   assert.deepEqual(scheduler.getBatches().map((item) => item.status), ["completed", "completed"]);
-  assert.deepEqual(scheduler.getState("one")?.result, success());
+  assert.deepEqual(scheduler.getBatch("one")?.result, success());
   assert.equal(time.timers.size, 0);
 });
 
@@ -480,7 +481,7 @@ test("protects queued input, execution input, and exposed result snapshots from 
   assert.ok(state?.result?.ok);
   if (state?.result?.ok) state.result.data.embeddings[0].embedding.push(4);
   if (result.ok) result.data.embeddings[0].embedding.push(5);
-  const again = scheduler.getBatchState("id");
+  const again = scheduler.getBatch("id");
   assert.ok(again?.result?.ok);
   if (again?.result?.ok) assert.deepEqual(again.result.data.embeddings[0].embedding, [1, 2, 3]);
   assert.equal(scheduler.getBatch("unknown"), undefined);

@@ -198,7 +198,7 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
     clearTimer(active.handle);
   }
 
-  return { enqueue, enqueueBatch: enqueue, getBatch, getBatchState: getBatch, getState: getBatch, getBatches, start, stop };
+  return { enqueue, getBatch, getBatches, start, stop };
 }
 
 function isProviderResult(result: BatchEmbeddingExecutionResult): boolean {
