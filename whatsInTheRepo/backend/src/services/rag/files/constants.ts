@@ -99,3 +99,5 @@ export const DEFAULT_INDEXING_BUDGET: Readonly<IndexingBudget> = {
   maxFileSizeBytes: 100 * 1024,
   maxTotalSizeBytes: 500 * 1024,
 };
+
+export const DEFAULT_FILE_PROCESSING_CONCURRENCY = 5;

@@ -1,5 +1,8 @@
-import type { RepositoryTreeEntry } from "../../github";
-import type { ChunkFileResult, ChunkingConfig, CodeChunk } from "../chunking";
+import type { fetchGitHubBlobBytes, RepositoryTreeEntry } from "../../github";
+import type { chunkFile } from "../chunking/dispatcher";
+import type { ChunkFileResult, ChunkingConfig, CodeChunk } from "../chunking/types";
+import type { formatDocumentEmbeddingInput } from "../embeddings/retrieval-input";
+import type { validateFileContent } from "./content-validation";
 
 export type FileExclusionReason =
   | "not_a_file"
@@ -74,6 +77,21 @@ export interface FileProcessingOptions {
   language?: string;
 }
 
+export interface FileProcessingDependencies {
+  fetchBytes: typeof fetchGitHubBlobBytes;
+  validate: typeof validateFileContent;
+  chunk: typeof chunkFile;
+  format: typeof formatDocumentEmbeddingInput;
+}
+
+export interface RepositoryFilesProcessingOptions extends FileProcessingOptions {
+  maxTotalSizeBytes?: number;
+  concurrency?: number;
+  maxConcurrency?: number;
+}
+
+export type RepositoryFileProcessingOptions = RepositoryFilesProcessingOptions;
+
 export interface FileProcessingSuccess {
   ok: true;
   file: PrioritizedRepositoryFile;
@@ -90,3 +108,21 @@ export type FileProcessingFailure =
   | { ok: false; file: PrioritizedRepositoryFile; stage: "retrieval" | "validation" | "processing"; reason: "unexpected_error"; message: string };
 
 export type FileProcessingResult = FileProcessingSuccess | FileProcessingFailure;
+
+export interface ValidatedRepositoryFile {
+  ok: true;
+  file: PrioritizedRepositoryFile;
+  content: string;
+  sizeBytes: number;
+}
+
+export type FileRetrievalResult = ValidatedRepositoryFile | FileProcessingFailure;
+
+export interface RepositoryFilesProcessingResult {
+  processedFiles: FileProcessingSuccess[];
+  failedFiles: FileProcessingFailure[];
+  deferredFiles: DeferredRepositoryFile[];
+  totalProcessedBytes: number;
+}
+
+export type RepositoryFileProcessingResult = RepositoryFilesProcessingResult;
