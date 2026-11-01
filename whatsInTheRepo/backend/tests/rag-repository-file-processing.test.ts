@@ -7,7 +7,7 @@ import {
   retrieveAndValidateRepositoryFile,
 } from "../src/services/rag";
 
-import type { FileProcessingDependencies, PrioritizedRepositoryFile } from "../src/services/rag";
+import type { FileProcessingDependencies, PrioritizedRepositoryFile, RepositoryFilesProcessingOptions, RepositoryFilesProcessingResult } from "../src/services/rag";
 
 function file(path: string, size?: number, type: "blob" | "tree" = "blob"): PrioritizedRepositoryFile {
   return { entry: { path, sha: path, type, ...(size === undefined ? {} : { size }) }, score: 1, reasons: [path] };
@@ -212,12 +212,13 @@ test("validates configuration before networking, including empty input and chunk
   for (const value of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, "2", null]) {
     await assert.rejects(Reflect.apply(process, undefined, ["owner", "repo", [file("x.txt")], { concurrency: value }]), TypeError);
   }
-  await assert.rejects(process("owner", "repo", [], { concurrency: 1, maxConcurrency: 2 }), TypeError);
   await assert.rejects(process("owner", "repo", [], { chunkingConfig: { targetChunkSizeBytes: 1, maxChunkSizeBytes: 1, overlapBytes: 0 } }), Error);
   await assert.rejects(process("owner", "repo", [], { language: "" }), TypeError);
   await assert.rejects(Reflect.apply(process, undefined, ["owner", "repo", [], null]), TypeError);
   assert.equal(fetchBytes.mock.callCount(), 0);
-  assert.deepEqual(await process("owner", "repo", [], { maxTotalSizeBytes: 0, maxFileSizeBytes: 0, concurrency: Number.MAX_SAFE_INTEGER }), {
+  const options: RepositoryFilesProcessingOptions = { maxTotalSizeBytes: 0, maxFileSizeBytes: 0, concurrency: Number.MAX_SAFE_INTEGER };
+  const result: RepositoryFilesProcessingResult = await process("owner", "repo", [], options);
+  assert.deepEqual(result, {
     processedFiles: [], failedFiles: [], deferredFiles: [], totalProcessedBytes: 0,
   });
 });

@@ -159,11 +159,7 @@ function validateRepositoryProcessingOptions(options: RepositoryFilesProcessingO
     ? DEFAULT_INDEXING_BUDGET.maxTotalSizeBytes : options.maxTotalSizeBytes;
   validateBudget(maxTotalSizeBytes, "maxTotalSizeBytes");
   if (options.concurrency !== undefined) validateConcurrency(options.concurrency);
-  if (options.maxConcurrency !== undefined) validateConcurrency(options.maxConcurrency);
-  if (options.concurrency !== undefined && options.maxConcurrency !== undefined && options.concurrency !== options.maxConcurrency) {
-    throw new TypeError("concurrency and maxConcurrency must match when both are provided.");
-  }
-  const concurrency = options.concurrency ?? options.maxConcurrency ?? DEFAULT_FILE_PROCESSING_CONCURRENCY;
+  const concurrency = options.concurrency ?? DEFAULT_FILE_PROCESSING_CONCURRENCY;
   if (options.chunkingConfig !== undefined) validateChunkingConfig(options.chunkingConfig);
   if (options.language !== undefined && (typeof options.language !== "string" || options.language.trim().length === 0)) {
     throw new TypeError("language must be a nonempty string.");

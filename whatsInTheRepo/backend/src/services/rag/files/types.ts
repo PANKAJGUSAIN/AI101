@@ -87,10 +87,7 @@ export interface FileProcessingDependencies {
 export interface RepositoryFilesProcessingOptions extends FileProcessingOptions {
   maxTotalSizeBytes?: number;
   concurrency?: number;
-  maxConcurrency?: number;
 }
-
-export type RepositoryFileProcessingOptions = RepositoryFilesProcessingOptions;
 
 export interface FileProcessingSuccess {
   ok: true;
@@ -124,5 +121,3 @@ export interface RepositoryFilesProcessingResult {
   deferredFiles: DeferredRepositoryFile[];
   totalProcessedBytes: number;
 }
-
-export type RepositoryFileProcessingResult = RepositoryFilesProcessingResult;

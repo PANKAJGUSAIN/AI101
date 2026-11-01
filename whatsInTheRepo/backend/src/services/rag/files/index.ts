@@ -26,8 +26,6 @@ export type {
   FileSelectionResult,
   IndexingBudget,
   PrioritizedRepositoryFile,
-  RepositoryFileProcessingOptions,
-  RepositoryFileProcessingResult,
   RepositoryFilesProcessingOptions,
   RepositoryFilesProcessingResult,
   ValidatedRepositoryFile,
