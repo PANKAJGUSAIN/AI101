@@ -1,4 +1,5 @@
 import type { RepositoryTreeEntry } from "../../github";
+import type { ChunkFileResult, ChunkingConfig, CodeChunk } from "../chunking";
 
 export type FileExclusionReason =
   | "not_a_file"
@@ -66,3 +67,26 @@ export type ContentValidationResult =
       valid: false;
       reason: ContentValidationFailureReason;
     };
+
+export interface FileProcessingOptions {
+  maxFileSizeBytes?: number;
+  chunkingConfig?: ChunkingConfig;
+  language?: string;
+}
+
+export interface FileProcessingSuccess {
+  ok: true;
+  file: PrioritizedRepositoryFile;
+  sizeBytes: number;
+  strategy: ChunkFileResult["strategy"];
+  fallbackReason?: Extract<ChunkFileResult, { strategy: "text" }>["fallbackReason"];
+  chunks: CodeChunk[];
+  embeddingInputs: string[];
+}
+
+export type FileProcessingFailure =
+  | { ok: false; file: PrioritizedRepositoryFile; stage: "retrieval"; reason: "retrieval_failed"; statusCode: number; message: string }
+  | { ok: false; file: PrioritizedRepositoryFile; stage: "validation"; reason: ContentValidationFailureReason | "not_a_file" }
+  | { ok: false; file: PrioritizedRepositoryFile; stage: "retrieval" | "validation" | "processing"; reason: "unexpected_error"; message: string };
+
+export type FileProcessingResult = FileProcessingSuccess | FileProcessingFailure;
