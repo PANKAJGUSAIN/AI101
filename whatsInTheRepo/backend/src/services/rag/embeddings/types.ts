@@ -1,3 +1,6 @@
+import type { CodeChunk } from "../chunking/types";
+import type { PrioritizedRepositoryFile } from "../files/types";
+
 export interface EmbeddingData {
   embedding: number[];
 }
@@ -82,4 +85,17 @@ export interface RejectedEmbeddingInput {
 export interface EmbeddingBatchPlan {
   batches: EmbeddingBatch[];
   rejectedInputs: RejectedEmbeddingInput[];
+}
+
+export interface EmbeddingInputSource {
+  file: PrioritizedRepositoryFile;
+  chunk: CodeChunk;
+}
+
+export interface RejectedEmbeddingSource extends RejectedEmbeddingInput, EmbeddingInputSource {}
+
+export interface EmbeddingPreparationResult {
+  batches: EmbeddingBatch[];
+  inputToChunk: Map<number, EmbeddingInputSource>;
+  rejectedInputs: RejectedEmbeddingSource[];
 }
