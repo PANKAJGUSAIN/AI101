@@ -124,6 +124,10 @@ exports in `index.ts`, data structures in `types.ts` and any feature-specific de
 | [embeddings](src/services/rag/embeddings/index.ts) | Format documents and queries, estimate tokens, plan batches and call Gemini | `planEmbeddingBatches`, `generateBatchEmbeddings` |
 | [execution](src/services/rag/execution/index.ts) | Decide when requests can run, retry failures and schedule batches | `createEmbeddingScheduler`, `createEmbeddingExecutionService` |
 
+Shared file records live in [files/types.ts](src/services/rag/files/types.ts).
+Shared embedding batch and input types live in [embeddings/types.ts](src/services/rag/embeddings/types.ts).
+Feature-specific options and results stay in the corresponding subfolder.
+
 Within [files](src/services/rag/files), use `filtering/` for eligibility rules,
 `selection/` for ranking and budget decisions, `validation/` for raw bytes and
 `processing/` for retrieval, chunking and formatting.

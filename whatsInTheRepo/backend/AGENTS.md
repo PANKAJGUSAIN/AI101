@@ -47,6 +47,7 @@ Keep `health.service.ts` standalone. Keep routes thin. Controllers translate typ
 Group RAG changes by responsibility in `files/`, `chunking/`, `embeddings/` or `execution/`. Keep types, constants and explicit public exports in the owning folder. Keep the root `rag/index.ts` limited to re-exports. Inside RAG, import directly from the owning module to avoid cycles through the root.
 
 - Create a subfolder only for a distinct responsibility with meaningful types of its own. Keep simple helpers and utilities that reuse existing types as standalone files. Avoid empty files and unnecessary nesting.
+- Put contracts shared across sibling features in the nearest service-level `types.ts` (for example, `files/types.ts` or `embeddings/types.ts`). Import them with `import type`. Keep feature-specific options and results local.
 - Put feature types in `types.ts` and defaults in `constants.ts` when needed. Use `index.ts` only for public exports. Preserve the existing public API during moves.
 - Under `files/`, use `filtering/`, `selection/`, `validation/` and `processing/`. Under `embeddings/`, use `generation/`, `batch-planning/` and `preparation/`. Import shared types from their owner with `import type` and avoid circular dependencies.
 

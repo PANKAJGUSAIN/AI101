@@ -2,7 +2,7 @@ import type { fetchGitHubBlobBytes } from "../../../github";
 import type { chunkFile } from "../../chunking/dispatcher";
 import type { ChunkFileResult, ChunkingConfig, CodeChunk } from "../../chunking/types";
 import type { formatDocumentEmbeddingInput } from "../../embeddings/retrieval-input";
-import type { DeferredRepositoryFile, PrioritizedRepositoryFile } from "../selection";
+import type { DeferredRepositoryFile, PrioritizedRepositoryFile } from "../types";
 import type { ContentValidationFailureReason, validateFileContent } from "../validation";
 
 export interface FileProcessingOptions {

@@ -9,7 +9,7 @@ import { DEFAULT_CHUNKING_CONFIG } from "../../chunking/constants";
 import { DEFAULT_INDEXING_BUDGET } from "../selection";
 import { DEFAULT_FILE_PROCESSING_CONCURRENCY } from "./constants";
 
-import type { PrioritizedRepositoryFile } from "../selection";
+import type { PrioritizedRepositoryFile } from "../types";
 import type {
   FileProcessingDependencies, FileProcessingOptions, FileProcessingResult, FileRetrievalResult,
   RepositoryFilesProcessingOptions, RepositoryFilesProcessingResult, ValidatedRepositoryFile,

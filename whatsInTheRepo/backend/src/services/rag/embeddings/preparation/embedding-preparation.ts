@@ -3,7 +3,7 @@ import { planEmbeddingBatches } from "../batch-planning/index";
 import { DEFAULT_EMBEDDING_BATCH_CONFIG } from "../batch-planning/constants";
 
 import type { FileProcessingSuccess } from "../../files/processing";
-import type { EmbeddingBatchConfig } from "../batch-planning/types";
+import type { EmbeddingBatchConfig } from "../types";
 import type { EmbeddingInputSource, EmbeddingPreparationResult } from "./types";
 
 export function prepareRepositoryEmbeddings(

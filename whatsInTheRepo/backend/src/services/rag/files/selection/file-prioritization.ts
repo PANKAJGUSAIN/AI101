@@ -19,7 +19,7 @@ import {
 } from "./constants";
 
 import type { RepositoryTreeEntry } from "../../../github";
-import type { PrioritizedRepositoryFile } from "./types";
+import type { PrioritizedRepositoryFile } from "../types";
 
 export function prioritizeRepositoryFiles(
   eligibleFiles: RepositoryTreeEntry[],

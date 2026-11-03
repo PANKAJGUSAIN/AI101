@@ -1,4 +1,4 @@
-import type { EmbeddingBatchConfig } from "../batch-planning/types";
+import type { EmbeddingBatchConfig } from "../types";
 
 export interface EmbeddingData {
   embedding: number[];

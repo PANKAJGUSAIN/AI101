@@ -6,7 +6,7 @@ import { estimateTokenCount } from "../token-estimation";
 import { DEFAULT_EMBEDDING_BATCH_CONFIG } from "../batch-planning/constants";
 import { GEMINI_EMBEDDING } from "./constants";
 
-import type { EmbeddingBatch, EmbeddingBatchConfig } from "../batch-planning/types";
+import type { EmbeddingBatch, EmbeddingBatchConfig } from "../types";
 import type {
   BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingFailure, IndexedEmbedding,
 } from "./types";

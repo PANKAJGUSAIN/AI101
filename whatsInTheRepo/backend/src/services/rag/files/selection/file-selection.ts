@@ -1,4 +1,5 @@
-import type { FileSelectionResult, IndexingBudget, PrioritizedRepositoryFile } from "./types";
+import type { PrioritizedRepositoryFile } from "../types";
+import type { FileSelectionResult, IndexingBudget } from "./types";
 
 export function selectFilesForIndexing(
   prioritizedFiles: PrioritizedRepositoryFile[],

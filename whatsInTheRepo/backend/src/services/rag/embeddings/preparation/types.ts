@@ -1,6 +1,6 @@
 import type { CodeChunk } from "../../chunking/types";
-import type { PrioritizedRepositoryFile } from "../../files/selection";
-import type { EmbeddingBatch, RejectedEmbeddingInput } from "../batch-planning/types";
+import type { PrioritizedRepositoryFile } from "../../files/types";
+import type { EmbeddingBatch, RejectedEmbeddingInput } from "../types";
 
 export interface EmbeddingInputSource {
   file: PrioritizedRepositoryFile;

@@ -1,7 +1,8 @@
 import { isRecord } from "../../../../utils/validation";
 import { estimateTokenCount } from "../token-estimation";
 
-import type { EmbeddingBatch, EmbeddingBatchConfig, EmbeddingBatchPlan } from "./types";
+import type { EmbeddingBatch, EmbeddingBatchConfig } from "../types";
+import type { EmbeddingBatchPlan } from "./types";
 
 export function planEmbeddingBatches(
   inputs: readonly unknown[],
