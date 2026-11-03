@@ -5,7 +5,7 @@ import { createEmbeddingExecutionService, createEmbeddingRateLimiter, createEmbe
 
 import type {
   BatchEmbeddingExecutionResult, EmbeddingBatch, EmbeddingFailure,
-  EmbeddingSchedulerOptions,
+  EmbeddingSchedulerListener, EmbeddingSchedulerOptions, ScheduledEmbeddingBatch,
 } from "../src/services/rag";
 
 function batch(text = "a"): EmbeddingBatch {
@@ -77,7 +77,7 @@ async function settle(): Promise<void> {
 test("starts explicitly, executes FIFO, and maintains pending, running and completed states", async () => {
   const gate = deferred<BatchEmbeddingExecutionResult>();
   const { scheduler, calls, time } = setup({}, (value) => value.inputs[0].text === "first" ? gate.promise : Promise.resolve(success()));
-  assert.deepEqual(Object.keys(scheduler).sort(), ["enqueue", "getBatch", "getBatches", "start", "stop"]);
+  assert.deepEqual(Object.keys(scheduler).sort(), ["enqueue", "getBatch", "getBatches", "start", "stop", "subscribe"]);
   assert.equal(scheduler.enqueue("one", batch("first")).status, "pending");
   scheduler.enqueue("two", batch("second"));
   assert.deepEqual(calls, []);
@@ -485,4 +485,198 @@ test("protects queued input, execution input, and exposed result snapshots from 
   assert.ok(again?.result?.ok);
   if (again?.result?.ok) assert.deepEqual(again.result.data.embeddings[0].embedding, [1, 2, 3]);
   assert.equal(scheduler.getBatch("unknown"), undefined);
+});
+
+test("notifies pending, running, deferred and completed only after state updates", async () => {
+  const gate = deferred<BatchEmbeddingExecutionResult>();
+  const { scheduler, time } = setup({}, async () => gate.promise);
+  const events: ScheduledEmbeddingBatch[] = [];
+  const observed: (ScheduledEmbeddingBatch | undefined)[] = [];
+  scheduler.subscribe((event) => {
+    events.push(event);
+    observed.push(scheduler.getBatch(event.batchId));
+  });
+  scheduler.start();
+  const queued = scheduler.enqueue("id", batch());
+  assert.equal(queued.status, "running");
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running"]);
+  assert.deepEqual(events, observed);
+  gate.resolve({ ok: false, reason: "temporarily_unavailable", retryAfterMs: 10 });
+  await settle();
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running", "deferred"]);
+  assert.equal(events[2].nextAttemptAt, 10);
+  assert.deepEqual(events, observed);
+  time.advance(10);
+  await settle();
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running", "deferred", "running", "deferred"]);
+  scheduler.stop();
+});
+
+test("notifies completion and failure including unexpected and overflow transitions", async () => {
+  const events: ScheduledEmbeddingBatch[] = [];
+  const { scheduler } = setup();
+  scheduler.subscribe((event) => events.push(event));
+  scheduler.enqueue("good", batch());
+  scheduler.start();
+  await settle();
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running", "completed"]);
+  assert.deepEqual(events[2].result, success());
+
+  for (const kind of ["policy", "unexpected", "overflow"] as const) {
+    const seen: ScheduledEmbeddingBatch[] = [];
+    const local = setup(kind === "unexpected" ? {} : kind === "overflow" ? {} : {
+      retryPolicy: { decide: () => ({ action: "stop", reason: "non_retryable", failure: failure("invalid_input") }) },
+    }, async () => {
+      if (kind === "unexpected") throw new Error("sensitive");
+      if (kind === "overflow") return failure("rate_limited", Number.MAX_SAFE_INTEGER);
+      return failure("invalid_input");
+    });
+    if (kind === "overflow") local.time.setNow(1);
+    local.scheduler.subscribe((event) => seen.push(event));
+    local.scheduler.start();
+    local.scheduler.enqueue(kind, batch());
+    await settle();
+    assert.deepEqual(seen.map((event) => event.status), ["pending", "running", "failed"]);
+    assert.equal(seen[2].stopReason, kind === "policy" ? "non_retryable" : kind === "unexpected" ? "unexpected_error" : "scheduling_overflow");
+    assert.deepEqual(seen[2].failure, seen[2].result);
+  }
+});
+
+test("notifies each retry transition with the updated retry count", async () => {
+  let attempts = 0;
+  const events: ScheduledEmbeddingBatch[] = [];
+  const { scheduler, time } = setup({
+    retryPolicy: createEmbeddingRetryPolicy({ config: { maxRetries: 1, baseDelayMs: 10, maxDelayMs: 10 }, random: () => 0.5 }),
+  }, async () => ++attempts === 1 ? failure() : success());
+  scheduler.subscribe((event) => events.push(event));
+  scheduler.start();
+  scheduler.enqueue("id", batch());
+  await settle();
+  assert.deepEqual(events.map(({ status, retriesUsed }) => [status, retriesUsed]), [["pending", 0], ["running", 0], ["deferred", 0]]);
+  time.advance(5);
+  await settle();
+  assert.deepEqual(events.map(({ status, retriesUsed }) => [status, retriesUsed]), [
+    ["pending", 0], ["running", 0], ["deferred", 0], ["running", 0], ["completed", 1],
+  ]);
+});
+
+test("supports multiple subscriptions without replay and idempotent independent unsubscription", async () => {
+  const { scheduler } = setup();
+  const first: ScheduledEmbeddingBatch[] = [];
+  const second: ScheduledEmbeddingBatch[] = [];
+  scheduler.enqueue("old", batch());
+  const listener: EmbeddingSchedulerListener = (event) => first.push(event);
+  const removeFirst = scheduler.subscribe(listener);
+  const removeDuplicate = scheduler.subscribe(listener);
+  scheduler.subscribe((event) => second.push(event));
+  assert.equal(first.length, 0);
+  assert.equal(second.length, 0);
+  scheduler.start();
+  await settle();
+  assert.deepEqual(first.map((event) => event.status), ["running", "running", "completed", "completed"]);
+  assert.deepEqual(second.map((event) => event.status), ["running", "completed"]);
+  removeFirst();
+  removeFirst();
+  scheduler.enqueue("new", batch());
+  await settle();
+  assert.deepEqual(first.filter((event) => event.batchId === "new").map((event) => event.status), ["pending", "running", "completed"]);
+  removeDuplicate();
+  removeDuplicate();
+  scheduler.enqueue("last", batch());
+  await settle();
+  assert.equal(first.some((event) => event.batchId === "last"), false);
+  assert.deepEqual(second.filter((event) => event.batchId === "last").map((event) => event.status), ["pending", "running", "completed"]);
+});
+
+test("isolates synchronous and asynchronous listener exceptions without awaiting subscriber work", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const gate = deferred<void>();
+  const { scheduler } = setup();
+  const events: ScheduledEmbeddingBatch[] = [];
+  scheduler.subscribe(() => { throw new Error("sensitive sync"); });
+  scheduler.subscribe(() => Promise.reject(new Error("sensitive async")));
+  scheduler.subscribe(() => gate.promise);
+  scheduler.subscribe((event) => events.push(event));
+  scheduler.start();
+  scheduler.enqueue("id", batch());
+  await settle();
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running", "completed"]);
+  assert.equal(scheduler.getBatch("id")?.status, "completed");
+  assert.equal(log.mock.callCount(), 6);
+  assert.deepEqual(log.mock.calls.map((call) => call.arguments), Array.from({ length: 6 }, () => ["Embedding scheduler listener failed."]));
+  gate.resolve();
+});
+
+test("detaches snapshots from scheduler and from other subscribers, including result and failure data", async () => {
+  const events: ScheduledEmbeddingBatch[] = [];
+  const { scheduler } = setup();
+  scheduler.subscribe((event) => {
+    event.status = "failed";
+    event.batch.inputs[0].text = "changed";
+    if (event.result?.ok) event.result.data.embeddings[0].embedding[0] = 99;
+    if (event.failure && "message" in event.failure) event.failure.message = "changed";
+  });
+  scheduler.subscribe((event) => events.push(event));
+  scheduler.start();
+  scheduler.enqueue("good", batch());
+  await settle();
+  assert.deepEqual(events.map((event) => event.status), ["pending", "running", "completed"]);
+  assert.deepEqual(events.map((event) => event.batch.inputs[0].text), ["a", "a", "a"]);
+  assert.ok(events[2].result?.ok);
+  if (events[2].result?.ok) assert.deepEqual(events[2].result.data.embeddings[0].embedding, [1, 2]);
+  assert.equal(scheduler.getBatch("good")?.batch.inputs[0].text, "a");
+
+  const failedEvents: ScheduledEmbeddingBatch[] = [];
+  const failed = setup({}, async () => failure("invalid_input"));
+  failed.scheduler.subscribe((event) => {
+    if (event.failure && "message" in event.failure) event.failure.message = "changed";
+  });
+  failed.scheduler.subscribe((event) => failedEvents.push(event));
+  failed.scheduler.start();
+  failed.scheduler.enqueue("bad", batch());
+  await settle();
+  assert.equal(failedEvents[2].failure && "message" in failedEvents[2].failure ? failedEvents[2].failure.message : undefined, "safe failure");
+});
+
+test("handles subscriptions and unsubscriptions during delivery without replay or out-of-order reentrant events", async () => {
+  const { scheduler } = setup();
+  const first: string[] = [];
+  const second: string[] = [];
+  const third: string[] = [];
+  let removeSecond = () => {};
+  scheduler.subscribe((event) => {
+    first.push(event.status);
+    if (event.status === "pending") {
+      removeSecond();
+      scheduler.subscribe((next) => third.push(next.status));
+      scheduler.start();
+    }
+  });
+  removeSecond = scheduler.subscribe((event) => second.push(event.status));
+  scheduler.enqueue("id", batch());
+  assert.deepEqual(first, ["pending", "running"]);
+  assert.deepEqual(second, []);
+  assert.deepEqual(third, ["running"]);
+  await settle();
+  assert.deepEqual(first, ["pending", "running", "completed"]);
+  assert.deepEqual(second, []);
+  assert.deepEqual(third, ["running", "completed"]);
+
+  const order: string[] = [];
+  const reentrant = setup().scheduler;
+  reentrant.subscribe((event) => { order.push(`A:${event.status}`); if (event.status === "pending") reentrant.start(); });
+  reentrant.subscribe((event) => { order.push(`B:${event.status}`); });
+  reentrant.enqueue("id", batch());
+  assert.deepEqual(order, ["A:pending", "B:pending", "A:running", "B:running"]);
+  await settle();
+  assert.deepEqual(order, ["A:pending", "B:pending", "A:running", "B:running", "A:completed", "B:completed"]);
+});
+
+test("validates listener registration without replaying state", () => {
+  const { scheduler } = setup();
+  assert.throws(() => Reflect.apply(scheduler.subscribe, undefined, [null]), TypeError);
+  assert.throws(() => Reflect.apply(scheduler.subscribe, undefined, [{}]), TypeError);
+  const remove = scheduler.subscribe(() => {});
+  remove();
+  remove();
 });

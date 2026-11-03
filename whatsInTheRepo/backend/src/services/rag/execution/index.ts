@@ -27,6 +27,7 @@ export type {
   EmbeddingRetryPolicy,
   EmbeddingRetryPolicyOptions,
   EmbeddingScheduler,
+  EmbeddingSchedulerListener,
   EmbeddingSchedulerOptions,
   EmbeddingSchedulerStatus,
   EmbeddingSchedulerStopReason,

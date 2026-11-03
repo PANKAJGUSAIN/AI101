@@ -115,6 +115,8 @@ export interface ScheduledEmbeddingBatch {
   stopReason?: EmbeddingSchedulerStopReason;
 }
 
+export type EmbeddingSchedulerListener = (batch: ScheduledEmbeddingBatch) => void;
+
 export interface EmbeddingSchedulerOptions {
   executionService?: Pick<EmbeddingExecutionService, "executeBatchEmbedding">;
   retryPolicy?: EmbeddingRetryPolicy;
@@ -127,6 +129,7 @@ export interface EmbeddingScheduler {
   enqueue(batchId: string, batch: EmbeddingBatch): ScheduledEmbeddingBatch;
   getBatch(batchId: string): ScheduledEmbeddingBatch | undefined;
   getBatches(): ScheduledEmbeddingBatch[];
+  subscribe(listener: EmbeddingSchedulerListener): () => void;
   start(): void;
   stop(): void;
 }
