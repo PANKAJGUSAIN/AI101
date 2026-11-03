@@ -113,9 +113,9 @@ The intended RAG pipeline will index eligible files, chunk relevant source code,
 
 ### RAG source layout
 
-Start with [the public RAG entry point](src/services/rag/index.ts). Each folder has an
-`index.ts` for public exports, a `types.ts` for its data structures and a `constants.ts`
-for its defaults. Callers outside RAG continue to import from `services/rag`.
+Start with [the public RAG entry point](src/services/rag/index.ts). Callers outside RAG
+continue to import from `services/rag`. Within RAG, each feature owns its public
+exports in `index.ts`, data structures in `types.ts` and any feature-specific defaults.
 
 | Folder | Responsibility | Where to start |
 | --- | --- | --- |
@@ -124,7 +124,16 @@ for its defaults. Callers outside RAG continue to import from `services/rag`.
 | [embeddings](src/services/rag/embeddings/index.ts) | Format documents and queries, estimate tokens, plan batches and call Gemini | `planEmbeddingBatches`, `generateBatchEmbeddings` |
 | [execution](src/services/rag/execution/index.ts) | Decide when requests can run, retry failures and schedule batches | `createEmbeddingScheduler`, `createEmbeddingExecutionService` |
 
-For example, change how a batch is formed in `embeddings/batch-planning.ts`.
+Within [files](src/services/rag/files), use `filtering/` for eligibility rules,
+`selection/` for ranking and budget decisions, `validation/` for raw bytes and
+`processing/` for retrieval, chunking and formatting.
+
+Within [embeddings](src/services/rag/embeddings), use `preparation/` to trace inputs
+back to source chunks, `batch-planning/` to group inputs and `generation/` for
+provider requests and responses. Input formatting and token estimation stay
+alongside these folders because they reuse existing types.
+
+For example, change how a batch is formed in `embeddings/batch-planning/batch-planning.ts`.
 Change when a failed batch runs again in `execution/retry-policy.ts`.
 
 ### RAG service flow

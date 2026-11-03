@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createBatchEmbeddingService, createEmbeddingExecutionService, createEmbeddingService } from "../src/services/rag";
-import { parseRetryAfter } from "../src/services/rag/embeddings/provider-metadata";
+import { parseRetryAfter } from "../src/services/rag/embeddings/generation/provider-metadata";
 
 import type {
   BatchEmbeddingExecutionResult, BatchEmbeddingResult, EmbeddingBatch, EmbeddingFailure, EmbeddingResult, QueryEmbeddingExecutionResult,

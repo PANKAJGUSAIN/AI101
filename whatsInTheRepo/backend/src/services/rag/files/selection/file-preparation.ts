@@ -1,10 +1,10 @@
-import { filterRepositoryFiles } from "./file-filter";
+import { filterRepositoryFiles } from "../filtering";
 import { prioritizeRepositoryFiles } from "./file-prioritization";
 import { selectFilesForIndexing } from "./file-selection";
 
 import { DEFAULT_INDEXING_BUDGET } from "./constants";
 
-import type { RepositoryTreeEntry } from "../../github";
+import type { RepositoryTreeEntry } from "../../../github";
 import type { FilePreparationResult, IndexingBudget } from "./types";
 
 export function prepareRepositoryFiles(

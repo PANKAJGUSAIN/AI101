@@ -1,5 +1,4 @@
-import type { CodeChunk } from "../chunking/types";
-import type { PrioritizedRepositoryFile } from "../files/types";
+import type { EmbeddingBatchConfig } from "../batch-planning/types";
 
 export interface EmbeddingData {
   embedding: number[];
@@ -37,23 +36,6 @@ export interface EmbeddingDependencies {
   logError: (message: string, context: { reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus }) => void;
 }
 
-export interface EmbeddingBatchConfig {
-  maxTokensPerInput: number;
-  maxTokensPerBatch: number;
-  maxInputsPerBatch: number;
-}
-
-export interface PlannedEmbeddingInput {
-  inputIndex: number;
-  text: string;
-  estimatedTokens: number;
-}
-
-export interface EmbeddingBatch {
-  inputs: PlannedEmbeddingInput[];
-  totalEstimatedTokens: number;
-}
-
 export interface IndexedEmbedding {
   inputIndex: number;
   embedding: number[];
@@ -69,33 +51,4 @@ export type BatchEmbeddingResult =
 
 export interface BatchEmbeddingDependencies extends EmbeddingDependencies {
   batchConfig: Partial<EmbeddingBatchConfig>;
-}
-
-export type EmbeddingInputRejectionReason =
-  | "invalid_input"
-  | "input_token_limit"
-  | "batch_token_limit";
-
-export interface RejectedEmbeddingInput {
-  inputIndex: number;
-  reason: EmbeddingInputRejectionReason;
-  estimatedTokens?: number;
-}
-
-export interface EmbeddingBatchPlan {
-  batches: EmbeddingBatch[];
-  rejectedInputs: RejectedEmbeddingInput[];
-}
-
-export interface EmbeddingInputSource {
-  file: PrioritizedRepositoryFile;
-  chunk: CodeChunk;
-}
-
-export interface RejectedEmbeddingSource extends RejectedEmbeddingInput, EmbeddingInputSource {}
-
-export interface EmbeddingPreparationResult {
-  batches: EmbeddingBatch[];
-  inputToChunk: Map<number, EmbeddingInputSource>;
-  rejectedInputs: RejectedEmbeddingSource[];
 }

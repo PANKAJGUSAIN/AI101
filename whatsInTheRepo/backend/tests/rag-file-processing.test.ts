@@ -3,8 +3,7 @@ import { Buffer } from "node:buffer";
 import { test } from "node:test";
 
 import { fetchGitHubBlobBytes } from "../src/services/github";
-import { formatDocumentEmbeddingInput, processRepositoryFile } from "../src/services/rag";
-import { createFileProcessor } from "../src/services/rag/files/file-processing";
+import { createFileProcessor, formatDocumentEmbeddingInput, processRepositoryFile } from "../src/services/rag";
 
 import type { TestContext } from "node:test";
 import type { RepositoryTreeEntry } from "../src/services/github";

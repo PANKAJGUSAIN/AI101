@@ -1,12 +1,14 @@
-import { isRecord } from "../../../utils/validation";
+import { isRecord } from "../../../../utils/validation";
 import { defaultEmbeddingDependencies, failure, isEmbeddingVector } from "./embedding";
 import { providerFailure } from "./provider-metadata";
-import { estimateTokenCount } from "./token-estimation";
+import { estimateTokenCount } from "../token-estimation";
 
-import { DEFAULT_EMBEDDING_BATCH_CONFIG, GEMINI_EMBEDDING } from "./constants";
+import { DEFAULT_EMBEDDING_BATCH_CONFIG } from "../batch-planning/constants";
+import { GEMINI_EMBEDDING } from "./constants";
 
+import type { EmbeddingBatch, EmbeddingBatchConfig } from "../batch-planning/types";
 import type {
-  BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingBatch, EmbeddingBatchConfig, EmbeddingFailure, IndexedEmbedding,
+  BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingFailure, IndexedEmbedding,
 } from "./types";
 
 /**

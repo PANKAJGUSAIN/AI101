@@ -1,6 +1,6 @@
 import { isRecord } from "../../../utils/validation";
-import { createBatchEmbeddingService, generateBatchEmbeddings, validateEmbeddingBatch } from "../embeddings/batch-embedding";
-import { failure, generateEmbedding } from "../embeddings/embedding";
+import { createBatchEmbeddingService, generateBatchEmbeddings, validateEmbeddingBatch } from "../embeddings/generation/batch-embedding";
+import { failure, generateEmbedding } from "../embeddings/generation/embedding";
 import { createEmbeddingRateLimiter } from "./rate-limiting";
 import { estimateTokenCount } from "../embeddings/token-estimation";
 

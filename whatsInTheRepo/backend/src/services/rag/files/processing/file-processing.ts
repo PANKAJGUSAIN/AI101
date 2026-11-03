@@ -1,15 +1,17 @@
-import { fetchGitHubBlobBytes } from "../../github";
-import { chunkFile } from "../chunking/dispatcher";
-import { getParserLanguage } from "../chunking/parser";
-import { validateChunkingConfig } from "../chunking/text-chunking";
-import { formatDocumentEmbeddingInput } from "../embeddings/retrieval-input";
-import { validateFileContent } from "./content-validation";
+import { fetchGitHubBlobBytes } from "../../../github";
+import { chunkFile } from "../../chunking/dispatcher";
+import { getParserLanguage } from "../../chunking/parser";
+import { validateChunkingConfig } from "../../chunking/text-chunking";
+import { formatDocumentEmbeddingInput } from "../../embeddings/retrieval-input";
+import { validateFileContent } from "../validation";
 
-import { DEFAULT_CHUNKING_CONFIG } from "../chunking/constants";
-import { DEFAULT_FILE_PROCESSING_CONCURRENCY, DEFAULT_INDEXING_BUDGET } from "./constants";
+import { DEFAULT_CHUNKING_CONFIG } from "../../chunking/constants";
+import { DEFAULT_INDEXING_BUDGET } from "../selection";
+import { DEFAULT_FILE_PROCESSING_CONCURRENCY } from "./constants";
 
+import type { PrioritizedRepositoryFile } from "../selection";
 import type {
-  FileProcessingDependencies, FileProcessingOptions, FileProcessingResult, FileRetrievalResult, PrioritizedRepositoryFile,
+  FileProcessingDependencies, FileProcessingOptions, FileProcessingResult, FileRetrievalResult,
   RepositoryFilesProcessingOptions, RepositoryFilesProcessingResult, ValidatedRepositoryFile,
 } from "./types";
 
