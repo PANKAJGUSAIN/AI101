@@ -7,6 +7,7 @@ import type {
   EmbeddingFailure,
   EmbeddingResult,
 } from "../embeddings";
+import type { EmbeddingInputSource, EmbeddingPreparationResult, RejectedEmbeddingSource } from "../embeddings/preparation/types";
 
 export type EmbeddingRequestCategory = "indexing" | "query";
 
@@ -132,4 +133,32 @@ export interface EmbeddingScheduler {
   subscribe(listener: EmbeddingSchedulerListener): () => void;
   start(): void;
   stop(): void;
+}
+
+export interface EmbeddingOrchestrationDependencies {
+  scheduler?: Pick<EmbeddingScheduler, "enqueue" | "subscribe" | "start">;
+  createScheduler?: () => Pick<EmbeddingScheduler, "enqueue" | "subscribe" | "start">;
+  createOperationId?: () => string;
+}
+
+export interface RepositoryChunkEmbedding extends EmbeddingInputSource {
+  inputIndex: number;
+  embedding: number[];
+}
+
+export interface FailedRepositoryChunk extends EmbeddingInputSource {
+  inputIndex: number;
+  failure: EmbeddingRetryFailure;
+  stopReason?: EmbeddingSchedulerStopReason;
+}
+
+export interface RepositoryEmbeddingResult {
+  indexingOperationId: string;
+  embeddings: RepositoryChunkEmbedding[];
+  failedChunks: FailedRepositoryChunk[];
+  rejectedInputs: RejectedEmbeddingSource[];
+}
+
+export interface EmbeddingOrchestrationService {
+  executeRepositoryEmbeddings(preparation: EmbeddingPreparationResult): Promise<RepositoryEmbeddingResult>;
 }
