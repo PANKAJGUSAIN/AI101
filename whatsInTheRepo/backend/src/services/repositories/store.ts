@@ -11,6 +11,7 @@ import {
 } from "./helper";
 
 import {
+  indexingStageProgress,
   messages,
   REPOSITORY_CHUNKS_BATCH_SIZE,
   REPOSITORY_FILES_BATCH_SIZE,
@@ -22,6 +23,7 @@ import { GEMINI_EMBEDDING } from "../rag/embeddings/generation/constants";
 import type { RepositoryTreeEntry } from "../github";
 import type { RepositoryChunkEmbedding } from "../rag/execution/types";
 import type {
+  ClaimRepositoryIndexingResult,
   GetRepositoryFilesByPathsResult,
   GetRepositoryFilesFromDatabaseResult,
   GetRepositoryFromDatabaseResult,
@@ -30,11 +32,12 @@ import type {
   RepositoryChunkPersistenceData,
   RepositoryChunkPersistenceFailure,
   RepositoryChunkPersistenceFailureReason,
+  RepositoryIndexingState,
   RepositoryRecord,
 } from "./types";
 
 const repositoryDatabaseColumns =
-  "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error";
+  "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error,indexing_status,indexing_stage,indexing_progress,indexing_error";
 
 function databaseErrorCode(error: unknown): string | undefined {
   if (
@@ -118,6 +121,15 @@ function repositoryUpdateFields(repository: RepositoryRecord) {
   };
 }
 
+function indexingUpdateFields(state: Partial<RepositoryIndexingState>) {
+  return {
+    ...(state.indexingStatus === undefined ? {} : { indexing_status: state.indexingStatus }),
+    ...(state.indexingStage === undefined ? {} : { indexing_stage: state.indexingStage }),
+    ...(state.indexingProgress === undefined ? {} : { indexing_progress: state.indexingProgress }),
+    ...(state.indexingError === undefined ? {} : { indexing_error: state.indexingError }),
+  };
+}
+
 export async function insertRepository(
   repository: RepositoryRecord,
 ): Promise<boolean> {
@@ -131,6 +143,7 @@ export async function insertRepository(
         repository_url: repository.repositoryUrl,
         created_at: repository.createdAt,
         ...repositoryUpdateFields(repository),
+        ...indexingUpdateFields(repository),
       })
       .select("repository_id")
       .single();
@@ -160,6 +173,51 @@ export async function updateRepository(
     return !error && data?.repository_id === repository.repositoryId;
   } catch {
     // Initialization logs the failed stage once for both exceptions and rejected writes.
+    return false;
+  }
+}
+
+export async function claimRepositoryIndexing(repositoryId: string): Promise<ClaimRepositoryIndexingResult> {
+  try {
+    const { data, error } = await supabase.from("repositories")
+      .update({
+        indexing_status: "indexing",
+        indexing_stage: "preparing_files",
+        indexing_progress: indexingStageProgress.preparing_files,
+        indexing_error: null,
+      })
+      .eq("repository_id", repositoryId)
+      .eq("indexing_status", "pending")
+      .select("repository_id")
+      .maybeSingle();
+    if (error) throw error;
+    if (data === null || (Array.isArray(data) && data.length === 0)) return { ok: true, claimed: false };
+    const row = Array.isArray(data) ? data.length === 1 ? data[0] : undefined : data;
+    if (!isRecord(row) || row.repository_id !== repositoryId) throw new Error("Invalid indexing claim response.");
+    return { ok: true, claimed: true };
+  } catch (error) {
+    console.error("Failed to claim repository indexing.", { repositoryId, code: databaseErrorCode(error) });
+    return { ok: false, statusCode: 500, message: messages.indexingPersistence };
+  }
+}
+
+export async function updateRepositoryIndexing(
+  repositoryId: string,
+  state: Partial<RepositoryIndexingState>,
+): Promise<boolean> {
+  try {
+    const fields = indexingUpdateFields(state);
+    if (Object.keys(fields).length === 0) return true;
+    const { data, error } = await supabase.from("repositories")
+      .update(fields)
+      .eq("repository_id", repositoryId)
+      .select("repository_id")
+      .single();
+    if (error) throw error;
+    if (!isRecord(data) || data.repository_id !== repositoryId) throw new Error("Invalid indexing update response.");
+    return true;
+  } catch (error) {
+    console.error("Failed to persist repository indexing status.", { repositoryId, code: databaseErrorCode(error) });
     return false;
   }
 }

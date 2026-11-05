@@ -12,7 +12,10 @@ export {
   getRepositoryFilesFromDatabase,
   getRepositoryFilesByPaths,
   persistRepositoryChunks,
+  claimRepositoryIndexing,
+  updateRepositoryIndexing,
 } from "./store";
+export { createRepositoryIndexingService, startRepositoryIndexing } from "./indexing";
 export { buildRepositoryTree } from "./tree";
 export type {
   RepositoryTreeDirectoryNode,
@@ -39,6 +42,11 @@ export type {
   RepositoryChunkPersistenceData,
   RepositoryChunkPersistenceFailure,
   RepositoryChunkPersistenceFailureReason,
+  ClaimRepositoryIndexingResult,
+  RepositoryIndexingDependencies,
+  RepositoryIndexingStage,
+  RepositoryIndexingState,
+  RepositoryIndexingStatus,
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";

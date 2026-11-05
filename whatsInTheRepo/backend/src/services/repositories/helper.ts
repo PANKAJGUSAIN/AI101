@@ -6,6 +6,8 @@ import type { RepositoryMetadata, RepositoryTreeEntry } from '../github'
 import type {
   RepositoryInitializationStage,
   RepositoryInitializationState,
+  RepositoryIndexingStage,
+  RepositoryIndexingStatus,
   RepositoryMetadataRecord,
 } from './types'
 
@@ -48,7 +50,11 @@ export function parseRepositoryDatabaseRecord(
     || !isProgress(value.progress)
     || (value.tree_sha !== null && !isNonEmptyString(value.tree_sha))
     || typeof value.tree_truncated !== 'boolean'
-    || (value.error !== null && typeof value.error !== 'string')) {
+    || (value.error !== null && typeof value.error !== 'string')
+    || (value.indexing_status !== undefined && !isIndexingStatus(value.indexing_status))
+    || (value.indexing_stage !== undefined && !isIndexingStage(value.indexing_stage))
+    || (value.indexing_progress !== undefined && !isProgress(value.indexing_progress))
+    || (value.indexing_error !== undefined && !isNullableString(value.indexing_error))) {
     return undefined
   }
 
@@ -70,6 +76,10 @@ export function parseRepositoryDatabaseRecord(
     treeSha: value.tree_sha,
     treeTruncated: value.tree_truncated,
     error: value.error ?? undefined,
+    ...(value.indexing_status === undefined ? {} : { indexingStatus: value.indexing_status as RepositoryIndexingStatus }),
+    ...(value.indexing_stage === undefined ? {} : { indexingStage: value.indexing_stage as RepositoryIndexingStage }),
+    ...(value.indexing_progress === undefined ? {} : { indexingProgress: value.indexing_progress as number }),
+    ...(value.indexing_error === undefined ? {} : { indexingError: value.indexing_error as string | null }),
   }
 }
 
@@ -157,4 +167,14 @@ function isRepositoryState(value: unknown): value is RepositoryInitializationSta
 
 function isRepositoryStage(value: unknown): value is RepositoryInitializationStage {
   return value === 'failed' || (typeof value === 'string' && Object.hasOwn(stageProgress, value))
+}
+
+function isIndexingStatus(value: unknown): value is RepositoryIndexingStatus {
+  return value === 'pending' || value === 'indexing' || value === 'completed' || value === 'partial' || value === 'failed'
+}
+
+function isIndexingStage(value: unknown): value is RepositoryIndexingStage {
+  return value === 'pending' || value === 'preparing_files' || value === 'processing_files'
+    || value === 'preparing_embeddings' || value === 'generating_embeddings' || value === 'persisting_chunks'
+    || value === 'completed' || value === 'partial' || value === 'failed'
 }

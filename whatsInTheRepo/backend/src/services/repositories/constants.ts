@@ -13,6 +13,17 @@ export const stageProgress = {
   completed: 100,
 } as const;
 
+export const indexingStageProgress = {
+  pending: 0,
+  preparing_files: 10,
+  processing_files: 30,
+  preparing_embeddings: 50,
+  generating_embeddings: 70,
+  persisting_chunks: 85,
+  completed: 100,
+  partial: 100,
+} as const;
+
 export const messages = {
   missingId: "Repository ID is required.",
   invalidId: "Repository ID must be a valid UUID.",
@@ -27,4 +38,8 @@ export const messages = {
   chunksMissing: "Repository file mappings were not found.",
   chunksConflict: "Repository chunk mappings conflict with existing data.",
   chunksPersistence: "Unable to persist repository chunks. Please try again later.",
+  indexingPersistence: "Unable to persist repository indexing status.",
+  indexingFailed: "Repository indexing failed unexpectedly.",
+  indexingNoChunks: "No usable repository chunks could be persisted.",
+  indexingPartial: "Some repository chunks could not be indexed.",
 } as const;

@@ -72,8 +72,9 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   return { promise, resolve };
 }
 
-function flushInitialization(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
+async function flushInitialization(): Promise<void> {
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
 function fileEntries(count: number): RepositoryTreeEntry[] {
@@ -127,6 +128,7 @@ type WorkflowOptions = {
   pauseStage?: string;
   failFiles?: boolean;
   pauseFiles?: boolean;
+  pauseIndexingClaim?: boolean;
 };
 
 function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
@@ -134,11 +136,14 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
   const githubCalls: string[] = [];
   const diagnostics: unknown[][] = [];
   const fileRequests: FileRequest[] = [];
+  const indexingClaims: Record<string, unknown>[] = [];
   const events: string[] = [];
   const paused = deferred<void>();
   const pending = deferred<Response>();
   const filesPaused = deferred<void>();
   const pendingFiles = deferred<Response>();
+  const indexingClaimPaused = deferred<void>();
+  const pendingIndexingClaim = deferred<Response>();
   let id = "";
   let databaseRecord: Record<string, unknown> | undefined;
 
@@ -178,7 +183,13 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       assert.equal(url.pathname, "/rest/v1/repositories");
       if (init?.method === "GET") {
         assert.equal(url.searchParams.get("repository_id"), `eq.${id}`);
-        return json(databaseRecord ? [databaseRecord] : []);
+        if (!databaseRecord) return json([]);
+        const legacy = { ...databaseRecord };
+        delete legacy.indexing_status;
+        delete legacy.indexing_stage;
+        delete legacy.indexing_progress;
+        delete legacy.indexing_error;
+        return json([legacy]);
       }
       const payload = JSON.parse(String(init?.body));
       if (init?.method === "POST") {
@@ -191,6 +202,14 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       assert.equal(init?.method, "PATCH");
       assert.equal(url.searchParams.get("repository_id"), `eq.${id}`);
       assert.equal(url.searchParams.get("select"), "repository_id");
+      if ("indexing_status" in payload && !("current_stage" in payload)) {
+        indexingClaims.push(payload);
+        if (options.pauseIndexingClaim) {
+          indexingClaimPaused.resolve();
+          return pendingIndexingClaim.promise;
+        }
+        return json([]);
+      }
       updates.push(payload);
       const stage = String(payload.current_stage);
       events.push(stage);
@@ -241,11 +260,14 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
     githubCalls,
     diagnostics,
     fileRequests,
+    indexingClaims,
     events,
     paused,
     pending,
     filesPaused,
     pendingFiles,
+    indexingClaimPaused,
+    pendingIndexingClaim,
     get id() { return id; },
     get databaseRecord() { return databaseRecord; },
   };
@@ -269,6 +291,39 @@ test("initial creation still persists before scheduling and rejects invalid URLs
   assert.equal(workflow.databaseRecord?.progress, 50);
   await flushInitialization();
   assert.equal(workflow.databaseRecord?.status, "completed");
+});
+
+test("starts indexing in the background only after successful initialization and keeps browsing available", async (t) => {
+  const workflow = mockWorkflow(t);
+  const id = await start();
+  await flushInitialization();
+  assert.equal(workflow.databaseRecord?.status, "completed");
+  assert.deepEqual(workflow.indexingClaims, [{
+    indexing_status: "indexing", indexing_stage: "preparing_files", indexing_progress: 10, indexing_error: null,
+  }]);
+  const status = await getRepositoryInitializationStatus(id);
+  assert.ok(status.ok);
+  assert.equal(status.data.status, "completed");
+  assert.ok(status.data.tree);
+});
+
+test("does not start indexing when final initialization persistence fails", async (t) => {
+  const failed = mockWorkflow(t, { failStage: "completed" });
+  await start();
+  await flushInitialization();
+  assert.deepEqual(failed.indexingClaims, []);
+});
+
+test("does not block workspace status while the indexing claim is pending", async (t) => {
+  const workflow = mockWorkflow(t, { pauseIndexingClaim: true });
+  const id = await start();
+  await workflow.indexingClaimPaused.promise;
+  const status = await getRepositoryInitializationStatus(id);
+  assert.ok(status.ok);
+  assert.equal(status.data.status, "completed");
+  assert.ok(status.data.tree);
+  workflow.pendingIndexingClaim.resolve(json([]));
+  await flushInitialization();
 });
 
 test("initial database insertion failure returns 500 and never schedules initialization", async (t) => {
@@ -611,6 +666,7 @@ test("concurrent initializations keep independent last acknowledged states", asy
     if (url.hostname === "example.supabase.co") {
       assert.equal(url.pathname, "/rest/v1/repositories");
       const payload = JSON.parse(String(init?.body));
+      if ("indexing_status" in payload && !("current_stage" in payload)) return json([]);
       if (init?.method === "POST") {
         const id = String(payload.repository_id);
         ids.set(String(payload.name), id);
@@ -676,6 +732,10 @@ test("concurrent initializations keep independent last acknowledged states", asy
     tree_sha: null,
     tree_truncated: false,
     error: persistenceMessage,
+    indexing_status: "pending",
+    indexing_stage: "pending",
+    indexing_progress: 0,
+    indexing_error: null,
   });
   assert.equal(rows.get(beta.data.repositoryId)?.status, "completed");
   assert.equal(rows.get(beta.data.repositoryId)?.progress, 100);

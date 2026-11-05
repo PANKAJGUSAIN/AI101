@@ -4,6 +4,7 @@ import {
   fetchGitHubRepositoryTreeSha,
 } from "../github";
 import { initializationStage } from "./helper";
+import { startRepositoryIndexing } from "./indexing";
 import { insertRepositoryFiles, updateRepository } from "./store";
 import { buildRepositoryTree } from "./tree";
 
@@ -86,7 +87,13 @@ export async function initializeRepository(record: RepositoryRecord): Promise<vo
     if (!(await insertRepositoryFiles(repositoryId, flatTree))) {
       return await fail("Unable to store repository files. Please try again.");
     }
-    await advance({ status: "completed", ...initializationStage("completed") });
+    if (await advance({ status: "completed", ...initializationStage("completed") })) {
+      setImmediate(() => {
+        void startRepositoryIndexing(repositoryId, owner, name, flatTree).catch(() => {
+          console.error("Repository indexing failed unexpectedly.", { repositoryId });
+        });
+      });
+    }
   } catch {
     console.error("Repository initialization failed.", { repositoryId, currentStage: current.currentStage });
     await fail("Repository initialization failed unexpectedly. Please try again.");

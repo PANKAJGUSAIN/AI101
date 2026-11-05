@@ -133,6 +133,10 @@ export async function createRepository(
     flatTree: null,
     tree: null,
     treeTruncated: false,
+    indexingStatus: "pending",
+    indexingStage: "pending",
+    indexingProgress: 0,
+    indexingError: null,
   };
 
   const inserted = await insertRepository(repository);
@@ -176,6 +180,10 @@ export async function getRepositoryInitializationStatus(
     status: record.status,
     currentStage: record.currentStage,
     progress: record.progress,
+    ...(record.indexingStatus === undefined ? {} : { indexingStatus: record.indexingStatus }),
+    ...(record.indexingStage === undefined ? {} : { indexingStage: record.indexingStage }),
+    ...(record.indexingProgress === undefined ? {} : { indexingProgress: record.indexingProgress }),
+    ...(record.indexingError === undefined ? {} : { indexingError: record.indexingError }),
   };
 
   if (record.repository) {

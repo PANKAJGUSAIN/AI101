@@ -1,5 +1,11 @@
 import type { RepositoryMetadata, RepositoryTreeEntry } from "../github";
+import type { IndexingBudget } from "../rag/files/selection/types";
+import type { executeRepositoryEmbeddings } from "../rag/execution/embedding-orchestration";
+import type { prepareRepositoryEmbeddings } from "../rag/embeddings/preparation";
+import type { prepareRepositoryFiles } from "../rag/files/selection";
+import type { processRepositoryFiles } from "../rag/files/processing";
 import type { stageProgress } from "./constants";
+import type { claimRepositoryIndexing, persistRepositoryChunks, updateRepositoryIndexing } from "./store";
 import type { RepositoryTreeNode } from "./tree";
 
 export interface ParsedRepositoryUrl {
@@ -15,7 +21,34 @@ export type RepositoryInitializationState =
 
 export type RepositoryInitializationStage = keyof typeof stageProgress | "failed";
 
-export interface RepositoryRecord {
+export type RepositoryIndexingStatus = "pending" | "indexing" | "completed" | "partial" | "failed";
+export type RepositoryIndexingStage =
+  | "pending" | "preparing_files" | "processing_files" | "preparing_embeddings"
+  | "generating_embeddings" | "persisting_chunks" | "completed" | "partial" | "failed";
+
+export interface RepositoryIndexingState {
+  indexingStatus: RepositoryIndexingStatus;
+  indexingStage: RepositoryIndexingStage;
+  indexingProgress: number;
+  indexingError: string | null;
+}
+
+export type ClaimRepositoryIndexingResult =
+  | { ok: true; claimed: boolean }
+  | { ok: false; statusCode: 500; message: string };
+
+export interface RepositoryIndexingDependencies {
+  claimRepositoryIndexing: typeof claimRepositoryIndexing;
+  updateRepositoryIndexing: typeof updateRepositoryIndexing;
+  prepareRepositoryFiles: typeof prepareRepositoryFiles;
+  processRepositoryFiles: typeof processRepositoryFiles;
+  prepareRepositoryEmbeddings: typeof prepareRepositoryEmbeddings;
+  executeRepositoryEmbeddings: typeof executeRepositoryEmbeddings;
+  persistRepositoryChunks: typeof persistRepositoryChunks;
+  budget: IndexingBudget;
+}
+
+export interface RepositoryRecord extends Partial<RepositoryIndexingState> {
   repositoryId: string;
   owner: string;
   name: string;
@@ -84,7 +117,7 @@ export type PersistRepositoryChunksResult =
   | { ok: true; data: RepositoryChunkPersistenceData }
   | { ok: false; statusCode: 400 | 404 | 409 | 500; message: string; data: RepositoryChunkPersistenceData };
 
-export interface RepositoryStatusResponse {
+export interface RepositoryStatusResponse extends Partial<RepositoryIndexingState> {
   repositoryId: string;
   status: RepositoryInitializationState;
   currentStage: RepositoryInitializationStage;

@@ -11,7 +11,7 @@ const { getRepositoryFromDatabase } =
 
 const repositoryId = "123e4567-e89b-42d3-a456-426614174000";
 const repositoryUrl = "https://github.com/owner/repo";
-const columns = "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error";
+const columns = "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error,indexing_status,indexing_stage,indexing_progress,indexing_error";
 const lookupError = { ok: false, statusCode: 500, message: "Unable to retrieve repository. Please try again later." };
 const sensitiveMessage = "sensitive database detail synthetic-test-secret";
 
@@ -111,6 +111,19 @@ test("accepts null metadata and tree SHA and preserves a stored error", async (t
   assert.equal(result.data.repository, null);
   assert.equal(result.data.treeSha, null);
   assert.equal(result.data.error, "Initialization failed.");
+});
+
+test("parses and validates indexing fields independently from initialization fields", async (t) => {
+  let databaseRow: Record<string, unknown> = { ...row(), indexing_status: "partial", indexing_stage: "persisting_chunks", indexing_progress: 85, indexing_error: "safe" };
+  mockLookup(t, async () => json([databaseRow]));
+  const result = await getRepositoryFromDatabase(repositoryId);
+  assert.ok(result.ok);
+  assert.deepEqual([result.data.indexingStatus, result.data.indexingStage, result.data.indexingProgress, result.data.indexingError],
+    ["partial", "persisting_chunks", 85, "safe"]);
+  for (const change of [{ indexing_status: "unknown" }, { indexing_stage: "unknown" }, { indexing_progress: 101 }, { indexing_error: 1 }]) {
+    databaseRow = { ...row(), ...change };
+    assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
+  }
 });
 
 test("returns 404 for zero rows without treating it as a database error", async (t) => {

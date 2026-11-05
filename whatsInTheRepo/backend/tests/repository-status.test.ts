@@ -166,6 +166,15 @@ test("returns initializing status and available metadata without fetching files"
   assert.deepEqual(calls, [{ path: "/rest/v1/repositories", method: "GET", offset: null }]);
 });
 
+test("exposes indexing fields without changing repository browsing status", async (t) => {
+  mockDatabase(t, { row: { ...databaseRow(), indexing_status: "partial", indexing_stage: "persisting_chunks", indexing_progress: 85, indexing_error: null } });
+  const result = await getRepositoryInitializationStatus(repositoryId);
+  assert.ok(result.ok);
+  assert.deepEqual([result.data.indexingStatus, result.data.indexingStage, result.data.indexingProgress, result.data.indexingError],
+    ["partial", "persisting_chunks", 85, null]);
+  assert.equal(result.data.status, "initializing");
+});
+
 test("returns failed status and stored error without fetching files", async (t) => {
   const options: Options = { row: { ...databaseRow("failed", "failed", 80), error: "Stored failure" } };
   const { calls } = mockDatabase(t, options);
