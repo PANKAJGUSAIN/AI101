@@ -11,6 +11,7 @@ export {
   getRepositoryFromDatabase,
   getRepositoryFilesFromDatabase,
   getRepositoryFilesByPaths,
+  persistRepositoryChunks,
 } from "./store";
 export { buildRepositoryTree } from "./tree";
 export type {
@@ -33,6 +34,11 @@ export type {
   RepositoryFileContentSuccess,
   RepositoryFileContentsResponse,
   RepositoryFileSelection,
+  PersistedRepositoryChunk,
+  PersistRepositoryChunksResult,
+  RepositoryChunkPersistenceData,
+  RepositoryChunkPersistenceFailure,
+  RepositoryChunkPersistenceFailureReason,
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";

@@ -46,6 +46,44 @@ export type GetRepositoryFilesByPathsResult =
   | { ok: true; data: RepositoryTreeEntry[] }
   | { ok: false; statusCode: 500; message: string };
 
+export type RepositoryChunkPersistenceFailureReason =
+  | "invalid_repository_id"
+  | "invalid_input"
+  | "invalid_chunk"
+  | "invalid_vector"
+  | "duplicate_input_index"
+  | "duplicate_chunk"
+  | "missing_file_mapping"
+  | "file_mapping_mismatch"
+  | "lookup_failed"
+  | "database_write_failed"
+  | "unconfirmed_write";
+
+export interface PersistedRepositoryChunk {
+  inputIndex: number;
+  fileId: string;
+  filePath: string;
+  chunkIndex: number;
+  chunkId: string;
+}
+
+export interface RepositoryChunkPersistenceFailure {
+  inputIndex?: number;
+  filePath?: string;
+  chunkIndex?: number;
+  reason: RepositoryChunkPersistenceFailureReason;
+  message: string;
+}
+
+export interface RepositoryChunkPersistenceData {
+  persistedChunks: PersistedRepositoryChunk[];
+  failedChunks: RepositoryChunkPersistenceFailure[];
+}
+
+export type PersistRepositoryChunksResult =
+  | { ok: true; data: RepositoryChunkPersistenceData }
+  | { ok: false; statusCode: 400 | 404 | 409 | 500; message: string; data: RepositoryChunkPersistenceData };
+
 export interface RepositoryStatusResponse {
   repositoryId: string;
   status: RepositoryInitializationState;

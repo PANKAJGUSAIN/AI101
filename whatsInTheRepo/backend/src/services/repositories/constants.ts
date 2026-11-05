@@ -2,6 +2,7 @@ export const REPOSITORY_FILES_BATCH_SIZE = 500;
 export const REPOSITORY_FILES_READ_PAGE_SIZE = 500;
 export const REPOSITORY_FILES_LOOKUP_BATCH_SIZE = 50;
 export const MAX_CONCURRENT_FILE_FETCHES = 5;
+export const REPOSITORY_CHUNKS_BATCH_SIZE = 100;
 
 export const stageProgress = {
   fetching_metadata: 50,
@@ -22,4 +23,8 @@ export const messages = {
   persistence: "Unable to persist repository initialization. Please try again.",
   lookup: "Unable to retrieve repository. Please try again later.",
   filesLookup: "Unable to retrieve repository files. Please try again later.",
+  chunksInvalid: "Repository chunks contain invalid input.",
+  chunksMissing: "Repository file mappings were not found.",
+  chunksConflict: "Repository chunk mappings conflict with existing data.",
+  chunksPersistence: "Unable to persist repository chunks. Please try again later.",
 } as const;
