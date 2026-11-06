@@ -55,6 +55,39 @@ export interface RepositoryInitializationStatusResponse {
   error?: string
 }
 
+export type RepositoryIndexingStatus =
+  | 'pending'
+  | 'indexing'
+  | 'completed'
+  | 'partial'
+  | 'failed'
+
+export type RepositoryIndexingStage =
+  | 'pending'
+  | 'preparing_files'
+  | 'processing_files'
+  | 'preparing_embeddings'
+  | 'generating_embeddings'
+  | 'persisting_chunks'
+  | 'completed'
+  | 'partial'
+  | 'failed'
+
+export interface RepositoryIndexingEvent {
+  repositoryId: string
+  indexingStatus: RepositoryIndexingStatus
+  indexingStage: RepositoryIndexingStage
+  indexingProgress: number
+  indexingError: string | null
+}
+
+export type RepositoryIndexingConnection =
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'disconnected'
+  | 'closed'
+
 export interface RepositoryFileSelection {
   repositoryId: string
   path: string

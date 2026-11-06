@@ -12,6 +12,10 @@ import type {
 
 export const repositoriesApiUrl = 'http://localhost:5000/api/repositories'
 
+export function repositoryIndexingEventsUrl(repositoryId: string): string {
+  return `${repositoriesApiUrl}/${encodeURIComponent(repositoryId)}/indexing/events`
+}
+
 export async function fetchRepositoryInitializationStatus(
   repositoryId: string,
   signal?: AbortSignal,

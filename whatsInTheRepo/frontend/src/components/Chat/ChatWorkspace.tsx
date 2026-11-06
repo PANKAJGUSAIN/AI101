@@ -1,4 +1,7 @@
 import { useRepositoryHeaderData } from '../RepositoryHeader/RepositoryHeaderContext'
+import { getIndexingChatMessage } from '../RepositoryWorkspace/indexingPresentation'
+
+import type { RepositoryIndexingState } from '../../hooks/useRepositoryIndexing'
 
 import styles from "./ChatWorkspace.module.scss"
 
@@ -10,7 +13,7 @@ const suggestedQuestions = [
   { icon: '☷', text: 'Where is the API configuration defined?' },
 ]
 
-export function ChatWorkspace() {
+export function ChatWorkspace({ indexing }: { indexing: RepositoryIndexingState }) {
   const repository = useRepositoryHeaderData()
 
   return (
@@ -34,11 +37,16 @@ export function ChatWorkspace() {
           <span aria-hidden="true" className={styles.emptyStateIcon}>
             ✧
           </span>
-          <p className={styles.emptyStateEyebrow}>Repository ready</p>
+          <p className={styles.emptyStateEyebrow}>
+            {indexing.indexingStatus === 'completed' ? 'Repository ready' : 'Repository workspace'}
+          </p>
           <h1>Ask me anything about this codebase.</h1>
           <p className={styles.emptyStateDescription}>
             Get to know {repository.repositoryName} with answers grounded in
             source code.
+          </p>
+          <p className={styles.indexingMessage} role="status">
+            {getIndexingChatMessage(indexing.indexingStatus)}
           </p>
           <div className={styles.suggestionList}>
             <p className={styles.suggestionLabel}>Suggested questions</p>

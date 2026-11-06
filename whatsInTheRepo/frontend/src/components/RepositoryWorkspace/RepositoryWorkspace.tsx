@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { ChatWorkspace } from "../Chat";
@@ -6,6 +6,7 @@ import { CodeViewer } from "../CodeViewer";
 import { RepositoryExplorer } from "../RepositoryExplorer";
 import { RepositoryHeader } from "../RepositoryHeader";
 import { RepositoryProvider } from "../RepositoryHeader/RepositoryProvider";
+import { useRepositoryIndexing } from "../../hooks/useRepositoryIndexing";
 import { fetchRepositoryInitializationStatus } from "../../services/repositories";
 import { createWorkspaceRepositoryMetadata } from "./helper";
 
@@ -24,6 +25,7 @@ export function RepositoryWorkspace() {
     repositoryId: string;
     message: string;
   } | null>(null);
+  const indexing = useRepositoryIndexing(repoHash);
   const status =
     repositoryData?.repositoryId === repoHash
       ? (repositoryData?.status ?? null)
@@ -32,6 +34,12 @@ export function RepositoryWorkspace() {
     status === null && loadFailure?.repositoryId === repoHash
       ? (loadFailure?.message ?? null)
       : null;
+  const repository = useMemo(
+    () => status?.repository && status.tree
+      ? createWorkspaceRepositoryMetadata(status.repository, status.tree)
+      : null,
+    [status],
+  );
 
   useEffect(() => {
     if (!repoHash) {
@@ -95,7 +103,7 @@ export function RepositoryWorkspace() {
     );
   }
 
-  if (!status.repository || !status.tree) {
+  if (!status.repository || !status.tree || !repository) {
     return (
       <main className={`rmPage ${styles.repositoryWorkspaceState}`}>
         <p role="alert">
@@ -106,11 +114,6 @@ export function RepositoryWorkspace() {
     );
   }
 
-  const repository = createWorkspaceRepositoryMetadata(
-    status.repository,
-    status.tree,
-  );
-
   return (
     <RepositoryProvider
       key={repoHash}
@@ -119,10 +122,10 @@ export function RepositoryWorkspace() {
       tree={status.tree}
     >
       <div className="rmPage appShell">
-        <RepositoryHeader />
+        <RepositoryHeader indexing={indexing} />
         <RepositoryExplorer />
         <CodeViewer />
-        <ChatWorkspace />
+        <ChatWorkspace indexing={indexing} />
       </div>
     </RepositoryProvider>
   );

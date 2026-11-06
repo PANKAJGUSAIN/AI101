@@ -23,25 +23,82 @@
   background: var(--witp-color-surface);
 }
 
-.repositoryStatus {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid var(--rm-border);
-  color: var(--rm-success);
-  background: var(--rm-card);
+.indexingStatus {
+  display: grid;
+  flex: 0 1 19rem;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--rm-secondary);
   font-size: 0.7rem;
-  font-weight: 650;
 }
 
-.repositoryStatus span {
+.indexingSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 650;
+
+  strong {
+    margin-left: auto;
+    color: var(--rm-text-accent);
+  }
+}
+
+.statusDot {
+  flex: 0 0 auto;
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 50%;
+  background: var(--rm-muted);
+}
+
+.completed .statusDot {
   background: var(--rm-success);
+}
+
+.completed .indexingSummary {
+  color: var(--rm-success);
+}
+
+.indexing .statusDot {
+  background: var(--rm-action);
+}
+
+.partial .statusDot,
+.failed .statusDot {
+  background: var(--rm-error);
+}
+
+.partial .indexingSummary,
+.failed .indexingSummary {
+  color: var(--rm-error);
+}
+
+.indexingProgress {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--rm-secondary);
+  font-size: 0.65rem;
+}
+
+.progressTrack {
+  overflow: hidden;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--rm-border);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--rm-action);
+    transition: width 180ms ease;
+  }
+}
+
+.indexingNotice {
+  color: var(--rm-secondary);
+  font-size: 0.65rem;
 }
 
 @media (max-width: 800px) {
