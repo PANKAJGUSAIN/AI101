@@ -2,6 +2,7 @@ import * as crypto from "node:crypto";
 
 import { isRecord } from "../../utils/validation";
 import { initializationStage, isValidRepositoryPathSegment, normalizeRepositoryId } from "./helper";
+import { repositoryIndexingEvent, subscribeRepositoryIndexing } from "./indexing-events";
 import { initializeRepository } from "./initialization";
 import {
   getRepositoryFilesFromDatabase,
@@ -15,7 +16,9 @@ import { messages } from "./constants";
 import type {
   CreateRepositoryResult,
   GetRepositoryStatusResult,
+  OpenRepositoryIndexingEventsResult,
   ParsedRepositoryUrl,
+  RepositoryIndexingEvent,
   RepositoryRecord,
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
@@ -213,4 +216,74 @@ export async function getRepositoryInitializationStatus(
   }
 
   return { ok: true, data };
+}
+
+export async function openRepositoryIndexingEvents(
+  repositoryId: string,
+  listener: (event: RepositoryIndexingEvent) => void,
+  signal?: AbortSignal,
+): Promise<OpenRepositoryIndexingEventsResult> {
+  const id = normalizeRepositoryId(repositoryId);
+  if (!id) return { ok: false, statusCode: 400, message: messages.invalidId };
+
+  let ready = false;
+  let closed = false;
+  let lastRevision = 0;
+  let lastState: RepositoryIndexingEvent | undefined;
+  let latest: { event: RepositoryIndexingEvent; revision: number } | undefined;
+  const remove = subscribeRepositoryIndexing(id, (notification) => {
+    if (closed || notification.revision <= lastRevision) return;
+    if (!ready) {
+      latest = notification;
+      return;
+    }
+    lastRevision = notification.revision;
+    deliver(notification.event);
+  });
+  const unsubscribe = () => {
+    closed = true;
+    remove();
+    signal?.removeEventListener("abort", unsubscribe);
+  };
+  if (signal?.aborted) {
+    unsubscribe();
+    return { ok: true, unsubscribe };
+  }
+  signal?.addEventListener("abort", unsubscribe, { once: true });
+
+  function deliver(event: RepositoryIndexingEvent): void {
+    const terminal = event.indexingStatus === "completed" || event.indexingStatus === "partial" || event.indexingStatus === "failed";
+    if (lastState && ((!terminal && event.indexingProgress < lastState.indexingProgress)
+      || (event.indexingStatus === lastState.indexingStatus && event.indexingStage === lastState.indexingStage
+        && event.indexingProgress === lastState.indexingProgress && event.indexingError === lastState.indexingError))) return;
+    lastState = event;
+    listener(event);
+  }
+
+  try {
+    const result = await getRepositoryFromDatabase(id);
+    if (closed) return { ok: true, unsubscribe };
+    if (!result.ok) {
+      unsubscribe();
+      return result;
+    }
+    const initial = repositoryIndexingEvent(id, result.data);
+    ready = true;
+    if (latest) {
+      lastRevision = latest.revision;
+      if (latest.event.indexingProgress >= initial.indexingProgress
+        || latest.event.indexingStatus === "completed" || latest.event.indexingStatus === "partial" || latest.event.indexingStatus === "failed") {
+        deliver(latest.event);
+      } else {
+        deliver(initial);
+      }
+    } else {
+      deliver(initial);
+    }
+    return { ok: true, unsubscribe };
+  } catch {
+    unsubscribe();
+    if (closed) return { ok: true, unsubscribe };
+    return { ok: false, statusCode: 500, message: messages.lookup };
+  }
 }

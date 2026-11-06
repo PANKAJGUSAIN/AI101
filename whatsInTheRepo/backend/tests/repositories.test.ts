@@ -201,8 +201,8 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
       }
       assert.equal(init?.method, "PATCH");
       assert.equal(url.searchParams.get("repository_id"), `eq.${id}`);
-      assert.equal(url.searchParams.get("select"), "repository_id");
       if ("indexing_status" in payload && !("current_stage" in payload)) {
+        assert.equal(url.searchParams.get("select"), "repository_id,indexing_status,indexing_stage,indexing_progress,indexing_error");
         indexingClaims.push(payload);
         if (options.pauseIndexingClaim) {
           indexingClaimPaused.resolve();
@@ -210,6 +210,7 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
         }
         return json([]);
       }
+      assert.equal(url.searchParams.get("select"), "repository_id");
       updates.push(payload);
       const stage = String(payload.current_stage);
       events.push(stage);

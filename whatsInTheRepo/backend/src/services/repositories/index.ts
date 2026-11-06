@@ -1,8 +1,10 @@
 export {
   createRepository,
   getRepositoryInitializationStatus,
+  openRepositoryIndexingEvents,
   parseGitHubRepositoryUrl,
 } from "./service";
+export { publishRepositoryIndexingState, subscribeRepositoryIndexing } from "./indexing-events";
 export {
   fetchRepositoryFileContent,
   fetchRepositoryFileContents,
@@ -44,9 +46,11 @@ export type {
   RepositoryChunkPersistenceFailureReason,
   ClaimRepositoryIndexingResult,
   RepositoryIndexingDependencies,
+  RepositoryIndexingEvent,
   RepositoryIndexingStage,
   RepositoryIndexingState,
   RepositoryIndexingStatus,
+  OpenRepositoryIndexingEventsResult,
   RepositoryStatusResponse,
   RepositoryUrlValidationResult,
 } from "./types";

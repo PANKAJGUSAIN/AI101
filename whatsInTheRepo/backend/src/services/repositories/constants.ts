@@ -3,6 +3,7 @@ export const REPOSITORY_FILES_READ_PAGE_SIZE = 500;
 export const REPOSITORY_FILES_LOOKUP_BATCH_SIZE = 50;
 export const MAX_CONCURRENT_FILE_FETCHES = 5;
 export const REPOSITORY_CHUNKS_BATCH_SIZE = 100;
+export const INDEXING_SSE_HEARTBEAT_MS = 15_000;
 
 export const stageProgress = {
   fetching_metadata: 50,

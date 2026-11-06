@@ -33,6 +33,14 @@ export interface RepositoryIndexingState {
   indexingError: string | null;
 }
 
+export interface RepositoryIndexingEvent extends RepositoryIndexingState {
+  repositoryId: string;
+}
+
+export type OpenRepositoryIndexingEventsResult =
+  | { ok: true; unsubscribe: () => void }
+  | { ok: false; statusCode: 400 | 404 | 500; message: string };
+
 export type ClaimRepositoryIndexingResult =
   | { ok: true; claimed: boolean }
   | { ok: false; statusCode: 500; message: string };

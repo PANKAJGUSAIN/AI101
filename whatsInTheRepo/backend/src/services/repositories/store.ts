@@ -9,6 +9,7 @@ import {
   parseRepositoryDatabaseRecord,
   parseRepositoryTreeEntry,
 } from "./helper";
+import { publishRepositoryIndexingState } from "./indexing-events";
 
 import {
   indexingStageProgress,
@@ -179,21 +180,21 @@ export async function updateRepository(
 
 export async function claimRepositoryIndexing(repositoryId: string): Promise<ClaimRepositoryIndexingResult> {
   try {
+    const state: RepositoryIndexingState = {
+      indexingStatus: "indexing", indexingStage: "preparing_files",
+      indexingProgress: indexingStageProgress.preparing_files, indexingError: null,
+    };
     const { data, error } = await supabase.from("repositories")
-      .update({
-        indexing_status: "indexing",
-        indexing_stage: "preparing_files",
-        indexing_progress: indexingStageProgress.preparing_files,
-        indexing_error: null,
-      })
+      .update(indexingUpdateFields(state))
       .eq("repository_id", repositoryId)
       .eq("indexing_status", "pending")
-      .select("repository_id")
+      .select("repository_id,indexing_status,indexing_stage,indexing_progress,indexing_error")
       .maybeSingle();
     if (error) throw error;
     if (data === null || (Array.isArray(data) && data.length === 0)) return { ok: true, claimed: false };
     const row = Array.isArray(data) ? data.length === 1 ? data[0] : undefined : data;
     if (!isRecord(row) || row.repository_id !== repositoryId) throw new Error("Invalid indexing claim response.");
+    publishRepositoryIndexingState(repositoryId, persistedIndexingState(row, state));
     return { ok: true, claimed: true };
   } catch (error) {
     console.error("Failed to claim repository indexing.", { repositoryId, code: databaseErrorCode(error) });
@@ -211,15 +212,32 @@ export async function updateRepositoryIndexing(
     const { data, error } = await supabase.from("repositories")
       .update(fields)
       .eq("repository_id", repositoryId)
-      .select("repository_id")
+      .select("repository_id,indexing_status,indexing_stage,indexing_progress,indexing_error")
       .single();
     if (error) throw error;
     if (!isRecord(data) || data.repository_id !== repositoryId) throw new Error("Invalid indexing update response.");
+    let persisted = persistedIndexingState(data, state);
+    if (persisted.indexingStatus === undefined || persisted.indexingStage === undefined || persisted.indexingProgress === undefined) {
+      const current = await getRepositoryFromDatabase(repositoryId);
+      if (current.ok) persisted = current.data;
+    }
+    if (persisted.indexingStatus !== undefined && persisted.indexingStage !== undefined && persisted.indexingProgress !== undefined) {
+      publishRepositoryIndexingState(repositoryId, persisted);
+    }
     return true;
   } catch (error) {
     console.error("Failed to persist repository indexing status.", { repositoryId, code: databaseErrorCode(error) });
     return false;
   }
+}
+
+function persistedIndexingState(row: Record<string, unknown>, fallback: Partial<RepositoryIndexingState>): Partial<RepositoryIndexingState> {
+  return {
+    indexingStatus: typeof row.indexing_status === "string" ? row.indexing_status as RepositoryIndexingState["indexingStatus"] : fallback.indexingStatus,
+    indexingStage: typeof row.indexing_stage === "string" ? row.indexing_stage as RepositoryIndexingState["indexingStage"] : fallback.indexingStage,
+    indexingProgress: typeof row.indexing_progress === "number" ? row.indexing_progress : fallback.indexingProgress,
+    indexingError: row.indexing_error === null || typeof row.indexing_error === "string" ? row.indexing_error : fallback.indexingError,
+  };
 }
 
 export async function getRepositoryFromDatabase(
