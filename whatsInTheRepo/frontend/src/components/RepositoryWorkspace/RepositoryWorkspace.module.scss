@@ -1,18 +1,35 @@
 .repositoryWorkspaceState {
   display: grid;
-  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
-  padding: 2rem;
-}
+  padding: 1.5rem;
 
-.repositoryWorkspaceState p {
-  max-width: 32rem;
-  margin: 0;
-  color: var(--rm-secondary);
-  line-height: 1.6;
-  text-align: center;
-}
+  p {
+    max-width: 32rem;
+    margin: 0;
+    color: var(--rm-secondary);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
 
-.repositoryWorkspaceState [role='alert'] {
-  color: var(--rm-error);
+  [role="alert"] {
+    padding: 1rem 1.25rem;
+    border-left: 3px solid var(--rm-error);
+    color: var(--rm-error);
+    background: var(--rm-accent);
+  }
+
+  [role="status"] {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+
+    &::before {
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 3px solid var(--rm-action);
+      transform: rotate(45deg);
+      content: "";
+    }
+  }
 }

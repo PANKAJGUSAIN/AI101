@@ -8,13 +8,11 @@ import styles from "./LandingPage.module.scss";
 
 export function LandingPage() {
   return (
-    <main className="rmPage rmLanding">
+    <main className={`rmPage ${styles.landing}`}>
       <SiteHeader>
-        <nav aria-label="Main navigation" className="rmTopNav">
-          <a className="rmNavLink" href="#how-it-works">
-            How it works
-          </a>
-          <span className="rmNavLink rmNavStatic">Sign in</span>
+        <nav aria-label="Main navigation" className={styles.nav}>
+          <a href="#how-it-works">How it works</a>
+          <span>Sign in</span>
         </nav>
       </SiteHeader>
       <div className={styles.rmLandingContent}>

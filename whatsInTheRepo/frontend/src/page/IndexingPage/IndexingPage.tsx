@@ -178,8 +178,7 @@ export function IndexingPage() {
     <main className={`rmPage ${styles.rmIndexing}`}>
       <SiteHeader>
         <span className={styles.rmIndexingBadge}>
-          <span aria-hidden="true" />
-          Repository initialization
+          Repository indexing
         </span>
       </SiteHeader>
       <IndexingProgressCard error={error} status={status} />

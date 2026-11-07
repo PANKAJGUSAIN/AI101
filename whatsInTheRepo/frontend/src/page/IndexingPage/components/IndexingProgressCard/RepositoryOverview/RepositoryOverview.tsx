@@ -1,3 +1,5 @@
+import { GitBranch } from "lucide-react";
+
 import { GitHubIcon } from "../../../../../icons";
 
 import styles from "./RepositoryOverview.module.scss";
@@ -12,18 +14,13 @@ export function RepositoryOverview({
   repositoryName,
 }: RepositoryOverviewProps) {
   return (
-    <>
-      <div className={styles.rmIndexingIcon}>
-        <GitHubIcon />
-      </div>
-      <p className={styles.rmIndexingOverline}>Repository overview</p>
+    <header className={styles.overview}>
+      <GitHubIcon className={styles.icon} />
       <h1 id="rm-indexing-title">{repositoryName}</h1>
-      <p className={styles.rmIndexingBranch}>
-        <span className={styles.rmBranchGlyph} aria-hidden="true">
-          ⑂
-        </span>
+      <p>
+        <GitBranch aria-hidden="true" size={16} />
         Default branch <strong>{defaultBranch}</strong>
       </p>
-    </>
+    </header>
   );
 }

@@ -1,0 +1,78 @@
+:root {
+  font-family: var(--witp-font-family);
+  color: var(--witp-color-text);
+  background: var(--witp-color-background);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --rm-action: #d8125b;
+  --rm-editor: #2c2e39;
+  --rm-topbar: #252631;
+  --rm-canvas: #f8f6f8;
+  --rm-card: #ffffff;
+  --rm-accent: #fce7ef;
+  --rm-text: var(--rm-editor);
+  --rm-text-accent: #ab104a;
+  --rm-secondary: #53515e;
+  --rm-muted: #696473;
+  --rm-border: #e7dfe5;
+  --rm-success: #267a4f;
+  --rm-error: #9a3445;
+  --rm-outline: #b8b2bd;
+  --rm-on-dark: #e7e6ef;
+  --rm-dark-muted: #bcbbc8;
+  --rm-dark-accent: #ff9fc4;
+  --rm-dark-border: #484a58;
+
+  --witp-color-text: var(--rm-text);
+  --witp-color-muted: var(--rm-muted);
+  --witp-color-background: var(--rm-canvas);
+  --witp-color-surface: var(--rm-card);
+  --witp-color-input: var(--rm-canvas);
+  --witp-color-border: var(--rm-border);
+  --witp-color-border-strong: var(--rm-outline);
+  --witp-color-accent: var(--rm-action);
+  --witp-color-on-accent: var(--rm-card);
+  --witp-color-error: var(--rm-error);
+  --witp-font-family:
+    "Geist Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --rm-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --witp-sidebar-width: clamp(14rem, 19vw, 20rem);
+  --witp-explorer-width: clamp(19rem, 26vw, 28rem);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+:where(a, button, input):focus-visible {
+  outline: 3px solid var(--rm-action);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--rm-text);
+  background: #fbc6dc;
+}

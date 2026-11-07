@@ -1,6 +1,8 @@
+import { FolderTree, GitBranch, Search } from "lucide-react";
 import { useState } from "react";
 
 import { RepositoryTreeItem } from "./RepositoryTreeItem";
+
 import { useRepositoryWorkspaceData } from "../RepositoryHeader/RepositoryHeaderContext";
 
 import { filterRepositoryTree } from "./helper";
@@ -20,18 +22,16 @@ export function RepositoryExplorer() {
       className={styles.repositoryExplorer}
     >
       <header className={styles.repositoryExplorerHeader}>
-        <p className={styles.repositoryExplorerKicker}>Explorer</p>
-        <div className={styles.repositoryExplorerHeading}>
-          <h2>{repository.repositoryName}</h2>
-        </div>
+        <FolderTree aria-hidden="true" size={18} />
+        <h2>Explorer</h2>
       </header>
 
       <label className={styles.repositoryExplorerSearch}>
-        <span aria-hidden="true">⌕</span>
-        <span className={styles.visuallyHidden}>Filter repository files</span>
+        <Search aria-hidden="true" size={17} />
         <input
+          aria-label="Filter repository files"
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Find a file..."
+          placeholder="Find a file"
           type="search"
           value={query}
         />
@@ -60,8 +60,8 @@ export function RepositoryExplorer() {
       </nav>
 
       <footer className={styles.repositoryExplorerFooter}>
-        <span aria-hidden="true">⑂</span>
-        <span>Repository files</span>
+        <GitBranch aria-hidden="true" size={16} />
+        <span>{repository.defaultBranch}</span>
       </footer>
     </aside>
   );

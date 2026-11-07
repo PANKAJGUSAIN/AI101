@@ -1,35 +1,37 @@
 .repositoryHeader {
-  grid-column: 1 / 4;
-  display: grid;
-  align-content: start;
+  grid-column: 1 / -1;
   min-width: 0;
-  background: var(--witp-color-surface);
+  background: var(--rm-card);
+
+  > header {
+    min-height: 3.625rem;
+    padding-inline: 1.25rem;
+  }
 }
 
 .repositoryWorkspaceLabel {
-  color: var(--rm-card);
-  font-size: 0.78rem;
+  color: var(--rm-on-dark);
+  font-size: 0.875rem;
+  text-align: right;
 }
 
 .repositoryInfoBar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--witp-color-border);
-  background: var(--witp-color-surface);
+  gap: 0.8rem clamp(1rem, 3vw, 3.5rem);
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--rm-border);
 }
 
 .indexingStatus {
   display: grid;
-  flex: 0 1 19rem;
+  max-width: 19rem;
+  overflow-wrap: anywhere;
   gap: 0.2rem;
   min-width: 0;
   color: var(--rm-secondary);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
 }
 
 .indexingSummary {
@@ -78,7 +80,7 @@
   display: grid;
   gap: 0.15rem;
   color: var(--rm-secondary);
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
 }
 
 .progressTrack {
@@ -92,27 +94,32 @@
     height: 100%;
     border-radius: inherit;
     background: var(--rm-action);
-    transition: width 180ms ease;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: width 180ms ease;
+    }
   }
 }
 
 .indexingNotice {
   color: var(--rm-secondary);
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 1050px) {
+  .repositoryInfoBar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 1rem;
+  }
+
+  .indexingStatus {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
 }
 
 @media (max-width: 800px) {
-  .repositoryHeader {
-    grid-column: 1;
-  }
-
   .repositoryInfoBar {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 520px) {
-  .repositoryInfoBar {
-    padding: 0.75rem 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

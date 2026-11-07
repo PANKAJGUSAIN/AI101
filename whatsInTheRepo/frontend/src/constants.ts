@@ -45,3 +45,23 @@ export const RECENT_REPOSITORIES: RecentRepository[] = [
     status: 'Indexed',
   },
 ]
+
+export const REPOSITORY_EDITOR_THEME = {
+  base: 'vs-dark' as const,
+  inherit: true,
+  colors: {
+    'editor.background': '#2C2E39',
+    'editor.foreground': '#E7E6EF',
+    'editorLineNumber.foreground': '#BCBBC8',
+    'editorLineNumber.activeForeground': '#FF9FC4',
+    'editor.lineHighlightBackground': '#482F40',
+    'editor.selectionBackground': '#68435C',
+    'editorCursor.foreground': '#FF9FC4',
+  },
+  rules: [
+    { token: 'keyword', foreground: 'FF9FC4' },
+    { token: 'string', foreground: 'B1E3CB' },
+    { token: 'type.identifier', foreground: 'B1DAF3' },
+    { token: 'comment', foreground: 'BCBBC8' },
+  ],
+}

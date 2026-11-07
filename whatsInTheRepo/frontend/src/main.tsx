@@ -1,7 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.module.scss";
+
 import App from "./App";
+
+import "@fontsource-variable/geist";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "./index.scss";
 
 const rootElement = document.getElementById("root");
 

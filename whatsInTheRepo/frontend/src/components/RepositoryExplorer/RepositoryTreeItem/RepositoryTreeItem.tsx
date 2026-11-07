@@ -1,7 +1,9 @@
+import { ChevronDown, ChevronRight, Folder, FolderOpen } from "lucide-react";
 import { useState } from "react";
 
-import { getRepositoryFileIcon } from "../helper";
 import { useRepositoryWorkspaceData } from "../../RepositoryHeader/RepositoryHeaderContext";
+
+import { getRepositoryFileIcon } from "../helper";
 
 import type { RepositoryTreeNode } from "../../../types";
 
@@ -26,21 +28,20 @@ export function RepositoryTreeItem({
   const isExpanded = expandAll || isManuallyExpanded;
 
   if (node.type === "directory") {
+    const Chevron = isExpanded ? ChevronDown : ChevronRight;
+    const FolderIcon = isExpanded ? FolderOpen : Folder;
+
     return (
       <li className={styles.repositoryTreeNode}>
         <button
           aria-expanded={isExpanded}
-          className={`${styles.repositoryTreeButton} repositoryTreeDirectory`}
+          className={styles.repositoryTreeButton}
           onClick={() => setIsManuallyExpanded((expanded) => !expanded)}
           type="button"
         >
-          <span aria-hidden="true" className={styles.repositoryTreeChevron}>
-            {isExpanded ? "⌄" : "›"}
-          </span>
-          <span aria-hidden="true" className={styles.repositoryTreeFolderIcon}>
-            ▰
-          </span>
-          <span className={styles.repositoryTreeName}>{node.name}</span>
+          <Chevron aria-hidden="true" size={14} />
+          <FolderIcon aria-hidden="true" size={16} />
+          <span title={node.name}>{node.name}</span>
         </button>
         {isExpanded && node.children.length > 0 && (
           <ul className={styles.repositoryTreeChildren}>
@@ -77,7 +78,7 @@ export function RepositoryTreeItem({
         >
           {icon.label}
         </span>
-        <span className={styles.repositoryTreeName}>{node.name}</span>
+        <span title={node.name}>{node.name}</span>
       </button>
     </li>
   );

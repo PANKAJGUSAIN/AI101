@@ -1,172 +1,93 @@
-.rmRecentSection {
-  margin: 2.55rem 0 2.3rem;
-}
+.recent {
+  margin-block: clamp(2.5rem, 4vw, 4rem);
 
-.rmRecentHeading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.78rem;
+  h2,
+  h3,
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+  }
 
   h2 {
-    margin: 0;
-    color: var(--rm-editor);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
+    margin-bottom: 1rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
   }
-}
-
-.rmSectionEyebrow {
-  margin: 0 0 0.28rem;
-  color: var(--rm-muted);
-  font-size: 0.61rem;
-  font-weight: 650;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
-}
-
-.rmRecentCount {
-  padding-bottom: 0.12rem;
-  color: var(--rm-muted);
-  font-size: 0.67rem;
-}
-
-.rmRecentList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem;
-}
-
-.rmRecentItem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.6rem 0.5rem;
-  align-items: center;
-  min-width: 0;
-  padding: 0.78rem;
-  border: 1px solid var(--rm-border);
-  border-radius: 0.78rem;
-  background: rgb(255 255 255 / 68%);
-}
-
-.rmRecentIdentity {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
 
   h3 {
-    overflow: hidden;
-    margin: 0 0 0.12rem;
-    color: var(--rm-editor);
-    font-size: 0.74rem;
-    font-weight: 680;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 400;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+
+    strong {
+      color: var(--rm-text);
+      font-weight: 600;
+    }
+
+    svg {
+      flex: none;
+    }
   }
+}
 
-  p {
-    margin: 0;
-    color: var(--rm-muted);
-    font-size: 0.65rem;
+.item {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.2fr 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--rm-border);
+  color: var(--rm-secondary);
+  font-size: 0.875rem;
+
+  a {
+    padding: 0.75rem 0;
+    color: var(--rm-text-accent);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 }
 
-.rmRecentAvatar {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 0.58rem;
-  color: var(--rm-text-accent);
-  background: var(--rm-accent);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.rmRecentMeta {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  color: var(--rm-muted);
-  font-size: 0.6rem;
-}
-
-.rmIndexedStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+.status {
   color: var(--rm-success);
-  font-size: 0.62rem;
-  font-weight: 600;
-
-  span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--rm-success);
-  }
 }
 
-.rmReopenButton {
-  display: inline-flex;
-  grid-column: 2;
-  grid-row: 1;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0;
-  color: var(--rm-text-accent);
-  font-size: 0.64rem;
-  font-weight: 650;
-  text-decoration: none;
+@media (max-width: 680px) {
+  .item {
+    grid-template-columns: auto 1fr auto;
+    gap: 0.25rem 0.75rem;
+    padding-block: 1rem;
+    font-size: 0.8125rem;
 
-  &:hover {
-    color: var(--rm-action);
-  }
-}
+    h3 {
+      grid-column: 1 / 3;
+    }
 
-@media (max-width: 760px) {
-  .rmRecentList {
-    grid-template-columns: 1fr;
+    a {
+      grid-column: 3;
+      grid-row: 1 / 3;
+    }
   }
 
-  .rmRecentItem {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+  .status {
+    grid-row: 2;
+    grid-column: 1;
   }
 
-  .rmRecentMeta {
+  .language {
     grid-column: 2;
-    grid-row: 1;
-  }
-
-  .rmReopenButton {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-
-@media (max-width: 560px) {
-  .rmRecentSection {
-    margin-top: 2.1rem;
-  }
-
-  .rmRecentItem {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .rmRecentMeta {
-    grid-column: 1 / -1;
     grid-row: 2;
   }
 
-  .rmReopenButton {
-    grid-column: 2;
-    grid-row: 1;
+  .lastExplored {
+    grid-column: 1 / 3;
   }
 }

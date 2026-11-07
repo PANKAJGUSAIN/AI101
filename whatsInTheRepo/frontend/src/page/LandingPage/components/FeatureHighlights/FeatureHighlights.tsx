@@ -1,48 +1,39 @@
-import styles from "./FeatureHighlights.module.scss"
+import { FileCode2, MessageSquareText } from "lucide-react";
 
-const features = [
-  {
-    number: '01',
-    title: 'Ask anything',
-    description:
-      'Understand architecture, trace logic, and get answers grounded in your code.',
-    icon: '✳',
-  },
-  {
-    number: '02',
-    title: 'Explore structure',
-    description:
-      'Navigate folders, files, and relationships without losing your place.',
-    icon: '⌘',
-  },
-  {
-    number: '03',
-    title: 'Read with context',
-    description:
-      'See what a file does, how it connects, and where to look next.',
-    icon: '‹›',
-  },
-]
+import styles from "./FeatureHighlights.module.scss";
 
 export function FeatureHighlights() {
   return (
     <section
-      aria-label="How RepoMind helps you"
-      className={styles.rmFeatures}
+      aria-labelledby="rm-example-title"
+      className={styles.example}
       id="how-it-works"
     >
-      {features.map(({ number, title, description, icon }) => (
-        <article className={styles.rmFeatureCard} key={number}>
-          <div className={styles.rmFeatureTopline}>
-            <span className={styles.rmFeatureNumber}>{number}</span>
-            <span aria-hidden="true" className={styles.rmFeatureIcon}>
-              {icon}
-            </span>
-          </div>
-          <h2>{title}</h2>
-          <p>{description}</p>
-        </article>
-      ))}
+      <div className={styles.answer}>
+        <div className={styles.caption}>
+          <MessageSquareText aria-hidden="true" size={18} />
+          Example from RepoMind
+        </div>
+        <h2 id="rm-example-title">What happens when I submit a repository?</h2>
+        <p>
+          The form checks your GitHub URL, then opens the indexing page to
+          prepare the file tree.
+        </p>
+      </div>
+
+      <figure className={styles.excerpt}>
+        <figcaption>
+          <FileCode2 aria-hidden="true" size={18} />
+          LandingHero.tsx
+        </figcaption>
+        <pre>
+          <code>
+            <span data-line="22"><b>function</b> navigateToIndexing() {"{"}</span>
+            <mark data-line="23">{"  "}navigate(<em>"/indexing"</em>);</mark>
+            <span data-line="24">{"}"}</span>
+          </code>
+        </pre>
+      </figure>
     </section>
-  )
+  );
 }

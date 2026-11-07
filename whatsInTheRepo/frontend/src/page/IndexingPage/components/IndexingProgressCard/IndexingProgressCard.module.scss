@@ -1,28 +1,19 @@
 .rmIndexingCard {
-  width: min(100% - 2rem, 580px);
-  margin: clamp(2.2rem, 7vh, 4.5rem) auto 3rem;
-  padding: clamp(1.7rem, 5vw, 2.65rem) clamp(1.25rem, 5vw, 3rem) 1.7rem;
+  width: min(100% - 2rem, 49rem);
+  margin: clamp(1.5rem, 6vh, 4.5rem) auto;
+  padding: clamp(1.1rem, 4vw, 2.75rem);
   border: 1px solid var(--rm-border);
-  border-radius: 1.35rem;
+  border-radius: 1rem;
   background: var(--rm-card);
-  box-shadow: 0 12px 40px rgb(44 46 57 / 5%);
-  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .rmIndexingError {
-  margin: 1.65rem 0 0;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid #efc7d1;
-  border-radius: 0.65rem;
-  color: #9c2743;
-  background: #fff4f6;
-  font-size: 0.75rem;
-  text-align: left;
-}
-
-@media (max-width: 520px) {
-  .rmIndexingCard {
-    margin-top: 1.35rem;
-    padding-top: 1.5rem;
-  }
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border-left: 3px solid var(--rm-error);
+  color: var(--rm-error);
+  background: var(--rm-accent);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }

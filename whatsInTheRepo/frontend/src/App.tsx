@@ -6,7 +6,7 @@ import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { IndexingPage } from "./page/IndexingPage";
 import { LandingPage } from "./page/LandingPage";
 
-import "./App.module.scss";
+import "./App.scss";
 
 function App() {
   return (

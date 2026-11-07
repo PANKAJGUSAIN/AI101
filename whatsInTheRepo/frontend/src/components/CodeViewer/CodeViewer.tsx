@@ -1,8 +1,11 @@
-import Editor from "@monaco-editor/react"
-
-import styles from "./CodeViewer.module.scss"
+import Editor from '@monaco-editor/react'
+import { CodeXml, FileCode2, X } from 'lucide-react'
 
 import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
+
+import { REPOSITORY_EDITOR_THEME } from '../../constants'
+
+import styles from './CodeViewer.module.scss'
 
 function getLanguage(filePath: string): string {
   const extension = filePath.split('.').pop()?.toLowerCase()
@@ -46,7 +49,7 @@ export function CodeViewer() {
     <section aria-label="Code viewer" className={styles.codeViewer}>
       <header className={styles.codeViewerToolbar}>
         <div className={styles.codeViewerTitle}>
-          <span aria-hidden="true">‹›</span>
+          <CodeXml aria-hidden="true" size={19} />
           <h2>Code</h2>
         </div>
         <span className={styles.codeViewerLanguage}>
@@ -84,7 +87,7 @@ export function CodeViewer() {
                   onClick={() => onSelectFile(file.path)}
                   type="button"
                 >
-                  ×
+                  <X aria-hidden="true" size={15} />
                 </button>
               </span>
             ))}
@@ -100,16 +103,23 @@ export function CodeViewer() {
           ) : activeFileContent?.success ? (
             <div className={styles.codeViewerEditor}>
               <Editor
+                beforeMount={(monaco) => {
+                  monaco.editor.defineTheme('repomind', REPOSITORY_EDITOR_THEME)
+                }}
                 height="100%"
                 language={getLanguage(activeFile?.path ?? '')}
                 loading="Loading code editor..."
                 options={{
+                  fontFamily: '"IBM Plex Mono", monospace',
+                  fontSize: 14,
+                  lineHeight: 23,
+                  padding: { top: 14, bottom: 14 },
                   minimap: { enabled: false },
                   readOnly: true,
                   scrollBeyondLastLine: false,
                 }}
                 path={activeFile?.path}
-                theme="vs-dark"
+                theme="repomind"
                 value={activeFileContent.content}
               />
             </div>
@@ -125,8 +135,9 @@ export function CodeViewer() {
         </div>
       ) : (
         <div className={styles.codeViewerEmpty}>
-          <span aria-hidden="true">‹›</span>
-          <p>Select a file from the repository explorer to view it here.</p>
+          <FileCode2 aria-hidden="true" size={44} strokeWidth={1.4} />
+          <h3>Open a file</h3>
+          <p>Select a file in the explorer to read its source code here.</p>
         </div>
       )}
     </section>

@@ -1,12 +1,14 @@
 .codeViewer {
-  grid-column: 2;
-  grid-row: 2;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  color: #e5e7eb;
-  background: #111318;
+  color: var(--rm-on-dark);
+  background: var(--rm-editor);
+
+  @media (max-width: 800px) {
+    height: clamp(22rem, 60dvh, 48rem);
+  }
 }
 
 .codeViewerToolbar {
@@ -15,35 +17,31 @@
   justify-content: space-between;
   gap: 0.75rem;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: var(--rm-toolbar-height);
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid #282c34;
-  background: #171a21;
+  border-bottom: 1px solid var(--rm-dark-border);
+  background: var(--rm-topbar);
 }
 
 .codeViewerTitle {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-
-  > span {
-    color: #8f96a3;
-    font-size: 0.9rem;
-  }
+  gap: 0.6rem;
+  color: var(--rm-dark-accent);
 
   h2 {
     margin: 0;
-    color: #f2f3f5;
-    font-size: 0.8125rem;
-    font-weight: 650;
+    color: white;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
 }
 
 .codeViewerLanguage {
   min-width: 0;
   overflow: hidden;
-  color: #8f96a3;
-  font-size: 0.7rem;
+  color: var(--rm-dark-muted);
+  font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -51,139 +49,130 @@
 .codeViewerContent {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
 }
 
 .codeViewerBreadcrumb {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  padding: 0.7rem 1rem;
-  border-bottom: 1px solid #282c34;
-  color: #d9dde5;
-  font-size: 0.7rem;
-
+  min-width: 0;
+  border-bottom: 1px solid var(--rm-dark-border);
+  background: var(--rm-topbar);
+  font-size: 0.875rem;
 }
 
 .codeViewerFileTab {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.45rem;
-  border-radius: 0.25rem;
-  color: #d9dde5;
-  background: #242831;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0 0.35rem 0 0.9rem;
+  border-right: 1px solid var(--rm-dark-border);
+  color: var(--rm-dark-muted);
 
-  > button:last-child {
+  button {
+    min-height: 2.625rem;
     padding: 0;
     border: 0;
-    color: #8f96a3;
+    color: inherit;
     background: transparent;
     font: inherit;
     cursor: pointer;
-  }
 
-  > button:hover,
-  > button:focus-visible {
-    color: #ff3b7a;
+    &:last-child {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 1.875rem;
+    }
+
+    &:hover {
+      color: var(--rm-dark-accent);
+    }
+
+    &:focus-visible {
+      outline-color: var(--rm-dark-accent);
+      outline-offset: -3px;
+    }
   }
 }
 
 .codeViewerFileNameButton {
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .codeViewerFileTabActive {
-  border-top: 2px solid #ff2e70;
-  color: #ffffff;
-  background: #2b2f38;
+  box-shadow: inset 0 3px var(--rm-action);
+  color: white;
+  background: var(--rm-editor);
 }
 
 .codeViewerFileTooltip {
   position: absolute;
-  z-index: 1;
-  bottom: calc(100% + 0.35rem);
+  z-index: 2;
+  bottom: calc(100% + 0.25rem);
   left: 0;
   display: none;
   width: max-content;
-  max-width: 24rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.25rem;
-  color: #ffffff;
-  background: #171a21;
-  font-size: 0.65rem;
-  line-height: 1.3;
+  max-width: min(20rem, 70vw);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rm-dark-border);
+  border-radius: 0.375rem;
+  color: white;
+  background: var(--rm-topbar);
+  font: 0.8125rem / 1.45 var(--rm-mono);
+  overflow-wrap: anywhere;
   pointer-events: none;
-  white-space: normal;
 }
 
 .codeViewerFileTab:hover .codeViewerFileTooltip,
-.codeViewerFileTab:focus-within .codeViewerFileTooltip {
+.codeViewerFileTab:has(:focus-visible) .codeViewerFileTooltip {
   display: block;
 }
 
-.codeViewerEmpty {
+.codeViewerEmpty,
+.codeViewerState {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 0.65rem;
-  min-height: 12rem;
+  gap: 0.85rem;
+  min-height: 0;
   padding: 1.5rem;
-  color: #8f96a3;
+  overflow: auto;
+  color: var(--rm-dark-muted);
   text-align: center;
 
-  > span {
-    color: #ff3b7a;
+  svg {
+    color: var(--rm-dark-accent);
+  }
+
+  h3 {
+    margin: 0;
+    color: white;
     font-size: 1.5rem;
+    font-weight: 550;
+    letter-spacing: -0.035em;
   }
 
   p {
-    max-width: 22rem;
+    max-width: 32ch;
     margin: 0;
-    font-size: 0.78rem;
-    line-height: 1.5;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
   }
 
+  &[role="alert"] {
+    color: var(--rm-dark-accent);
+  }
 }
 
 .codeViewerEditor {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #111318;
-}
-
-.codeViewerState {
-  display: grid;
-  min-height: 0;
-  place-items: center;
-  padding: 1.5rem;
-  color: #8f96a3;
-  text-align: center;
-
-  p {
-    margin: 0;
-  }
-}
-
-.codeViewerEmpty {
-  background-image: linear-gradient(
-    rgb(255 46 112 / 8%) 1px,
-    transparent 1px
-  );
-  background-size: 100% 1.5rem;
-}
-
-@media (max-width: 800px) {
-  .codeViewer {
-    grid-column: 1;
-    grid-row: auto;
-    min-height: 20rem;
-    border-bottom: 1px solid var(--witp-color-border);
-  }
 }

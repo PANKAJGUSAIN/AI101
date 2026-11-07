@@ -1,42 +1,31 @@
 .repositoryMetadata {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  gap: clamp(0.8rem, 2vw, 2.5rem);
   margin: 0;
+
+  @media (max-width: 800px) {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
 }
 
 .repositoryMetadataItem {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
+  max-width: 15vw;
+  overflow-wrap: anywhere;
 
   dt {
-    &::before {
-      display: inline-block;
-      margin-right: 0.35rem;
-      color: var(--witp-color-border-strong);
-      content: '·';
-    }
-
-    color: var(--witp-color-muted);
-    font-size: 0.7rem;
-    white-space: nowrap;
+    color: var(--rm-muted);
+    font-size: 0.8125rem;
   }
 
   dd {
-    margin: 0;
-    color: var(--witp-color-text);
-    font-size: 0.7rem;
-    font-weight: 550;
-    overflow-wrap: anywhere;
-    white-space: nowrap;
+    margin: 0.2rem 0 0;
+    font-size: 0.875rem;
+    font-weight: 580;
   }
-}
 
-@media (max-width: 1000px) {
-  .repositoryMetadata {
-    flex-wrap: wrap;
-    gap: 0.35rem 0.75rem;
+  @media (max-width: 800px) {
+    max-width: 100%;
   }
 }

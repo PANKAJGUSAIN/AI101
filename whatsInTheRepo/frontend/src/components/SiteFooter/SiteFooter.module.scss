@@ -1,25 +1,24 @@
 .rmLandingFooter {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 56px;
-  padding: 0 clamp(1.25rem, 5vw, 4.5rem);
+  gap: 0.45rem;
+  margin-top: auto;
+  padding: 1.35rem var(--rm-gutter);
   border-top: 1px solid var(--rm-border);
-  color: var(--rm-muted);
-  font-size: 0.65rem;
+  color: var(--rm-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
 
-  span:last-child {
-    color: var(--rm-secondary);
+  span {
+    margin-left: auto;
+    color: var(--rm-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    text-align: right;
   }
 }
 
-@media (max-width: 560px) {
-  .rmLandingFooter {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.85rem 1rem;
-  }
+.mark {
+  width: 1.15rem;
+  height: 1.15rem;
 }

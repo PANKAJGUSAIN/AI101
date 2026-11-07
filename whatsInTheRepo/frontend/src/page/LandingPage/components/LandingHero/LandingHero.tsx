@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { GitHubIcon } from "../../../../icons";
+import { BranchGraph, GitHubIcon } from "../../../../icons";
 
 import { useRepositoryContext } from "../../../../context/RepositoryContext";
 
@@ -47,20 +47,14 @@ export function LandingHero() {
 
   return (
     <section aria-labelledby="rm-hero-title" className={styles.rmHero}>
-      <p className={styles.rmEyebrow}>
-        <span aria-hidden="true" className={styles.rmEyebrowDot} />
-        Your repository, understood
-      </p>
-      <h1 id="rm-hero-title">
-        Your Codebase.
-        <span>Smarter.</span>
-      </h1>
+      <h1 id="rm-hero-title">Explore a GitHub repository</h1>
       <p className={styles.rmHeroDescription}>
-        Chat with your GitHub repository, explore files, and uncover insights —
-        all in one place.
+        Browse files, trace how they connect, and read the code in context.
       </p>
 
       <form className={styles.rmRepositoryForm} noValidate onSubmit={handleSubmit}>
+        <BranchGraph className={styles.branchLeft} />
+        <BranchGraph className={styles.branchRight} />
         <label className={styles.rmVisuallyHidden} htmlFor="rm-repository-url">
           GitHub repository URL
         </label>
@@ -77,13 +71,12 @@ export function LandingHero() {
             setRepositoryUrl(event.currentTarget.value);
             setValidationMessage(null);
           }}
-          placeholder="Enter GitHub repository URL..."
+          placeholder="Paste a GitHub repository URL"
           type="url"
           value={repositoryUrl ?? ""}
         />
         <button className={styles.rmSubmitButton} type="submit">
           Analyze repository
-          <span aria-hidden="true">→</span>
         </button>
         {validationMessage && (
           <p
@@ -97,6 +90,7 @@ export function LandingHero() {
       </form>
 
       <div className={styles.rmSamples}>
+        <span>Try a sample</span>
         {SAMPLE_REPOSITORIES.map((repository) => (
           <button
             className={styles.rmSampleChip}

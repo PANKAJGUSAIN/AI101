@@ -1,3 +1,5 @@
+import { Check, X } from "lucide-react";
+
 import { getStagePresentation, stages } from "../helper";
 
 import type { RepositoryInitializationStatusResponse } from "../../../../../types";
@@ -34,11 +36,12 @@ export function InitializationStageList({
             key={title}
           >
             <span aria-hidden="true" className={styles.rmStageIndicator}>
-              {presentation.completed && "✓"}
+              {presentation.completed && <Check size={16} strokeWidth={2.5} />}
+              {presentation.className === "isFailed" && <X size={16} />}
               {presentation.current && <span className={styles.rmStageSpinner} />}
             </span>
             <span className={styles.rmStageCopy}>
-              <span className="rmStageTitle">{title}</span>
+              <span>{title}</span>
               <span className={styles.rmStageDescription}>
                 {repository ? "Repository metadata received." : description}
               </span>
@@ -80,7 +83,7 @@ export function InitializationStageList({
                       <dd>{repository.forksCount}</dd>
                     </div>
                   )}
-                  <div className={styles.rmStageMetadataLink}>
+                  <div>
                     <dt>GitHub</dt>
                     <dd>
                       <a

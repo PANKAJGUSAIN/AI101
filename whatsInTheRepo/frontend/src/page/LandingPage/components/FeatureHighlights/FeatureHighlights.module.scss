@@ -1,111 +1,131 @@
-.rmFeatures {
+.example {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: clamp(3.5rem, 7vw, 5.35rem);
-  scroll-margin-top: 1.5rem;
+  grid-template-columns: 0.95fr 1.05fr;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  background: var(--rm-card);
+  box-shadow: 0 0 0 1px var(--rm-border);
+  scroll-margin: 2rem;
 }
 
-.rmFeatureCard {
-  min-height: 157px;
-  padding: 1.22rem 1.25rem 1.1rem;
-  border: 1px solid var(--rm-border);
-  border-radius: 1rem;
-  background: var(--rm-card);
-  box-shadow: 0 3px 12px rgb(44 46 57 / 2.5%);
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
-
-  &:hover {
-    transform: translateY(-3px);
-    border-color: #e8c9d6;
-    box-shadow: 0 10px 24px rgb(44 46 57 / 7%);
-  }
+.answer {
+  align-self: center;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
 
   h2 {
-    margin: 0.62rem 0 0.45rem;
-    color: var(--rm-editor);
-    font-size: 0.96rem;
-    font-weight: 690;
-    letter-spacing: -0.025em;
+    max-width: 23ch;
+    margin: 1.15rem 0 0.75rem;
+    font-size: clamp(1.5rem, 2.15vw, 2rem);
+    font-weight: 610;
+    line-height: 1.15;
+    letter-spacing: -0.038em;
+    text-wrap: balance;
   }
 
   p {
-    max-width: 250px;
     margin: 0;
     color: var(--rm-secondary);
-    font-size: 0.72rem;
     line-height: 1.55;
+    text-wrap: pretty;
   }
 }
 
-.rmFeatureTopline {
+.caption,
+.excerpt figcaption {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  font-weight: 550;
 }
 
-.rmFeatureNumber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 23px;
-  padding: 0 0.45rem;
-  border-radius: 999px;
+.caption {
   color: var(--rm-text-accent);
-  background: var(--rm-accent);
-  font-size: 0.62rem;
-  font-weight: 700;
 }
 
-.rmFeatureIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 27px;
-  height: 27px;
-  border-radius: 0.55rem;
-  color: var(--rm-text-accent);
-  background: #fff7fa;
-  font-size: 0.9rem;
-  font-weight: 700;
+.excerpt {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  margin: 0;
+  color: var(--rm-on-dark);
+  background: var(--rm-editor);
+
+  figcaption {
+    padding: 1rem 1.65rem;
+    border-bottom: 1px solid var(--rm-dark-border);
+    background: var(--rm-topbar);
+
+    svg {
+      color: var(--rm-dark-accent);
+    }
+  }
+
+  pre {
+    align-self: center;
+    min-width: 0;
+    margin: 0;
+    padding-block: 1.5rem;
+    overflow-x: auto;
+  }
+
+  code {
+    display: grid;
+    min-width: max-content;
+    font: 400 clamp(0.8125rem, 1.22vw, 1rem) / 2.15 var(--rm-mono);
+  }
+
+  [data-line] {
+    padding-right: 1rem;
+
+    &::before {
+      display: inline-block;
+      width: 4.25rem;
+      color: var(--rm-dark-muted);
+      content: attr(data-line);
+      text-align: center;
+    }
+  }
+
+  b {
+    color: var(--rm-dark-accent);
+    font-weight: 400;
+  }
+
+  mark {
+    color: inherit;
+    background: #482f40;
+    box-shadow: inset 4px 0 var(--rm-action);
+  }
+
+  em {
+    color: #b1e3cb;
+    font-style: normal;
+  }
 }
 
-@media (max-width: 760px) {
-  .rmFeatures {
-    gap: 0.7rem;
+@media (max-width: 800px) {
+  .example {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .rmFeatureCard {
-    padding: 1rem;
-  }
-
-  .rmFeatureCard p {
-    font-size: 0.68rem;
+  .answer h2 {
+    max-width: none;
   }
 }
 
-@media (max-width: 560px) {
-  .rmFeatures {
-    grid-template-columns: 1fr;
-    margin-top: 3rem;
-  }
+@media (max-width: 440px) {
+  .excerpt {
+    code {
+      font-size: clamp(0.6875rem, 3.25vw, 0.875rem);
+    }
 
-  .rmFeatureCard {
-    min-height: 0;
-  }
+    [data-line]::before {
+      width: 2.5rem;
+    }
 
-  .rmFeatureCard p {
-    max-width: 340px;
-    font-size: 0.73rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rmFeatureCard {
-    transition: none;
+    figcaption {
+      padding: 0.875rem 1rem;
+    }
   }
 }

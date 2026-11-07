@@ -23,31 +23,27 @@ interface StagePresentation {
 export const stages: readonly StageDefinition[] = [
   {
     stage: "fetching_metadata",
-    title: "Fetching repository metadata",
-    description:
-      "Requesting the repository name, default branch, language, and other details from GitHub.",
-    waitingLabel: "Waiting for repository details...",
+    title: "Read repository details",
+    description: "Get the project name, language and default branch from GitHub.",
+    waitingLabel: "Getting details",
   },
   {
     stage: "fetching_tree_sha",
-    title: "Resolving the default branch tree SHA",
-    description:
-      "Looking up the default branch commit to get the tree SHA for the upcoming file-tree step.",
-    waitingLabel: "Waiting for the commit response...",
+    title: "Find the latest commit",
+    description: "Identify the version of the default branch to explore.",
+    waitingLabel: "Checking branch",
   },
   {
     stage: "fetching_file_tree",
-    title: "Fetching repository files",
-    description:
-      "Requesting the repository's recursive file tree from GitHub.",
-    waitingLabel: "Waiting for the repository file tree...",
+    title: "Read file paths",
+    description: "Get the list of files and folders in this version.",
+    waitingLabel: "Reading files",
   },
   {
     stage: "building_file_tree",
-    title: "Preparing repository structure",
-    description:
-      "The flat repository tree is ready for folder-structure processing.",
-    waitingLabel: "Waiting for folder-structure processing...",
+    title: "Build the file tree",
+    description: "Organize the paths into folders for the explorer.",
+    waitingLabel: "Organizing files",
   },
 ];
 
@@ -56,30 +52,30 @@ export function getProgressMessage(
   error: string | null,
 ): string {
   if (error) {
-    return "Repository initialization failed.";
+    return "Indexing stopped.";
   }
 
   if (status?.status === "completed") {
-    return "Repository information is ready.";
+    return "Your workspace is ready.";
   }
 
   if (status?.currentStage === "fetching_tree_sha") {
     if (status.progress >= 80) {
-      return "Tree SHA received; file-tree processing is next.";
+      return "Branch found. Reading file paths next.";
     }
 
-    return "Waiting for the default branch commit...";
+    return "Checking the default branch…";
   }
 
   if (status?.currentStage === "fetching_file_tree") {
-    return "Fetching the recursive repository file tree from GitHub...";
+    return "Reading the file list from GitHub…";
   }
 
   if (status?.currentStage === "building_file_tree") {
-    return "Repository file tree received; folder-structure processing is next.";
+    return "Building your repository explorer…";
   }
 
-  return "Waiting for repository metadata from GitHub...";
+  return "Connecting to GitHub…";
 }
 
 export function getStagePresentation(

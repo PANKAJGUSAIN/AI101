@@ -36,13 +36,12 @@ export function IndexingProgressCard({
         repositoryName={repositoryName}
       />
       <RepositoryProgress message={progressMessage} progress={progress} />
-      <InitializationStageList error={error} status={status} />
-
       {error && (
         <div className={styles.rmIndexingError} role="alert">
           {error}
         </div>
       )}
+      <InitializationStageList error={error} status={status} />
     </section>
   );
 }

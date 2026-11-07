@@ -1,226 +1,151 @@
 .chatWorkspace {
-  grid-column: 3;
-  grid-row: 2;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
   border-left: 1px solid var(--rm-border);
-  background: var(--rm-canvas);
+  background: var(--rm-card);
 
   @media (max-width: 800px) {
-    grid-column: 1;
-    grid-row: auto;
-    min-height: 70vh;
+    grid-template-rows: auto 1fr auto;
     border-left: 0;
-    border-bottom: 1px solid var(--rm-border);
   }
 }
 
 .chatToolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  gap: 0.6rem;
+  min-height: var(--rm-toolbar-height);
+  padding-inline: 1rem;
   border-bottom: 1px solid var(--rm-border);
-  background: var(--rm-card);
-}
 
-.chatBreadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--rm-muted);
-  font-size: 0.75rem;
+  svg {
+    color: var(--rm-text-accent);
+  }
 
   strong {
-    color: var(--rm-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  span {
+    margin-left: auto;
+    color: var(--rm-muted);
     font-size: 0.8125rem;
   }
 }
 
-.chatIcon {
-  color: var(--rm-action);
-  font-size: 1rem;
-}
+.chatBody {
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(1.5rem, 3vw, 3rem) clamp(1rem, 1.7vw, 1.75rem) 1rem;
+  overflow-wrap: anywhere;
 
-.breadcrumbDivider {
-  color: var(--rm-border);
-}
+  h1 {
+    margin: 0;
+    font-size: clamp(1.375rem, 1.8vw, 1.75rem);
+    font-weight: 610;
+    letter-spacing: -0.04em;
+  }
 
-.explorerToolbarTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--rm-border);
-  border-radius: 0.35rem;
-  color: var(--rm-text);
-  background: var(--rm-card);
-  font-size: 0.65rem;
+  p:not(.indexingMessage) {
+    margin: 0.45rem 0 1rem;
+    color: var(--rm-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
 
-  span {
+  h2 {
+    margin: 0 0 0.6rem;
     color: var(--rm-muted);
+    font-size: 0.8125rem;
+    font-weight: 550;
   }
 }
 
-.chatBody {
-  display: grid;
-  min-height: 0;
-  place-items: center;
-  overflow: auto;
-  padding: 2rem 1.25rem;
-}
-
-.emptyState {
-  width: min(100%, 38rem);
-  text-align: center;
-}
-
-.emptyStateIcon {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: 0 auto 0.75rem;
-  place-items: center;
-  border-radius: 0.85rem;
-  color: var(--rm-action);
-  background: var(--rm-accent);
-  font-size: 1.5rem;
-}
-
-.emptyStateEyebrow {
-  margin: 0 0 0.6rem;
-  color: var(--rm-text-accent);
-  font-size: 0.625rem;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.emptyState h1 {
-  margin: 0;
-  color: var(--rm-text);
-  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
-  letter-spacing: -0.035em;
-}
-
-.emptyStateDescription {
-  margin: 0.65rem 0 1.2rem;
-  color: var(--rm-muted);
-  font-size: 0.8125rem;
-  line-height: 1.55;
-}
-
 .indexingMessage {
-  margin: -0.6rem 0 1.2rem;
+  margin: 0 0 1.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--rm-action);
   color: var(--rm-secondary);
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .suggestionList {
-  display: grid;
-  gap: 0.35rem;
-  text-align: left;
-}
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-.suggestionLabel {
-  margin: 0 0 0.15rem;
-  color: var(--rm-muted);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.suggestionItem {
-  display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) 1rem;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2.15rem;
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--rm-border);
-  border-radius: 0.45rem;
-  color: var(--rm-text);
-  background: var(--rm-card);
-  font-size: 0.7rem;
-
-  > span:first-child,
-  .suggestionArrow {
-    color: var(--rm-action);
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--rm-border);
+    font-size: 0.9rem;
+    line-height: 1.45;
   }
 
-  .suggestionArrow {
-    justify-self: end;
-    color: var(--rm-muted);
+  svg {
+    margin-top: 0.12rem;
+    color: var(--rm-text-accent);
   }
 }
 
 .chatComposer {
-  padding: 0.6rem 1rem 0.45rem;
-  border-top: 1px solid var(--rm-border);
-  background: var(--rm-card);
+  padding: 1rem;
 }
 
 .composerInputRow {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.3rem;
-  border: 1px solid var(--rm-border);
-  border-radius: 0.55rem;
-  background: var(--rm-card);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 0.625rem;
+  border: 1px solid var(--rm-outline);
+  border-radius: 0.8rem;
+
+  &:focus-within {
+    border-color: var(--rm-action);
+    box-shadow: 0 0 0 3px var(--rm-accent);
+  }
 }
 
 .composerInput {
-  flex: 1;
+  width: 100%;
   min-width: 0;
-  padding: 0.45rem 0.35rem;
+  padding: 0.25rem;
   border: 0;
   outline: 0;
   color: var(--rm-text);
-  background: transparent;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
 
-  &:focus-visible {
-    outline: 2px solid var(--rm-action);
-    outline-offset: -1px;
+  @media (max-width: 800px) {
+    font-size: 1rem;
   }
 }
 
 .composerSendButton {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2rem;
-  padding: 0.35rem 0.65rem;
+  gap: 0.4rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.9rem;
   border: 0;
-  border-radius: 0.4rem;
-  color: #ffffff;
+  border-radius: 0.5rem;
+  color: #fff;
   background: var(--rm-action);
   font: inherit;
-  font-size: 0.7rem;
-  font-weight: 650;
-  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .composerHint {
-  margin: 0.35rem 0 0;
+  margin: 0.65rem 0 0;
   color: var(--rm-muted);
-  font-size: 0.6rem;
-}
-
-@media (max-width: 520px) {
-  .emptyState h1 {
-    font-size: 1.25rem;
-  }
-
-  .chatBody {
-    padding: 1.5rem 1rem;
-  }
+  font-size: 0.75rem;
+  line-height: 1.4;
 }

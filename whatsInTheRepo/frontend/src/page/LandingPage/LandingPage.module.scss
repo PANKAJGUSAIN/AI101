@@ -1,10 +1,43 @@
-.rmLandingContent {
-  width: min(100% - 2rem, 920px);
-  margin: 0 auto;
+.landing {
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
 }
 
-@media (max-width: 760px) {
-  .rmLandingContent {
-    width: min(100% - 2rem, 620px);
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3.5vw, 3rem);
+  font-size: clamp(0.8125rem, 1.25vw, 0.9375rem);
+  white-space: nowrap;
+
+  a {
+    padding-block: 0.75rem;
+    color: var(--rm-card);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--rm-dark-accent);
+    }
+  }
+
+  span {
+    color: var(--rm-dark-muted);
+  }
+}
+
+.rmLandingContent {
+  width: min(100% - 2 * var(--rm-gutter), 66rem);
+  margin-inline: auto;
+}
+
+@media (max-width: 360px) {
+  .landing {
+    --rm-gutter: 0.875rem;
+  }
+
+  .nav {
+    gap: 0.75rem;
+    font-size: 0.75rem;
   }
 }

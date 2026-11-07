@@ -1,70 +1,34 @@
-.rmIndexingIcon {
-  display: flex;
+.overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 1.15rem;
-  border-radius: 1.15rem;
-  color: #fff;
-  background: var(--rm-topbar);
-  box-shadow: 0 7px 14px rgb(37 38 49 / 14%);
+  gap: 0.5rem 0.8rem;
 
-  svg {
-    width: 29px;
-    height: 29px;
+  h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 3vw, 2rem);
+    font-weight: 620;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
   }
-}
 
-.rmIndexingOverline {
-  margin: 0 0 0.4rem;
-  color: var(--rm-muted);
-  font-size: 0.65rem;
-  font-weight: 670;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.rmIndexingCard h1 {
-  margin: 0;
-  color: var(--rm-editor);
-  font-size: clamp(1.45rem, 4vw, 1.85rem);
-  font-weight: 740;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
-
-  .rmIndexingSlash {
-    padding: 0 0.38rem;
-    color: #bbb5c0;
-    font-weight: 400;
+  p {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--rm-secondary);
+    font-size: 0.875rem;
   }
-}
-
-.rmIndexingBranch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.55rem 0 2.35rem;
-  color: var(--rm-secondary);
-  font-size: 0.73rem;
 
   strong {
-    padding: 0.2rem 0.48rem;
-    border: 1px solid var(--rm-border);
-    border-radius: 0.4rem;
-    color: var(--rm-editor);
-    font-size: 0.68rem;
-    font-weight: 600;
+    color: var(--rm-text);
+    font: 400 0.875rem var(--rm-mono);
   }
 }
 
-.rmBranchGlyph {
-  color: var(--rm-muted);
-  font-size: 0.9rem;
-}
-
-@media (max-width: 520px) {
-  .rmIndexingBranch {
-    margin-bottom: 1.7rem;
-  }
+.icon {
+  width: clamp(1.65rem, 3vw, 2.2rem);
 }

@@ -1,24 +1,20 @@
 .repositoryIdentity {
-  display: flex;
   min-width: 0;
-  align-items: flex-start;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.repositoryName {
-  flex: 0 0 auto;
-  margin: 0;
-  color: var(--witp-color-text);
-  font-size: 0.8125rem;
-  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.repositoryDescription {
-  min-width: 0;
+.repositoryName {
   margin: 0;
-  color: var(--witp-color-muted);
-  font-size: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+
+.repositoryDescription {
+  margin: 0.2rem 0 0;
+  color: var(--rm-secondary);
+  font-size: 0.875rem;
   line-height: 1.4;
+  max-height: 4.2em;
+  overflow: auto;
 }
