@@ -29,3 +29,9 @@
   height: 1.4em;
   color: var(--rm-dark-accent);
 }
+
+@media (max-width: 440px) {
+  .rmTopbar:has(nav) .rmBrand span {
+    display: none;
+  }
+}

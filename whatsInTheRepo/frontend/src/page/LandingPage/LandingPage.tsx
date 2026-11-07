@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { FeatureHighlights } from "./components/FeatureHighlights";
@@ -12,7 +14,8 @@ export function LandingPage() {
       <SiteHeader>
         <nav aria-label="Main navigation" className={styles.nav}>
           <a href="#how-it-works">How it works</a>
-          <span>Sign in</span>
+          <Link to="/signin">Sign in</Link>
+          <Link className={styles.signUp} to="/signup">Sign up</Link>
         </nav>
       </SiteHeader>
       <div className={styles.rmLandingContent}>

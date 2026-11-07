@@ -21,8 +21,16 @@
     }
   }
 
-  span {
-    color: var(--rm-dark-muted);
+  .signUp {
+    padding: 0.65rem 1.1rem;
+    border-radius: 0.5rem;
+    background: var(--rm-action);
+    font-weight: 600;
+
+    &:hover {
+      color: var(--rm-card);
+      background: var(--rm-text-accent);
+    }
   }
 }
 
