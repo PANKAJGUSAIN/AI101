@@ -3,9 +3,18 @@ name: whatsInTheRepo backend
 on:
   push:
     branches: [main]
+    paths:
+      - .github/workflows/whats-in-the-repo-backend.yml
+      - whatsInTheRepo/backend/**
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -15,17 +24,42 @@ jobs:
       run:
         working-directory: whatsInTheRepo/backend
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: whatsInTheRepo/backend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - name: Lint
         run: npm run lint
+      - name: Type-check
+        run: npm run typecheck
       - name: Run tests
         run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke-test compiled server
+        env:
+          PORT: 5100
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SECRET_KEY: ci-placeholder
+        run: |
+          node dist/server.js > "$RUNNER_TEMP/repomind-backend.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5100/api/health > "$RUNNER_TEMP/repomind-health.json" 2>/dev/null; then
+              node -e "const health = require(process.argv[1]); if (health.status !== 'ok') process.exit(1)" "$RUNNER_TEMP/repomind-health.json"
+              exit 0
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/repomind-backend.log"
+          exit 1

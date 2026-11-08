@@ -749,6 +749,13 @@ The `repository_chunks` table stores source chunks, line and symbol metadata, fi
 
 ## Testing and verification
 
+The backend GitHub Actions workflow runs on every pull request targeting `main`
+and on pushes to `main` when backend files or its workflow change. It installs
+from the lockfile, audits dependencies for high/critical vulnerabilities, lints,
+type-checks, runs the test suite, builds the application and checks the compiled
+server's health endpoint. The database tests use mocks; live verification remains
+separate and requires authorized credentials.
+
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
 Latest vector persistence milestone: **412 backend tests passed**, typecheck, build, lint, strict test typechecking and `git diff --check` passed (developer-reported; database tests mocked, not independently rerun).
