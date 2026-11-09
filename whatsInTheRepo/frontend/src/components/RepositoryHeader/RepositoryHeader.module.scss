@@ -86,13 +86,11 @@
 .progressTrack {
   overflow: hidden;
   height: 0.25rem;
-  border-radius: 999px;
   background: var(--rm-border);
 
   span {
     display: block;
     height: 100%;
-    border-radius: inherit;
     background: var(--rm-action);
 
     @media (prefers-reduced-motion: no-preference) {

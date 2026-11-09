@@ -2,13 +2,11 @@
   overflow: hidden;
   height: 0.5rem;
   margin: 2rem 0 0.75rem;
-  border-radius: 1rem;
   background: var(--rm-border);
 
   span {
     display: block;
     height: 100%;
-    border-radius: inherit;
     background: var(--rm-action);
 
     @media (prefers-reduced-motion: no-preference) {

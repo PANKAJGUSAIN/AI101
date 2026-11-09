@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: clamp(1rem, 3.5vw, 3rem);
-  font-size: clamp(0.8125rem, 1.25vw, 0.9375rem);
+  font-size: 0.875rem;
   white-space: nowrap;
 
   a {
@@ -23,7 +23,6 @@
 
   .signUp {
     padding: 0.65rem 1.1rem;
-    border-radius: 0.5rem;
     background: var(--rm-action);
     font-weight: 600;
 
