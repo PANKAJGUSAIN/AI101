@@ -282,8 +282,10 @@ export async function openRepositoryIndexingEvents(
     }
     return { ok: true, unsubscribe };
   } catch {
+    const wasClosed = closed || signal?.aborted === true;
     unsubscribe();
-    if (closed) return { ok: true, unsubscribe };
+    if (wasClosed) return { ok: true, unsubscribe };
+    console.error("Failed to open repository indexing events.", { repositoryId: id });
     return { ok: false, statusCode: 500, message: messages.lookup };
   }
 }

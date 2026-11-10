@@ -8,6 +8,16 @@ import type { RepositoryIndexingEvent, RepositoryIndexingState } from "../src/se
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_SECRET_KEY = "synthetic-test-secret";
 
+const storePath = require.resolve("../src/services/repositories/store");
+const store = require(storePath) as typeof import("../src/services/repositories/store");
+const storeModule = require.cache[storePath];
+assert.ok(storeModule);
+let lookupOverride: typeof store.getRepositoryFromDatabase | undefined;
+storeModule.exports = {
+  ...store,
+  getRepositoryFromDatabase: (id: string) => lookupOverride ? lookupOverride(id) : store.getRepositoryFromDatabase(id),
+};
+
 const { app } = require("../src/app") as typeof import("../src/app");
 const { claimRepositoryIndexing, updateRepositoryIndexing } =
   require("../src/services/repositories/store") as typeof import("../src/services/repositories/store");
@@ -49,8 +59,9 @@ function mockDatabase(t: TestContext, handler: (url: URL, init?: RequestInit) =>
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
 }
 
 async function server(t: TestContext): Promise<string> {
@@ -138,6 +149,46 @@ test("removes an event subscription when a connection aborts during its initial 
   const opened = await pending;
   assert.ok(opened.ok);
   assert.equal(events.length, 0);
+});
+
+test("returns a safe 500 and cleans up when the initial database lookup unexpectedly throws", async (t) => {
+  const diagnostics: unknown[][] = [];
+  t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
+  const calls: string[] = [];
+  lookupOverride = async (id) => {
+    calls.push(id);
+    throw new Error("sensitive lookup failure");
+  };
+  t.after(() => { lookupOverride = undefined; });
+  const events: RepositoryIndexingEvent[] = [];
+
+  assert.deepEqual(await openRepositoryIndexingEvents(firstId, (event) => events.push(event)), {
+    ok: false, statusCode: 500, message: "Unable to retrieve repository. Please try again later.",
+  });
+  assert.deepEqual(calls, [firstId]);
+  publishRepositoryIndexingState(firstId, state(firstId, { indexingProgress: 30 }));
+  assert.deepEqual(events, []);
+  assert.deepEqual(diagnostics, [["Failed to open repository indexing events.", { repositoryId: firstId }]]);
+});
+
+test("returns success if the connection aborts before an unexpected initial lookup rejection", async (t) => {
+  const started = deferred<void>();
+  const gate = deferred<never>();
+  lookupOverride = () => { started.resolve(); return gate.promise; };
+  t.after(() => { lookupOverride = undefined; });
+  const controller = new AbortController();
+  const events: RepositoryIndexingEvent[] = [];
+  const pending = openRepositoryIndexingEvents(firstId, (event) => events.push(event), controller.signal);
+  await started.promise;
+  controller.abort();
+  gate.reject(new Error("lookup rejected after abort"));
+
+  const opened = await pending;
+  assert.ok(opened.ok);
+  if (!opened.ok) return;
+  publishRepositoryIndexingState(firstId, state(firstId, { indexingProgress: 30 }));
+  assert.deepEqual(events, []);
+  opened.unsubscribe();
 });
 
 test("supports independent subscriptions, reconnection and idempotent cleanup", async (t) => {
