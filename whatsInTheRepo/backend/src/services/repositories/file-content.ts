@@ -21,6 +21,7 @@ export async function fetchRepositoryFileContent(
   }
 
   const normalizedPath = filePath.trim();
+
   if (normalizedPath.length === 0) {
     return fileFailure(filePath, "File path is required.");
   }
@@ -28,6 +29,7 @@ export async function fetchRepositoryFileContent(
   const result = await fetchRepositoryFileContents(repositoryId, [
     { repositoryId, path: normalizedPath },
   ]);
+
   if (!result.ok) {
     return fileFailure(
       normalizedPath,
@@ -51,6 +53,7 @@ export async function fetchRepositoryFileContents(
   }
 
   const normalizedRepositoryId = normalizeRepositoryId(repositoryId);
+
   if (!normalizedRepositoryId) {
     return {
       ok: false,
@@ -60,6 +63,7 @@ export async function fetchRepositoryFileContents(
   }
 
   const validation = parseRepositoryFileContentsRequest(body, normalizedRepositoryId);
+
   if (!validation.valid) {
     return {
       ok: false,
@@ -69,11 +73,13 @@ export async function fetchRepositoryFileContents(
   }
 
   const result = await getRepositoryFromDatabase(normalizedRepositoryId);
+
   if (!result.ok) {
     return result;
   }
 
   const record = result.data;
+
   if (record.status !== "completed") {
     return {
       ok: false,
@@ -83,13 +89,12 @@ export async function fetchRepositoryFileContents(
   }
 
   const lookup = await getRepositoryFilesByPaths(record.repositoryId, validation.data);
+
   if (!lookup.ok) {
     return lookup;
   }
 
-  const filesByPath = new Map(
-    lookup.data.map((entry) => [entry.path, entry]),
-  );
+  const filesByPath = new Map(lookup.data.map((entry) => [entry.path, entry]));
   const paths = validation.data;
   const files: RepositoryFileContentResult[] = [];
   let nextIndex = 0;
@@ -98,11 +103,13 @@ export async function fetchRepositoryFileContents(
     while (nextIndex < paths.length) {
       const index = nextIndex++;
       const path = paths[index];
+
       files[index] = await fetchRepositoryFileContentFromEntry(record, path, filesByPath.get(path));
     }
   }
 
   const workerCount = Math.min(MAX_CONCURRENT_FILE_FETCHES, paths.length);
+
   await Promise.all(Array.from({ length: workerCount }, fetchNextFiles));
 
   return { ok: true, data: { files } };
@@ -121,8 +128,7 @@ function parseRepositoryFileContentsRequest(
   if (!selectedFiles) {
     return {
       valid: false,
-      message:
-        "Request body must be a selected-files array or an object with a files array.",
+      message: "Request body must be a selected-files array or an object with a files array.",
     };
   }
 
@@ -134,6 +140,7 @@ function parseRepositoryFileContentsRequest(
   }
 
   const paths: string[] = [];
+
   for (const file of selectedFiles) {
     if (!isRecord(file)) {
       return {
@@ -176,11 +183,7 @@ async function fetchRepositoryFileContentFromEntry(
   }
 
   try {
-    const blobResult = await fetchGitHubBlob(
-      record.owner,
-      record.name,
-      entry.sha,
-    );
+    const blobResult = await fetchGitHubBlob(record.owner, record.name, entry.sha);
 
     if (!blobResult.ok) {
       return fileFailure(filePath, blobResult.message);
@@ -192,17 +195,14 @@ async function fetchRepositoryFileContentFromEntry(
       success: true,
     };
   } catch {
-    console.error("Failed to fetch repository file content.", { repositoryId: record.repositoryId });
-    return fileFailure(
-      filePath,
-      "Unable to fetch file content. Please try again later.",
-    );
+    console.error("Failed to fetch repository file content.", {
+      repositoryId: record.repositoryId,
+    });
+
+    return fileFailure(filePath, "Unable to fetch file content. Please try again later.");
   }
 }
 
-function fileFailure(
-  path: string,
-  error: string,
-): RepositoryFileContentResult {
+function fileFailure(path: string, error: string): RepositoryFileContentResult {
   return { path, success: false, error };
 }

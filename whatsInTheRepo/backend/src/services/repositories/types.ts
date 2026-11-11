@@ -5,7 +5,11 @@ import type { prepareRepositoryEmbeddings } from "../rag/embeddings/preparation"
 import type { prepareRepositoryFiles } from "../rag/files/selection";
 import type { processRepositoryFiles } from "../rag/files/processing";
 import type { stageProgress } from "./constants";
-import type { claimRepositoryIndexing, persistRepositoryChunks, updateRepositoryIndexing } from "./store";
+import type {
+  claimRepositoryIndexing,
+  persistRepositoryChunks,
+  updateRepositoryIndexing,
+} from "./store";
 import type { RepositoryTreeNode } from "./tree";
 
 export interface ParsedRepositoryUrl {
@@ -14,17 +18,21 @@ export interface ParsedRepositoryUrl {
   repositoryUrl: string;
 }
 
-export type RepositoryInitializationState =
-  | "initializing"
-  | "completed"
-  | "failed";
+export type RepositoryInitializationState = "initializing" | "completed" | "failed";
 
 export type RepositoryInitializationStage = keyof typeof stageProgress | "failed";
 
 export type RepositoryIndexingStatus = "pending" | "indexing" | "completed" | "partial" | "failed";
 export type RepositoryIndexingStage =
-  | "pending" | "preparing_files" | "processing_files" | "preparing_embeddings"
-  | "generating_embeddings" | "persisting_chunks" | "completed" | "partial" | "failed";
+  | "pending"
+  | "preparing_files"
+  | "processing_files"
+  | "preparing_embeddings"
+  | "generating_embeddings"
+  | "persisting_chunks"
+  | "completed"
+  | "partial"
+  | "failed";
 
 export interface RepositoryIndexingState {
   indexingStatus: RepositoryIndexingStatus;
@@ -42,8 +50,7 @@ export type OpenRepositoryIndexingEventsResult =
   | { ok: false; statusCode: 400 | 404 | 500; message: string };
 
 export type ClaimRepositoryIndexingResult =
-  | { ok: true; claimed: boolean }
-  | { ok: false; statusCode: 500; message: string };
+  { ok: true; claimed: boolean } | { ok: false; statusCode: 500; message: string };
 
 export interface RepositoryIndexingDependencies {
   claimRepositoryIndexing: typeof claimRepositoryIndexing;
@@ -80,12 +87,10 @@ export type GetRepositoryFromDatabaseResult =
   | { ok: false; statusCode: 404 | 500; message: string };
 
 export type GetRepositoryFilesFromDatabaseResult =
-  | { ok: true; data: RepositoryTreeEntry[] }
-  | { ok: false; statusCode: 500; message: string };
+  { ok: true; data: RepositoryTreeEntry[] } | { ok: false; statusCode: 500; message: string };
 
 export type GetRepositoryFilesByPathsResult =
-  | { ok: true; data: RepositoryTreeEntry[] }
-  | { ok: false; statusCode: 500; message: string };
+  { ok: true; data: RepositoryTreeEntry[] } | { ok: false; statusCode: 500; message: string };
 
 export type RepositoryChunkPersistenceFailureReason =
   | "invalid_repository_id"
@@ -123,7 +128,12 @@ export interface RepositoryChunkPersistenceData {
 
 export type PersistRepositoryChunksResult =
   | { ok: true; data: RepositoryChunkPersistenceData }
-  | { ok: false; statusCode: 400 | 404 | 409 | 500; message: string; data: RepositoryChunkPersistenceData };
+  | {
+      ok: false;
+      statusCode: 400 | 404 | 409 | 500;
+      message: string;
+      data: RepositoryChunkPersistenceData;
+    };
 
 export interface RepositoryStatusResponse extends Partial<RepositoryIndexingState> {
   repositoryId: string;
@@ -153,16 +163,14 @@ export interface RepositoryFileContentFailure {
 }
 
 export type RepositoryFileContentResult =
-  | RepositoryFileContentSuccess
-  | RepositoryFileContentFailure;
+  RepositoryFileContentSuccess | RepositoryFileContentFailure;
 
 export interface RepositoryFileContentsResponse {
   files: RepositoryFileContentResult[];
 }
 
 export type RepositoryUrlValidationResult =
-  | { valid: true; data: ParsedRepositoryUrl }
-  | { valid: false; message: string };
+  { valid: true; data: ParsedRepositoryUrl } | { valid: false; message: string };
 
 export type CreateRepositoryResult =
   | { ok: true; data: { repositoryId: string } }

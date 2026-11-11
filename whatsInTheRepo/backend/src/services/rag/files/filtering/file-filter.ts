@@ -9,9 +9,7 @@ import {
 import type { RepositoryTreeEntry } from "../../../github";
 import type { FileFilteringResult } from "./types";
 
-export function filterRepositoryFiles(
-  entries: RepositoryTreeEntry[],
-): FileFilteringResult {
+export function filterRepositoryFiles(entries: RepositoryTreeEntry[]): FileFilteringResult {
   const result: FileFilteringResult = { eligibleFiles: [], excludedFiles: [] };
 
   for (const entry of entries) {
@@ -46,6 +44,7 @@ export function filterRepositoryFiles(
 
     const extensionIndex = normalizedFilename.lastIndexOf(".");
     const extension = extensionIndex > 0 ? normalizedFilename.slice(extensionIndex) : "";
+
     if (ALLOWED_EXTENSIONS.has(extension)) {
       result.eligibleFiles.push(entry);
       continue;

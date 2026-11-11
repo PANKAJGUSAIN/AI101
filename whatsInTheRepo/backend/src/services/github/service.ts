@@ -26,7 +26,10 @@ export async function fetchGitHubBlob(
   sha: string,
 ): Promise<GitHubBlobResult> {
   const result = await fetchGitHubBlobBytes(owner, repository, sha);
-  if (!result.ok) return result;
+
+  if (!result.ok) {
+    return result;
+  }
 
   return {
     ok: true,
@@ -45,14 +48,15 @@ export async function fetchGitHubBlobBytes(
     `/git/blobs/${encodeURIComponent(sha)}`,
     "GitHub repository blob was not found or is inaccessible.",
   );
-  if (!result.ok) return result;
+
+  if (!result.ok) {
+    return result;
+  }
 
   const { data } = result;
+
   if (!isGitHubBlobApiResponse(data)) {
-    return githubFailure(
-      502,
-      "GitHub API returned an invalid blob response.",
-    );
+    return githubFailure(502, "GitHub API returned an invalid blob response.");
   }
 
   return {
@@ -72,14 +76,15 @@ export async function fetchGitHubRepositoryTreeSha(
     `/commits/${encodeURIComponent(defaultBranch)}`,
     "GitHub repository commit was not found or is inaccessible.",
   );
-  if (!result.ok) return result;
+
+  if (!result.ok) {
+    return result;
+  }
 
   const { data } = result;
+
   if (!isGitHubRepositoryCommitApiResponse(data)) {
-    return githubFailure(
-      502,
-      "GitHub API returned an invalid commit response.",
-    );
+    return githubFailure(502, "GitHub API returned an invalid commit response.");
   }
 
   return { ok: true, data: { treeSha: data.commit.tree.sha } };
@@ -96,14 +101,15 @@ export async function fetchGitHubRepositoryTree(
     `/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
     "GitHub repository tree was not found or is inaccessible.",
   );
-  if (!result.ok) return result;
+
+  if (!result.ok) {
+    return result;
+  }
 
   const { data } = result;
+
   if (!isGitHubRepositoryTreeApiResponse(data)) {
-    return githubFailure(
-      502,
-      "GitHub API returned an invalid repository tree response.",
-    );
+    return githubFailure(502, "GitHub API returned an invalid repository tree response.");
   }
 
   return {
@@ -125,9 +131,13 @@ export async function fetchGitHubRepositoryMetadata(
     "",
     "GitHub repository was not found or is inaccessible.",
   );
-  if (!result.ok) return result;
+
+  if (!result.ok) {
+    return result;
+  }
 
   const { data } = result;
+
   if (!isGitHubRepositoryApiResponse(data)) {
     return githubFailure(502, githubMessages.invalid);
   }

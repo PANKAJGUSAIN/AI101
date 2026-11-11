@@ -21,41 +21,117 @@ export const PRIORITY_REASONS = {
 } as const;
 
 export const DOCUMENTATION_DIRECTORIES: ReadonlySet<string> = new Set(["docs"]);
-export const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> =
-  new Set([".md", ".mdx", ".rst", ".txt"]);
+export const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> = new Set([
+  ".md",
+  ".mdx",
+  ".rst",
+  ".txt",
+]);
 export const README_FILENAME_PATTERN = /^readme(?:$|[.-].+)/i;
 
 export const DEPENDENCY_MANIFEST_FILENAMES: ReadonlySet<string> = new Set([
-  "package.json", "requirements.txt", "pyproject.toml", "pom.xml", "cargo.toml",
-  "go.mod", "gemfile", "composer.json", "pubspec.yaml", "deno.json", "setup.py",
-  "pipfile", "build.gradle", "build.gradle.kts",
+  "package.json",
+  "requirements.txt",
+  "pyproject.toml",
+  "pom.xml",
+  "cargo.toml",
+  "go.mod",
+  "gemfile",
+  "composer.json",
+  "pubspec.yaml",
+  "deno.json",
+  "setup.py",
+  "pipfile",
+  "build.gradle",
+  "build.gradle.kts",
 ]);
 export const DEPENDENCY_MANIFEST_PATTERNS: readonly RegExp[] = [
   /^requirements[.-][a-z0-9_.-]+\.txt$/i,
 ];
 
 export const ENTRY_POINT_FILENAMES: ReadonlySet<string> = new Set([
-  "index", "main", "server", "app", "program", "application", "cli", "manage", "__main__",
+  "index",
+  "main",
+  "server",
+  "app",
+  "program",
+  "application",
+  "cli",
+  "manage",
+  "__main__",
 ]);
 export const ENTRY_POINT_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".java", ".go", ".rs",
-  ".rb", ".php", ".cs", ".cpp", ".c", ".kt", ".swift",
+  ".js",
+  ".jsx",
+  ".ts",
+  ".tsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".java",
+  ".go",
+  ".rs",
+  ".rb",
+  ".php",
+  ".cs",
+  ".cpp",
+  ".c",
+  ".kt",
+  ".swift",
 ]);
 export const ENTRY_POINT_ROOT_DIRECTORIES: ReadonlySet<string> = new Set([
-  "src", "backend", "frontend", "server", "client", "web", "app", "apps", "api",
+  "src",
+  "backend",
+  "frontend",
+  "server",
+  "client",
+  "web",
+  "app",
+  "apps",
+  "api",
 ]);
 
 export const SOURCE_CODE_EXTENSIONS: ReadonlySet<string> = new Set([
-  ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".java", ".go", ".rs",
-  ".rb", ".php", ".cs", ".cpp", ".c", ".h", ".kt", ".swift", ".vue", ".svelte",
+  ".js",
+  ".jsx",
+  ".ts",
+  ".tsx",
+  ".mjs",
+  ".cjs",
+  ".py",
+  ".java",
+  ".go",
+  ".rs",
+  ".rb",
+  ".php",
+  ".cs",
+  ".cpp",
+  ".c",
+  ".h",
+  ".kt",
+  ".swift",
+  ".vue",
+  ".svelte",
 ]);
 
 export const ARCHITECTURAL_DIRECTORIES: ReadonlySet<string> = new Set([
-  "services", "controllers", "routes", "middleware", "models", "repositories", "handlers", "api",
+  "services",
+  "controllers",
+  "routes",
+  "middleware",
+  "models",
+  "repositories",
+  "handlers",
+  "api",
 ]);
 
 export const TEST_DIRECTORIES: ReadonlySet<string> = new Set([
-  "tests", "__tests__", "test", "spec", "specs", "__spec__",
+  "tests",
+  "__tests__",
+  "test",
+  "spec",
+  "specs",
+  "__spec__",
 ]);
 export const TEST_FILENAME_PATTERNS: readonly RegExp[] = [
   /(?:^|[._-])(?:test|tests|spec|specs)(?:[._-]|$)/i,

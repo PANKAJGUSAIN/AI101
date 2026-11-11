@@ -40,22 +40,31 @@ export function chunkTextRanges(
   }
 
   const sizeBytes = Buffer.byteLength(content, "utf8");
+
   if (sizeBytes <= config.maxChunkSizeBytes) {
     let endLine = 1;
+
     for (const match of content.matchAll(/\r\n|\r|\n/g)) {
       if (match.index + match[0].length < content.length) {
         endLine++;
       }
     }
-    return [{ start: 0, end: content.length, chunk: {
-      filePath,
-      language,
-      content,
-      chunkIndex: 0,
-      startLine: 1,
-      endLine,
-      sizeBytes,
-    } }];
+
+    return [
+      {
+        start: 0,
+        end: content.length,
+        chunk: {
+          filePath,
+          language,
+          content,
+          chunkIndex: 0,
+          startLine: 1,
+          endLine,
+          sizeBytes,
+        },
+      },
+    ];
   }
 
   const source = indexSource(content);
@@ -67,6 +76,7 @@ export function chunkTextRanges(
   while (cursor < last) {
     const remainingBytes = source.bytes[last] - source.bytes[cursor];
     let start = cursor;
+
     if (chunks.length > 0 && config.overlapBytes > 0) {
       const nextPointBytes = source.bytes[cursor + 1] - source.bytes[cursor];
       // Reserve space for a new code point and, if possible, the entire final remainder.
@@ -78,6 +88,7 @@ export function chunkTextRanges(
           ? config.maxChunkSizeBytes - remainingBytes
           : config.maxChunkSizeBytes,
       );
+
       start = overlapStart(source, previousStart, cursor, limit);
     }
 
@@ -88,15 +99,20 @@ export function chunkTextRanges(
       lastFitting(source.bytes, cursor, config.targetChunkSizeBytes),
     );
     const end = maxEnd === last ? last : splitAt(source, cursor, targetEnd, maxEnd);
-    chunks.push({ start: source.positions[start], end: source.positions[end], chunk: {
-      filePath,
-      language,
-      content: content.slice(source.positions[start], source.positions[end]),
-      chunkIndex: chunks.length,
-      startLine: lineAt(source.lineStarts, start),
-      endLine: lineAt(source.lineStarts, end - 1),
-      sizeBytes: source.bytes[end] - source.bytes[start],
-    } });
+
+    chunks.push({
+      start: source.positions[start],
+      end: source.positions[end],
+      chunk: {
+        filePath,
+        language,
+        content: content.slice(source.positions[start], source.positions[end]),
+        chunkIndex: chunks.length,
+        startLine: lineAt(source.lineStarts, start),
+        endLine: lineAt(source.lineStarts, end - 1),
+        sizeBytes: source.bytes[end] - source.bytes[start],
+      },
+    });
     previousStart = start;
     cursor = end;
   }
@@ -108,19 +124,25 @@ export function validateChunkingConfig(config: ChunkingConfig): void {
   if (!config || typeof config !== "object") {
     throw new Error("Chunking configuration must be an object.");
   }
+
   for (const key of ["targetChunkSizeBytes", "maxChunkSizeBytes", "overlapBytes"] as const) {
     if (!Number.isSafeInteger(config[key])) {
       throw new Error(`${key} must be a safe integer.`);
     }
   }
+
   if (config.targetChunkSizeBytes < 4) {
     throw new Error("targetChunkSizeBytes must be at least 4.");
   }
+
   if (config.maxChunkSizeBytes < config.targetChunkSizeBytes) {
     throw new Error("maxChunkSizeBytes must be greater than or equal to targetChunkSizeBytes.");
   }
+
   if (config.overlapBytes < 0 || config.overlapBytes >= config.targetChunkSizeBytes) {
-    throw new Error("overlapBytes must be nonnegative and strictly smaller than targetChunkSizeBytes.");
+    throw new Error(
+      "overlapBytes must be nonnegative and strictly smaller than targetChunkSizeBytes.",
+    );
   }
 }
 
@@ -142,6 +164,7 @@ function indexSource(content: string): SourceIndex {
       skipLf = false;
       continue;
     }
+
     const crlf = character === "\r" && content.charCodeAt(position + 1) === 10;
     const point = crlf ? "\r\n" : character;
     const newline = point === "\n" || point === "\r" || crlf;
@@ -152,6 +175,7 @@ function indexSource(content: string): SourceIndex {
       if (previousNewline && !nonWhitespaceSinceNewline) {
         source.boundaries[0].push(token);
       }
+
       source.boundaries[1].push(token);
       source.lineStarts.push(token);
       previousNewline = true;
@@ -160,6 +184,7 @@ function indexSource(content: string): SourceIndex {
       if (previousWhitespace) {
         source.boundaries[2].push(token - 1);
       }
+
       nonWhitespaceSinceNewline = true;
     }
 
@@ -181,24 +206,30 @@ function splitAt(source: SourceIndex, cursor: number, targetEnd: number, maxEnd:
   for (const boundaries of source.boundaries) {
     const first = lowerBound(boundaries, cursor + 1);
     const last = upperBound(boundaries, maxEnd);
+
     if (first === last) {
       continue;
     }
 
     const target = upperBound(boundaries, targetEnd);
+
     if (target > first) {
       const candidate = boundaries[target - 1];
+
       if (source.bytes[candidate] - source.bytes[cursor] >= minimum) {
         return candidate;
       }
+
       fallback ??= candidate;
     }
 
     if (target < last) {
       const candidate = boundaries[target];
+
       if (source.bytes[candidate] - source.bytes[cursor] >= minimum) {
         return candidate;
       }
+
       fallback ??= candidate;
     }
   }
@@ -206,21 +237,32 @@ function splitAt(source: SourceIndex, cursor: number, targetEnd: number, maxEnd:
   return fallback ?? (targetEnd > cursor ? targetEnd : maxEnd);
 }
 
-function overlapStart(source: SourceIndex, previousStart: number, cursor: number, limit: number): number {
+function overlapStart(
+  source: SourceIndex,
+  previousStart: number,
+  cursor: number,
+  limit: number,
+): number {
   if (limit <= 0) {
     return cursor;
   }
+
   const earliest = lowerBound(source.bytes, source.bytes[cursor] - limit);
+
   if (earliest >= cursor) {
     return cursor;
   }
+
   const minimum = Math.max(previousStart, earliest);
+
   for (const boundaries of source.boundaries) {
     const candidate = upperBound(boundaries, cursor - 1) - 1;
+
     if (candidate >= 0 && boundaries[candidate] >= minimum) {
       return boundaries[candidate];
     }
   }
+
   return minimum;
 }
 
@@ -235,21 +277,33 @@ function lastFitting(bytes: number[], start: number, limit: number): number {
 function lowerBound(values: number[], value: number): number {
   let low = 0;
   let high = values.length;
+
   while (low < high) {
     const middle = low + Math.floor((high - low) / 2);
-    if (values[middle] < value) low = middle + 1;
-    else high = middle;
+
+    if (values[middle] < value) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
   }
+
   return low;
 }
 
 function upperBound(values: number[], value: number): number {
   let low = 0;
   let high = values.length;
+
   while (low < high) {
     const middle = low + Math.floor((high - low) / 2);
-    if (values[middle] <= value) low = middle + 1;
-    else high = middle;
+
+    if (values[middle] <= value) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
   }
+
   return low;
 }

@@ -3,8 +3,12 @@ import { createEmbeddingRetryPolicy } from "./retry-policy";
 
 import type { EmbeddingBatch } from "../embeddings";
 import type {
-  BatchEmbeddingExecutionResult, EmbeddingRetryFailure, EmbeddingScheduler,
-  EmbeddingSchedulerListener, EmbeddingSchedulerOptions, ScheduledEmbeddingBatch,
+  BatchEmbeddingExecutionResult,
+  EmbeddingRetryFailure,
+  EmbeddingScheduler,
+  EmbeddingSchedulerListener,
+  EmbeddingSchedulerOptions,
+  ScheduledEmbeddingBatch,
 } from "./types";
 
 interface Entry {
@@ -16,15 +20,23 @@ interface Entry {
 const MAX_TIMER_DELAY = 2_147_483_647;
 const MAX_TIMESTAMP = Number.MAX_SAFE_INTEGER;
 
-export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}): EmbeddingScheduler {
+export function createEmbeddingScheduler(
+  options: EmbeddingSchedulerOptions = {},
+): EmbeddingScheduler {
   const execution = options.executionService ?? { executeBatchEmbedding };
   const policy = options.retryPolicy ?? createEmbeddingRetryPolicy();
   const clock = options.clock ?? Date.now;
-  const setTimer = options.setTimer ?? ((callback: () => void, delay: number) => setTimeout(callback, delay));
-  const clearTimer = options.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
+  const setTimer =
+    options.setTimer ?? ((callback: () => void, delay: number) => setTimeout(callback, delay));
+  const clearTimer =
+    options.clearTimer ??
+    ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
   const entries = new Map<string, Entry>();
   const listeners = new Map<symbol, EmbeddingSchedulerListener>();
-  const notifications: { event: ScheduledEmbeddingBatch; listeners: [symbol, EmbeddingSchedulerListener][] }[] = [];
+  const notifications: {
+    event: ScheduledEmbeddingBatch;
+    listeners: [symbol, EmbeddingSchedulerListener][];
+  }[] = [];
   let started = false;
   let running = false;
   let notifying = false;
@@ -32,9 +44,11 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
 
   function now(): number {
     const timestamp = clock();
+
     if (!Number.isSafeInteger(timestamp) || timestamp < 0) {
       throw new TypeError("Embedding scheduler clock must return a nonnegative safe integer.");
     }
+
     return timestamp;
   }
 
@@ -42,21 +56,36 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
     if (typeof batchId !== "string" || batchId.trim().length === 0) {
       throw new TypeError("Embedding scheduler batch ID must be a nonempty string.");
     }
-    if (entries.has(batchId)) throw new Error("Embedding scheduler batch ID already exists.");
+
+    if (entries.has(batchId)) {
+      throw new Error("Embedding scheduler batch ID already exists.");
+    }
+
     const timestamp = now();
     const entry: Entry = {
-      state: { batchId, batch: cloneBatch(batch), status: "pending", retriesUsed: 0, nextAttemptAt: timestamp },
+      state: {
+        batchId,
+        batch: cloneBatch(batch),
+        status: "pending",
+        retriesUsed: 0,
+        nextAttemptAt: timestamp,
+      },
       eligibleAt: timestamp,
       pendingProviderRetry: false,
     };
+
     entries.set(batchId, entry);
     notify(entry);
-    if (started) pump();
+    if (started) {
+      pump();
+    }
+
     return snapshot(entry);
   }
 
   function getBatch(batchId: string): ScheduledEmbeddingBatch | undefined {
     const entry = entries.get(batchId);
+
     return entry ? snapshot(entry) : undefined;
   }
 
@@ -65,24 +94,43 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
   }
 
   function subscribe(listener: EmbeddingSchedulerListener): () => void {
-    if (typeof listener !== "function") throw new TypeError("Embedding scheduler listener must be a function.");
+    if (typeof listener !== "function") {
+      throw new TypeError("Embedding scheduler listener must be a function.");
+    }
+
     const id = Symbol();
+
     listeners.set(id, listener);
-    return () => { listeners.delete(id); };
+
+    return () => {
+      listeners.delete(id);
+    };
   }
 
   function notify(entry: Entry): void {
-    if (listeners.size === 0) return;
+    if (listeners.size === 0) {
+      return;
+    }
+
     notifications.push({ event: snapshot(entry), listeners: [...listeners] });
-    if (notifying) return;
+    if (notifying) {
+      return;
+    }
+
     notifying = true;
     try {
       for (let index = 0; index < notifications.length; index++) {
         const notification = notifications[index];
+
         for (const [id, listener] of notification.listeners) {
-          if (!listeners.has(id)) continue;
+          if (!listeners.has(id)) {
+            continue;
+          }
+
           try {
-            void Promise.resolve(listener(cloneSnapshot(notification.event))).catch(listenerFailure);
+            void Promise.resolve(listener(cloneSnapshot(notification.event))).catch(
+              listenerFailure,
+            );
           } catch {
             listenerFailure();
           }
@@ -99,7 +147,10 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
   }
 
   function start(): void {
-    if (started) return;
+    if (started) {
+      return;
+    }
+
     started = true;
     pump();
   }
@@ -110,30 +161,40 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
   }
 
   function pump(): void {
-    if (!started || running) return;
+    if (!started || running) {
+      return;
+    }
+
     const timestamp = now();
+
     for (const entry of entries.values()) {
-      if ((entry.state.status === "pending" || entry.state.status === "deferred")
-        && entry.eligibleAt <= timestamp) {
+      if (
+        (entry.state.status === "pending" || entry.state.status === "deferred") &&
+        entry.eligibleAt <= timestamp
+      ) {
         clearWakeup();
         running = true;
         entry.state.status = "running";
         entry.state.nextAttemptAt = undefined;
         notify(entry);
         void run(entry);
+
         return;
       }
     }
+
     schedule(timestamp);
   }
 
   async function run(entry: Entry): Promise<void> {
     try {
       let result: BatchEmbeddingExecutionResult;
+
       try {
         result = await execution.executeBatchEmbedding(cloneBatch(entry.state.batch));
       } catch {
         failUnexpected(entry);
+
         return;
       }
 
@@ -149,10 +210,12 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
         entry.state.stopReason = undefined;
         entry.pendingProviderRetry = false;
         notify(entry);
+
         return;
       }
 
       const decision = policy.decide(result, entry.state.retriesUsed);
+
       if (decision.action === "retry") {
         entry.pendingProviderRetry = true;
         defer(entry, decision.delayMs, decision.failure);
@@ -170,15 +233,20 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
       failUnexpected(entry);
     } finally {
       running = false;
-      if (started) pump();
+      if (started) {
+        pump();
+      }
     }
   }
 
   function failUnexpected(entry: Entry): void {
     const failure: EmbeddingRetryFailure = {
-      ok: false, reason: "network_error", statusCode: 502,
+      ok: false,
+      reason: "network_error",
+      statusCode: 502,
       message: "Embedding execution failed unexpectedly.",
     };
+
     entry.pendingProviderRetry = false;
     entry.state.status = "failed";
     entry.state.failure = failure;
@@ -188,8 +256,12 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
   }
 
   function defer(entry: Entry, delay: number, failure: EmbeddingRetryFailure): void {
-    if (!Number.isSafeInteger(delay) || delay < 0) throw new TypeError("Embedding scheduler retry delay must be a nonnegative safe integer.");
+    if (!Number.isSafeInteger(delay) || delay < 0) {
+      throw new TypeError("Embedding scheduler retry delay must be a nonnegative safe integer.");
+    }
+
     const timestamp = now();
+
     if (delay > MAX_TIMESTAMP - timestamp || (delay === 0 && timestamp === MAX_TIMESTAMP)) {
       entry.pendingProviderRetry = false;
       entry.state.status = "failed";
@@ -198,9 +270,12 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
       entry.state.result = cloneResult(failure);
       entry.state.stopReason = "scheduling_overflow";
       notify(entry);
+
       return;
     }
+
     const next = timestamp + delay;
+
     entry.state.status = "deferred";
     entry.state.nextAttemptAt = next;
     entry.state.failure = cloneFailure(failure);
@@ -213,31 +288,49 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
 
   function schedule(timestamp: number): void {
     let earliest: number | undefined;
+
     for (const entry of entries.values()) {
-      if ((entry.state.status === "pending" || entry.state.status === "deferred")
-        && (earliest === undefined || entry.eligibleAt < earliest)) {
+      if (
+        (entry.state.status === "pending" || entry.state.status === "deferred") &&
+        (earliest === undefined || entry.eligibleAt < earliest)
+      ) {
         earliest = entry.eligibleAt;
       }
     }
+
     if (earliest === undefined) {
       clearWakeup();
+
       return;
     }
-    if (timer?.at === earliest) return;
+
+    if (timer?.at === earliest) {
+      return;
+    }
+
     clearWakeup();
     const wakeup = { handle: undefined as unknown, at: earliest };
+
     timer = wakeup;
     const delay = Math.max(1, Math.min(MAX_TIMER_DELAY, earliest - timestamp));
+
     wakeup.handle = setTimer(() => {
-      if (timer !== wakeup) return;
+      if (timer !== wakeup) {
+        return;
+      }
+
       timer = undefined;
       pump();
     }, delay);
   }
 
   function clearWakeup(): void {
-    if (!timer) return;
+    if (!timer) {
+      return;
+    }
+
     const active = timer;
+
     timer = undefined;
     clearTimer(active.handle);
   }
@@ -246,13 +339,20 @@ export function createEmbeddingScheduler(options: EmbeddingSchedulerOptions = {}
 }
 
 function isProviderResult(result: BatchEmbeddingExecutionResult): boolean {
-  return result.ok || (result.reason !== "temporarily_unavailable"
-    && result.reason !== "permanently_exceeds_capacity"
-    && result.reason !== "invalid_input" && result.reason !== "configuration_error");
+  return (
+    result.ok ||
+    (result.reason !== "temporarily_unavailable" &&
+      result.reason !== "permanently_exceeds_capacity" &&
+      result.reason !== "invalid_input" &&
+      result.reason !== "configuration_error")
+  );
 }
 
 function cloneBatch(batch: EmbeddingBatch): EmbeddingBatch {
-  return { inputs: batch.inputs.map((input) => ({ ...input })), totalEstimatedTokens: batch.totalEstimatedTokens };
+  return {
+    inputs: batch.inputs.map((input) => ({ ...input })),
+    totalEstimatedTokens: batch.totalEstimatedTokens,
+  };
 }
 
 function cloneFailure(failure: EmbeddingRetryFailure): EmbeddingRetryFailure {
@@ -260,10 +360,19 @@ function cloneFailure(failure: EmbeddingRetryFailure): EmbeddingRetryFailure {
 }
 
 function cloneResult(result: BatchEmbeddingExecutionResult): BatchEmbeddingExecutionResult {
-  if (!result.ok) return cloneFailure(result);
-  return { ok: true, data: { embeddings: result.data.embeddings.map((item) => ({
-    inputIndex: item.inputIndex, embedding: [...item.embedding],
-  })) } };
+  if (!result.ok) {
+    return cloneFailure(result);
+  }
+
+  return {
+    ok: true,
+    data: {
+      embeddings: result.data.embeddings.map((item) => ({
+        inputIndex: item.inputIndex,
+        embedding: [...item.embedding],
+      })),
+    },
+  };
 }
 
 function snapshot(entry: Entry): ScheduledEmbeddingBatch {

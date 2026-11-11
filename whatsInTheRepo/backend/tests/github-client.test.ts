@@ -19,9 +19,10 @@ for (const [label, status, headers, message, expected] of [
     assert.deepEqual(await request(), {
       ok: false,
       statusCode: expected,
-      message: expected === 403
-        ? "GitHub denied access to this resource."
-        : "GitHub API rate limit exceeded. Please try again later.",
+      message:
+        expected === 403
+          ? "GitHub denied access to this resource."
+          : "GitHub API rate limit exceeded. Please try again later.",
     });
   });
 }
@@ -32,18 +33,25 @@ for (const phase of ["fetch", "body"]) {
     const timeout = t.mock.method(AbortSignal, "timeout", () => controller.signal);
     const log = t.mock.method(console, "error", () => {});
     let receivedSignal: AbortSignal | null | undefined;
+
     function abort(): never {
       controller.abort(new Error("sensitive"));
       throw controller.signal.reason;
     }
+
     t.mock.method(global, "fetch", async (_url: string, init: RequestInit) => {
       receivedSignal = init.signal;
-      if (phase === "fetch") abort();
+      if (phase === "fetch") {
+        abort();
+      }
+
       return { status: 200, ok: true, json: async () => abort() };
     });
 
     assert.deepEqual(await request(), {
-      ok: false, statusCode: 502, message: "GitHub API request timed out. Please try again later.",
+      ok: false,
+      statusCode: 502,
+      message: "GitHub API request timed out. Please try again later.",
     });
     assert.equal(timeout.mock.calls[0].arguments[0], 30_000);
     assert.equal(receivedSignal, controller.signal);

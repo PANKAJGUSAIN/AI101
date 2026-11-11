@@ -5,10 +5,7 @@ export {
   parseGitHubRepositoryUrl,
 } from "./service";
 export { publishRepositoryIndexingState, subscribeRepositoryIndexing } from "./indexing-events";
-export {
-  fetchRepositoryFileContent,
-  fetchRepositoryFileContents,
-} from "./file-content";
+export { fetchRepositoryFileContent, fetchRepositoryFileContents } from "./file-content";
 export {
   getRepositoryFromDatabase,
   getRepositoryFilesFromDatabase,

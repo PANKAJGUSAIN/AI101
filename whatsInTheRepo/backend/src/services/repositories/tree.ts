@@ -17,13 +17,9 @@ export interface RepositoryTreeDirectoryNode {
   children: RepositoryTreeNode[];
 }
 
-export type RepositoryTreeNode =
-  | RepositoryTreeFileNode
-  | RepositoryTreeDirectoryNode;
+export type RepositoryTreeNode = RepositoryTreeFileNode | RepositoryTreeDirectoryNode;
 
-export function buildRepositoryTree(
-  entries: RepositoryTreeEntry[],
-): RepositoryTreeNode[] {
+export function buildRepositoryTree(entries: RepositoryTreeEntry[]): RepositoryTreeNode[] {
   for (const entry of entries) {
     if (!isValidRepositoryTreeEntryPath(entry.path)) {
       throw new Error(`Invalid repository tree entry path "${entry.path}".`);
@@ -60,19 +56,20 @@ export function buildRepositoryTree(
     }
 
     const node = directories.get(entry.path);
+
     if (!node) {
       throw new Error(`Missing directory node for path "${entry.path}".`);
     }
 
     const parentPath = getParentPath(entry.path);
+
     if (parentPath === null) {
       root.push(node);
     } else {
       const parent = directories.get(parentPath);
+
       if (!parent) {
-        throw new Error(
-          `Repository tree is missing parent directory "${parentPath}".`,
-        );
+        throw new Error(`Repository tree is missing parent directory "${parentPath}".`);
       }
 
       parent.children.push(node);
@@ -101,10 +98,9 @@ export function buildRepositoryTree(
     }
 
     const parent = directories.get(parentPath);
+
     if (!parent) {
-      throw new Error(
-        `Repository tree is missing parent directory "${parentPath}".`,
-      );
+      throw new Error(`Repository tree is missing parent directory "${parentPath}".`);
     }
 
     parent.children.push(node);
@@ -115,6 +111,7 @@ export function buildRepositoryTree(
 
 function getNodeName(path: string): string {
   const name = path.slice(path.lastIndexOf("/") + 1);
+
   if (!name) {
     throw new Error("Repository tree entry path must not be empty.");
   }
@@ -133,6 +130,7 @@ function isValidRepositoryTreeEntryPath(path: string): boolean {
 
 function getParentPath(path: string): string | null {
   const separatorIndex = path.lastIndexOf("/");
+
   return separatorIndex === -1 ? null : path.slice(0, separatorIndex);
 }
 

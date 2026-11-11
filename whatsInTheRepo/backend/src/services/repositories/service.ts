@@ -24,14 +24,13 @@ import type {
   RepositoryUrlValidationResult,
 } from "./types";
 
-export function parseGitHubRepositoryUrl(
-  body: unknown,
-): RepositoryUrlValidationResult {
+export function parseGitHubRepositoryUrl(body: unknown): RepositoryUrlValidationResult {
   if (!isRecord(body)) {
     return { valid: false, message: "Request body must be a JSON object." };
   }
 
   const repositoryUrl = body.repositoryUrl;
+
   if (repositoryUrl === undefined) {
     return { valid: false, message: messages.missingUrl };
   }
@@ -41,6 +40,7 @@ export function parseGitHubRepositoryUrl(
   }
 
   const input = repositoryUrl.trim();
+
   if (input.length === 0) {
     return { valid: false, message: messages.missingUrl };
   }
@@ -50,6 +50,7 @@ export function parseGitHubRepositoryUrl(
   }
 
   let url: URL;
+
   try {
     url = new URL(input);
   } catch {
@@ -66,9 +67,7 @@ export function parseGitHubRepositoryUrl(
     return { valid: false, message: messages.invalidUrl };
   }
 
-  const path = url.pathname.endsWith("/")
-    ? url.pathname.slice(0, -1)
-    : url.pathname;
+  const path = url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
   const encodedSegments = path.split("/").slice(1);
 
   if (encodedSegments.length !== 2 || encodedSegments.some((part) => !part)) {
@@ -77,6 +76,7 @@ export function parseGitHubRepositoryUrl(
 
   let owner: string;
   let repository: string;
+
   try {
     owner = decodeURIComponent(encodedSegments[0]);
     repository = decodeURIComponent(encodedSegments[1]);
@@ -84,10 +84,7 @@ export function parseGitHubRepositoryUrl(
     return { valid: false, message: messages.invalidUrl };
   }
 
-  if (
-    !isValidRepositoryPathSegment(owner) ||
-    !isValidRepositoryPathSegment(repository)
-  ) {
+  if (!isValidRepositoryPathSegment(owner) || !isValidRepositoryPathSegment(repository)) {
     return { valid: false, message: messages.invalidUrl };
   }
 
@@ -108,9 +105,7 @@ export function parseGitHubRepositoryUrl(
   return { valid: true, data };
 }
 
-export async function createRepository(
-  body: unknown,
-): Promise<CreateRepositoryResult> {
+export async function createRepository(body: unknown): Promise<CreateRepositoryResult> {
   const validationResult = parseGitHubRepositoryUrl(body);
 
   if (!validationResult.valid) {
@@ -143,6 +138,7 @@ export async function createRepository(
   };
 
   const inserted = await insertRepository(repository);
+
   if (!inserted) {
     return {
       ok: false,
@@ -164,6 +160,7 @@ export async function getRepositoryInitializationStatus(
   repositoryId: string,
 ): Promise<GetRepositoryStatusResult> {
   const normalizedRepositoryId = normalizeRepositoryId(repositoryId);
+
   if (!normalizedRepositoryId) {
     return {
       ok: false,
@@ -173,6 +170,7 @@ export async function getRepositoryInitializationStatus(
   }
 
   const result = await getRepositoryFromDatabase(normalizedRepositoryId);
+
   if (!result.ok) {
     return result;
   }
@@ -199,6 +197,7 @@ export async function getRepositoryInitializationStatus(
 
   if (record.status === "completed") {
     const files = await getRepositoryFilesFromDatabase(record.repositoryId);
+
     if (!files.ok) {
       return files;
     }
@@ -207,6 +206,7 @@ export async function getRepositoryInitializationStatus(
       data.tree = buildRepositoryTree(files.data);
     } catch {
       console.error("Failed to build repository tree.", { repositoryId });
+
       return {
         ok: false,
         statusCode: 500,
@@ -224,7 +224,10 @@ export async function openRepositoryIndexingEvents(
   signal?: AbortSignal,
 ): Promise<OpenRepositoryIndexingEventsResult> {
   const id = normalizeRepositoryId(repositoryId);
-  if (!id) return { ok: false, statusCode: 400, message: messages.invalidId };
+
+  if (!id) {
+    return { ok: false, statusCode: 400, message: messages.invalidId };
+  }
 
   let ready = false;
   let closed = false;
@@ -232,11 +235,16 @@ export async function openRepositoryIndexingEvents(
   let lastState: RepositoryIndexingEvent | undefined;
   let latest: { event: RepositoryIndexingEvent; revision: number } | undefined;
   const remove = subscribeRepositoryIndexing(id, (notification) => {
-    if (closed || notification.revision <= lastRevision) return;
-    if (!ready) {
-      latest = notification;
+    if (closed || notification.revision <= lastRevision) {
       return;
     }
+
+    if (!ready) {
+      latest = notification;
+
+      return;
+    }
+
     lastRevision = notification.revision;
     deliver(notification.event);
   });
@@ -245,34 +253,60 @@ export async function openRepositoryIndexingEvents(
     remove();
     signal?.removeEventListener("abort", unsubscribe);
   };
+
   if (signal?.aborted) {
     unsubscribe();
+
     return { ok: true, unsubscribe };
   }
+
   signal?.addEventListener("abort", unsubscribe, { once: true });
 
   function deliver(event: RepositoryIndexingEvent): void {
-    const terminal = event.indexingStatus === "completed" || event.indexingStatus === "partial" || event.indexingStatus === "failed";
-    if (lastState && ((!terminal && event.indexingProgress < lastState.indexingProgress)
-      || (event.indexingStatus === lastState.indexingStatus && event.indexingStage === lastState.indexingStage
-        && event.indexingProgress === lastState.indexingProgress && event.indexingError === lastState.indexingError))) return;
+    const terminal =
+      event.indexingStatus === "completed" ||
+      event.indexingStatus === "partial" ||
+      event.indexingStatus === "failed";
+
+    if (
+      lastState &&
+      ((!terminal && event.indexingProgress < lastState.indexingProgress) ||
+        (event.indexingStatus === lastState.indexingStatus &&
+          event.indexingStage === lastState.indexingStage &&
+          event.indexingProgress === lastState.indexingProgress &&
+          event.indexingError === lastState.indexingError))
+    ) {
+      return;
+    }
+
     lastState = event;
     listener(event);
   }
 
   try {
     const result = await getRepositoryFromDatabase(id);
-    if (closed) return { ok: true, unsubscribe };
+
+    if (closed) {
+      return { ok: true, unsubscribe };
+    }
+
     if (!result.ok) {
       unsubscribe();
+
       return result;
     }
+
     const initial = repositoryIndexingEvent(id, result.data);
+
     ready = true;
     if (latest) {
       lastRevision = latest.revision;
-      if (latest.event.indexingProgress >= initial.indexingProgress
-        || latest.event.indexingStatus === "completed" || latest.event.indexingStatus === "partial" || latest.event.indexingStatus === "failed") {
+      if (
+        latest.event.indexingProgress >= initial.indexingProgress ||
+        latest.event.indexingStatus === "completed" ||
+        latest.event.indexingStatus === "partial" ||
+        latest.event.indexingStatus === "failed"
+      ) {
         deliver(latest.event);
       } else {
         deliver(initial);
@@ -280,12 +314,18 @@ export async function openRepositoryIndexingEvents(
     } else {
       deliver(initial);
     }
+
     return { ok: true, unsubscribe };
   } catch {
     const wasClosed = closed || signal?.aborted === true;
+
     unsubscribe();
-    if (wasClosed) return { ok: true, unsubscribe };
+    if (wasClosed) {
+      return { ok: true, unsubscribe };
+    }
+
     console.error("Failed to open repository indexing events.", { repositoryId: id });
+
     return { ok: false, statusCode: 500, message: messages.lookup };
   }
 }

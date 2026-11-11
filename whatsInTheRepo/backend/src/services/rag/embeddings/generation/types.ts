@@ -25,15 +25,16 @@ export interface EmbeddingFailure {
   retryAfterMs?: number;
 }
 
-export type EmbeddingResult =
-  | { ok: true; data: EmbeddingData }
-  | EmbeddingFailure;
+export type EmbeddingResult = { ok: true; data: EmbeddingData } | EmbeddingFailure;
 
 export interface EmbeddingDependencies {
   fetch: typeof fetch;
   getApiKey: () => string | undefined;
   timeoutMs: number;
-  logError: (message: string, context: { reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus }) => void;
+  logError: (
+    message: string,
+    context: { reason: EmbeddingFailureReason; statusCode: EmbeddingErrorStatus },
+  ) => void;
 }
 
 export interface IndexedEmbedding {
@@ -45,9 +46,7 @@ export interface BatchEmbeddingData {
   embeddings: IndexedEmbedding[];
 }
 
-export type BatchEmbeddingResult =
-  | { ok: true; data: BatchEmbeddingData }
-  | EmbeddingFailure;
+export type BatchEmbeddingResult = { ok: true; data: BatchEmbeddingData } | EmbeddingFailure;
 
 export interface BatchEmbeddingDependencies extends EmbeddingDependencies {
   batchConfig: Partial<EmbeddingBatchConfig>;

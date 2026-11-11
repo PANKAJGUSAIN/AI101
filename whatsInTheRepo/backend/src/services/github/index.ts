@@ -4,7 +4,7 @@ export {
   fetchGitHubRepositoryMetadata,
   fetchGitHubRepositoryTree,
   fetchGitHubRepositoryTreeSha,
-} from './service'
+} from "./service";
 export type {
   GitHubBlob,
   GitHubBlobBytes,
@@ -17,4 +17,4 @@ export type {
   RepositoryTreeResult,
   RepositoryTreeSha,
   RepositoryTreeShaResult,
-} from './types'
+} from "./types";

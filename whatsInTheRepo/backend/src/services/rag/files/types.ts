@@ -7,10 +7,7 @@ export interface PrioritizedRepositoryFile {
 }
 
 export type FileDeferralReason =
-  | "unknown_size"
-  | "file_size_limit"
-  | "total_size_limit"
-  | "file_count_limit";
+  "unknown_size" | "file_size_limit" | "total_size_limit" | "file_count_limit";
 
 export interface DeferredRepositoryFile {
   file: PrioritizedRepositoryFile;

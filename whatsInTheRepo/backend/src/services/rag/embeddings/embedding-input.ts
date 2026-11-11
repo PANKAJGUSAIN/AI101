@@ -6,10 +6,12 @@ export function buildEmbeddingInput(chunk: CodeChunk): string {
   if (chunk.symbolName?.trim()) {
     lines.push(`Symbol: ${chunk.symbolName}`);
   }
+
   if (chunk.symbolType?.trim()) {
     lines.push(`Symbol type: ${chunk.symbolType}`);
   }
 
   lines.push("", "Source:");
+
   return `${lines.join("\n")}\n${chunk.content}`;
 }

@@ -44,24 +44,24 @@ function prioritizeFile(entry: RepositoryTreeEntry): PrioritizedRepositoryFile {
 
   if (
     README_FILENAME_PATTERN.test(filename) ||
-    (
-      DOCUMENTATION_EXTENSIONS.has(extension) &&
-      directories.some((directory) =>
-        DOCUMENTATION_DIRECTORIES.has(directory)
-      )
-    )
+    (DOCUMENTATION_EXTENSIONS.has(extension) &&
+      directories.some((directory) => DOCUMENTATION_DIRECTORIES.has(directory)))
   ) {
     add("projectDocumentation");
   }
 
-  if (DEPENDENCY_MANIFEST_FILENAMES.has(normalizedFilename)
-    || DEPENDENCY_MANIFEST_PATTERNS.some((pattern) => pattern.test(filename))) {
+  if (
+    DEPENDENCY_MANIFEST_FILENAMES.has(normalizedFilename) ||
+    DEPENDENCY_MANIFEST_PATTERNS.some((pattern) => pattern.test(filename))
+  ) {
     add("dependencyManifest");
   }
 
-  if (ENTRY_POINT_EXTENSIONS.has(extension)
-    && ENTRY_POINT_FILENAMES.has(stem.toLowerCase())
-    && isEntryPointLocation(directories)) {
+  if (
+    ENTRY_POINT_EXTENSIONS.has(extension) &&
+    ENTRY_POINT_FILENAMES.has(stem.toLowerCase()) &&
+    isEntryPointLocation(directories)
+  ) {
     add("applicationEntryPoint");
   }
 
@@ -73,8 +73,7 @@ function prioritizeFile(entry: RepositoryTreeEntry): PrioritizedRepositoryFile {
     add("architecturalDirectory");
   }
 
-  if (directories.some((directory) => TEST_DIRECTORIES.has(directory))
-    || isTestFilename(stem)) {
+  if (directories.some((directory) => TEST_DIRECTORIES.has(directory)) || isTestFilename(stem)) {
     add("testFile");
   }
 
@@ -92,39 +91,56 @@ function isTestFilename(stem: string): boolean {
 
   const suffix = stem.match(TEST_FILENAME_SUFFIX_PATTERN)?.[0];
   const prefix = stem.match(TEST_FILENAME_PREFIX_PATTERN)?.[0];
+
   // Undelimited conventions such as AuthServiceTest or TestAuth retain a capitalization boundary.
-  return Boolean(suffix && /[A-Z]/.test(suffix))
-    || Boolean(prefix && /[A-Z]/.test(stem.charAt(prefix.length)));
+  return (
+    Boolean(suffix && /[A-Z]/.test(suffix)) ||
+    Boolean(prefix && /[A-Z]/.test(stem.charAt(prefix.length)))
+  );
 }
 
 function isEntryPointLocation(directories: string[]): boolean {
   if (directories.length === 0) {
     return true;
   }
+
   if (directories.length === 1) {
     return ENTRY_POINT_ROOT_DIRECTORIES.has(directories[0]);
   }
+
   if (directories.length === 2) {
-    return directories[0] !== "src" && ENTRY_POINT_ROOT_DIRECTORIES.has(directories[0])
-      && directories[1] === "src";
+    return (
+      directories[0] !== "src" &&
+      ENTRY_POINT_ROOT_DIRECTORIES.has(directories[0]) &&
+      directories[1] === "src"
+    );
   }
-  return directories.length === 3 && directories[0] === "apps"
-    && directories[1].length > 0 && directories[2] === "src";
+
+  return (
+    directories.length === 3 &&
+    directories[0] === "apps" &&
+    directories[1].length > 0 &&
+    directories[2] === "src"
+  );
 }
 
-function compareFiles(
-  left: PrioritizedRepositoryFile,
-  right: PrioritizedRepositoryFile,
-): number {
+function compareFiles(left: PrioritizedRepositoryFile, right: PrioritizedRepositoryFile): number {
   if (left.score !== right.score) {
     return right.score - left.score;
   }
 
   const leftSize = getSize(left.entry);
   const rightSize = getSize(right.entry);
+
   if (leftSize !== rightSize) {
-    if (leftSize === undefined) return 1;
-    if (rightSize === undefined) return -1;
+    if (leftSize === undefined) {
+      return 1;
+    }
+
+    if (rightSize === undefined) {
+      return -1;
+    }
+
     return leftSize - rightSize;
   }
 
@@ -132,9 +148,11 @@ function compareFiles(
   const rightPath = right.entry.path;
   const normalizedLeft = leftPath.toLowerCase();
   const normalizedRight = rightPath.toLowerCase();
+
   if (normalizedLeft !== normalizedRight) {
     return normalizedLeft < normalizedRight ? -1 : 1;
   }
+
   return leftPath === rightPath ? 0 : leftPath < rightPath ? -1 : 1;
 }
 

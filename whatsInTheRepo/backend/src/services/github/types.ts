@@ -66,8 +66,7 @@ export type GitHubRepositoryTreeApiResponse = RepositoryTree;
 export type GitHubErrorStatus = 403 | 404 | 429 | 502;
 
 export type GitHubResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; statusCode: GitHubErrorStatus; message: string };
+  { ok: true; data: T } | { ok: false; statusCode: GitHubErrorStatus; message: string };
 
 export type RepositoryMetadataResult = GitHubResult<RepositoryMetadata>;
 export type RepositoryTreeShaResult = GitHubResult<RepositoryTreeSha>;

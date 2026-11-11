@@ -28,6 +28,7 @@ export function selectFilesForIndexing(
     }
 
     const size = file.entry.size;
+
     if (!isNonnegativeSafeInteger(size)) {
       result.deferredFiles.push({ file, reason: "unknown_size" });
       continue;

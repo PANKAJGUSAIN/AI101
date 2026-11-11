@@ -11,8 +11,13 @@ const { getRepositoryFromDatabase } =
 
 const repositoryId = "123e4567-e89b-42d3-a456-426614174000";
 const repositoryUrl = "https://github.com/owner/repo";
-const columns = "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error,indexing_status,indexing_stage,indexing_progress,indexing_error";
-const lookupError = { ok: false, statusCode: 500, message: "Unable to retrieve repository. Please try again later." };
+const columns =
+  "repository_id,owner,name,repository_url,created_at,status,current_stage,progress,repository_metadata,tree_sha,tree_truncated,error,indexing_status,indexing_stage,indexing_progress,indexing_error";
+const lookupError = {
+  ok: false,
+  statusCode: 500,
+  message: "Unable to retrieve repository. Please try again later.",
+};
 const sensitiveMessage = "sensitive database detail synthetic-test-secret";
 
 const metadata = {
@@ -51,19 +56,18 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-function mockLookup(
-  t: TestContext,
-  handler: () => Promise<Response>,
-): void {
+function mockLookup(t: TestContext, handler: () => Promise<Response>): void {
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(
       typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
     );
+
     assert.equal(url.pathname, "/rest/v1/repositories");
     assert.equal(url.searchParams.get("select"), columns);
     assert.equal(url.searchParams.get("repository_id"), `eq.${repositoryId}`);
     assert.equal(init?.method, "GET");
     assert.notEqual(new Headers(init?.headers).get("Accept"), "application/vnd.pgrst.object+json");
+
     return handler();
   });
 }
@@ -75,6 +79,7 @@ test("retrieves and maps only the requested repository columns and metadata", as
     flatTree: [{ path: "not-selected" }],
     repository_metadata: { ...metadata, extra: "not-selected" },
   };
+
   mockLookup(t, async () => json([databaseRow]));
 
   assert.deepEqual(await getRepositoryFromDatabase(repositoryId), {
@@ -97,16 +102,21 @@ test("retrieves and maps only the requested repository columns and metadata", as
 });
 
 test("accepts null metadata and tree SHA and preserves a stored error", async (t) => {
-  mockLookup(t, async () => json([{
-    ...row(),
-    status: "failed",
-    current_stage: "failed",
-    repository_metadata: null,
-    tree_sha: null,
-    error: "Initialization failed.",
-  }]));
+  mockLookup(t, async () =>
+    json([
+      {
+        ...row(),
+        status: "failed",
+        current_stage: "failed",
+        repository_metadata: null,
+        tree_sha: null,
+        error: "Initialization failed.",
+      },
+    ]),
+  );
 
   const result = await getRepositoryFromDatabase(repositoryId);
+
   assert.ok(result.ok);
   assert.equal(result.data.repository, null);
   assert.equal(result.data.treeSha, null);
@@ -114,13 +124,33 @@ test("accepts null metadata and tree SHA and preserves a stored error", async (t
 });
 
 test("parses and validates indexing fields independently from initialization fields", async (t) => {
-  let databaseRow: Record<string, unknown> = { ...row(), indexing_status: "partial", indexing_stage: "persisting_chunks", indexing_progress: 85, indexing_error: "safe" };
+  let databaseRow: Record<string, unknown> = {
+    ...row(),
+    indexing_status: "partial",
+    indexing_stage: "persisting_chunks",
+    indexing_progress: 85,
+    indexing_error: "safe",
+  };
+
   mockLookup(t, async () => json([databaseRow]));
   const result = await getRepositoryFromDatabase(repositoryId);
+
   assert.ok(result.ok);
-  assert.deepEqual([result.data.indexingStatus, result.data.indexingStage, result.data.indexingProgress, result.data.indexingError],
-    ["partial", "persisting_chunks", 85, "safe"]);
-  for (const change of [{ indexing_status: "unknown" }, { indexing_stage: "unknown" }, { indexing_progress: 101 }, { indexing_error: 1 }]) {
+  assert.deepEqual(
+    [
+      result.data.indexingStatus,
+      result.data.indexingStage,
+      result.data.indexingProgress,
+      result.data.indexingError,
+    ],
+    ["partial", "persisting_chunks", 85, "safe"],
+  );
+  for (const change of [
+    { indexing_status: "unknown" },
+    { indexing_stage: "unknown" },
+    { indexing_progress: 101 },
+    { indexing_error: 1 },
+  ]) {
     databaseRow = { ...row(), ...change };
     assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
   }
@@ -138,10 +168,17 @@ test("returns 404 for zero rows without treating it as a database error", async 
 
 test("returns a safe 500 for database errors and unexpected exceptions", async (t) => {
   const diagnostics: unknown[][] = [];
-  t.mock.method(console, "error", (...args: unknown[]) => { diagnostics.push(args); });
+
+  t.mock.method(console, "error", (...args: unknown[]) => {
+    diagnostics.push(args);
+  });
   let exception = false;
+
   mockLookup(t, async () => {
-    if (exception) throw new Error(sensitiveMessage);
+    if (exception) {
+      throw new Error(sensitiveMessage);
+    }
+
     return json({ code: "XX000", message: sensitiveMessage }, 500);
   });
 
@@ -161,6 +198,7 @@ test("treats multiple rows as a database error, not a missing repository", async
 
 test("rejects malformed database rows and metadata with a safe 500", async (t) => {
   let response: unknown = null;
+
   mockLookup(t, async () => json(response));
   const invalidRows = [
     [{}],
@@ -188,6 +226,7 @@ test("rejects malformed database rows and metadata with a safe 500", async (t) =
   for (response of invalidRows) {
     assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
   }
+
   response = "invalid body";
   assert.deepEqual(await getRepositoryFromDatabase(repositoryId), lookupError);
 });

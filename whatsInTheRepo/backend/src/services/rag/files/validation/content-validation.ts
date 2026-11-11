@@ -4,9 +4,11 @@ export function validateFileContent(
   bytes: Uint8Array,
   maxFileSizeBytes: number,
 ): ContentValidationResult {
-  if (typeof maxFileSizeBytes !== "number"
-    || !Number.isSafeInteger(maxFileSizeBytes)
-    || maxFileSizeBytes < 0) {
+  if (
+    typeof maxFileSizeBytes !== "number" ||
+    !Number.isSafeInteger(maxFileSizeBytes) ||
+    maxFileSizeBytes < 0
+  ) {
     throw new Error("maxFileSizeBytes must be a nonnegative safe integer (>= 0).");
   }
 
@@ -26,6 +28,7 @@ export function validateFileContent(
     fatal: true,
   });
   let content: string;
+
   try {
     content = decoder.decode(bytes);
   } catch {
