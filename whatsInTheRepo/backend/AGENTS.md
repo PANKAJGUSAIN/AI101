@@ -53,6 +53,12 @@ Group RAG changes by responsibility in `files/`, `chunking/`, `embeddings/` or `
 
 Keep RAG independent within the modular monolith. Import public functions and types through `rag/index.ts`. Keep filtering constants private. Keep eligibility filtering, prioritization, content retrieval and validation separate. Preserve the option to index high-value files first and others on demand. Do not wire filtering into initialization or routes as part of cleanup.
 
+## Readability
+
+- Use the checked-in Prettier configuration for source and tests. Run `npm run lint:fix` to apply ESLint fixes and format the result. Use `npm run format` for formatting alone.
+- Keep related declarations together. Leave a blank line after a declaration group before executable statements, before a return following other statements, and after a guard clause before continuing.
+- Always use braces for control flow. Replace nested ternaries with guard clauses, named intermediate values or small helpers. Preserve condition precedence and error responses.
+
 ## Import order
 
 Group imports in this order, omitting categories that do not apply to a backend file:
@@ -72,9 +78,11 @@ Separate each non-empty group with exactly one blank line. Do not add blank line
 
 For refactors, run `npm test` before editing to establish a baseline. Add regression tests for changed behavior and failure paths. Preserve existing assertions unless the requested behavior changes.
 
-After code or test changes, run all three checks from `whatsInTheRepo/backend/`.
+After code or test changes, run all five checks from `whatsInTheRepo/backend/`.
 
 ```sh
+npm run format:check
+npm run lint
 npm run typecheck
 npm run build
 npm test

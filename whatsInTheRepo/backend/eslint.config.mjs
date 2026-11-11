@@ -11,6 +11,7 @@ export default defineConfig(
     plugins: { "@stylistic": stylistic },
     rules: {
       curly: ["error", "all"],
+      "no-nested-ternary": "error",
       "@stylistic/padding-line-between-statements": [
         "error",
         { blankLine: "always", prev: declarations, next: "*" },
