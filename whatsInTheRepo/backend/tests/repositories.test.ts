@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 import type { RepositoryTreeEntry } from "../src/services/github";
 import type { RepositoryRecord } from "../src/services/repositories/types";
@@ -59,9 +61,7 @@ function mockFetch(
   handler: (url: URL, init?: RequestInit) => Promise<Response>,
 ): void {
   t.mock.method(global, "fetch", (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     return handler(url, init);
   });
@@ -289,12 +289,12 @@ function mockWorkflow(t: TestContext, options: WorkflowOptions = {}) {
         return json({}, 404);
       }
 
+      const entries = options.emptyTree ? [] : [treeEntry];
+
       return json({
         tree: options.invalidTree
           ? [{ path: "missing/file.txt", type: "blob", sha: "file-sha" }]
-          : options.emptyTree
-            ? []
-            : [treeEntry],
+          : entries,
         truncated: options.truncated ?? false,
       });
     }

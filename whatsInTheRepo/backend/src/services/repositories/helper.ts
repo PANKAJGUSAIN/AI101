@@ -203,3 +203,7 @@ function isIndexingStage(value: unknown): value is RepositoryIndexingStage {
     value === "failed"
   );
 }
+
+export function isTerminalIndexingStatus(status: RepositoryIndexingStatus): boolean {
+  return status === "completed" || status === "partial" || status === "failed";
+}

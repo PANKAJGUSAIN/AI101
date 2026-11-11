@@ -153,7 +153,11 @@ function compareFiles(left: PrioritizedRepositoryFile, right: PrioritizedReposit
     return normalizedLeft < normalizedRight ? -1 : 1;
   }
 
-  return leftPath === rightPath ? 0 : leftPath < rightPath ? -1 : 1;
+  if (leftPath === rightPath) {
+    return 0;
+  }
+
+  return leftPath < rightPath ? -1 : 1;
 }
 
 function getSize(entry: RepositoryTreeEntry): number | undefined {

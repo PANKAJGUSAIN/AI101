@@ -1,7 +1,12 @@
 import * as crypto from "node:crypto";
 
 import { isRecord } from "../../utils/validation";
-import { initializationStage, isValidRepositoryPathSegment, normalizeRepositoryId } from "./helper";
+import {
+  initializationStage,
+  isTerminalIndexingStatus,
+  isValidRepositoryPathSegment,
+  normalizeRepositoryId,
+} from "./helper";
 import { repositoryIndexingEvent, subscribeRepositoryIndexing } from "./indexing-events";
 import { initializeRepository } from "./initialization";
 import {
@@ -263,10 +268,7 @@ export async function openRepositoryIndexingEvents(
   signal?.addEventListener("abort", unsubscribe, { once: true });
 
   function deliver(event: RepositoryIndexingEvent): void {
-    const terminal =
-      event.indexingStatus === "completed" ||
-      event.indexingStatus === "partial" ||
-      event.indexingStatus === "failed";
+    const terminal = isTerminalIndexingStatus(event.indexingStatus);
 
     if (
       lastState &&
@@ -303,9 +305,7 @@ export async function openRepositoryIndexingEvents(
       lastRevision = latest.revision;
       if (
         latest.event.indexingProgress >= initial.indexingProgress ||
-        latest.event.indexingStatus === "completed" ||
-        latest.event.indexingStatus === "partial" ||
-        latest.event.indexingStatus === "failed"
+        isTerminalIndexingStatus(latest.event.indexingStatus)
       ) {
         deliver(latest.event);
       } else {

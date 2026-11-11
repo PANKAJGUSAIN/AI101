@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { REPOSITORY_CHUNKS_BATCH_SIZE } from "../src/services/repositories/constants";
 import { GEMINI_EMBEDDING } from "../src/services/rag/embeddings/generation/constants";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 import type { RepositoryChunkEmbedding } from "../src/services/rag";
 
@@ -89,9 +91,7 @@ function mockDatabase(
   const writes: WriteRow[][] = [];
 
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     if (url.pathname === "/rest/v1/repository_files") {
       assert.equal(init?.method, "GET");

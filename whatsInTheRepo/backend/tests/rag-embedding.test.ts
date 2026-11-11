@@ -10,7 +10,13 @@ import type { EmbeddingDependencies, EmbeddingResult } from "../src/services/rag
 const text = "  Synthetic input: héllo 🌍\r\n\tsecond line\n ";
 const key = "sensitive-test-key";
 const vector = () =>
-  Array.from({ length: 768 }, (_, index) => (index === 0 ? 0.25 : index === 767 ? -0.5 : 0));
+  Array.from({ length: 768 }, (_, index) => {
+    if (index === 0) {
+      return 0.25;
+    }
+
+    return index === 767 ? -0.5 : 0;
+  });
 const response = (values: unknown = vector()) => Response.json({ embedding: { values } });
 
 function service(

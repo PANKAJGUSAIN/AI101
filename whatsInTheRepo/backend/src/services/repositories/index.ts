@@ -1,3 +1,4 @@
+export { isTerminalIndexingStatus } from "./helper";
 export {
   createRepository,
   getRepositoryInitializationStatus,

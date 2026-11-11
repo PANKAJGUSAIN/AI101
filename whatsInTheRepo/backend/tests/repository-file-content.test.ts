@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { test } from "node:test";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
@@ -70,9 +72,7 @@ function mockDatabase(t: TestContext, options: Options = {}) {
     diagnostics.push(args);
   });
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     if (url.hostname === "example.supabase.co") {
       assert.equal(init?.method, "GET");
