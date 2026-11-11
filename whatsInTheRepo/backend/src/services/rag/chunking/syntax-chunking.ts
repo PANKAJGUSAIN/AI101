@@ -648,17 +648,17 @@ function walk(
         node.type,
       );
 
-    return [
-      {
-        start: node.startIndex,
-        end: node.endIndex,
-        ...(symbol
-          ? { symbol }
-          : parent
-            ? { symbol: parent, ...(wrapper ? { wrapper: true } : { groupable: true }) }
-            : {}),
-      },
-    ];
+    const range = { start: node.startIndex, end: node.endIndex };
+
+    if (symbol) {
+      return [{ ...range, symbol }];
+    }
+
+    if (!parent) {
+      return [range];
+    }
+
+    return [{ ...range, symbol: parent, ...(wrapper ? { wrapper: true } : { groupable: true }) }];
   }
 
   if (canSplit(node, node.children)) {

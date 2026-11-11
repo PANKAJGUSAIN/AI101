@@ -244,13 +244,11 @@ test("isolates retrieval, validation and processing failures without charging th
       ok: true,
       data: {
         bytes: Buffer.from(
-          sha === "invalid.txt"
-            ? "\0"
-            : sha === "good.txt"
-              ? "abc"
-              : sha === "too-big.txt"
-                ? "de"
-                : "x",
+          new Map([
+            ["invalid.txt", "\0"],
+            ["good.txt", "abc"],
+            ["too-big.txt", "de"],
+          ]).get(sha) ?? "x",
         ),
       },
     };

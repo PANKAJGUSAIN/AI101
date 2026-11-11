@@ -162,11 +162,8 @@ export function createEmbeddingOrchestrationService(
           terminal.add(event.batchId);
           if (event.status === "failed") {
             const result = event.result;
-            const terminalFailure = isFailure(event.failure)
-              ? event.failure
-              : isFailure(result)
-                ? result
-                : undefined;
+            const resultFailure = isFailure(result) ? result : undefined;
+            const terminalFailure = isFailure(event.failure) ? event.failure : resultFailure;
 
             if (!terminalFailure) {
               failed(indexes, failure("invalid_response", 502), event.stopReason);

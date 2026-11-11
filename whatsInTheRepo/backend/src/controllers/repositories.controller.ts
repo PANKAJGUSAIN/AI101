@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 
 import {
   createRepository,
+  isTerminalIndexingStatus,
   fetchRepositoryFileContents,
   getRepositoryInitializationStatus,
   openRepositoryIndexingEvents,
@@ -131,11 +132,7 @@ export async function getRepositoryIndexingEvents(
       }
 
       response.write(`event: indexing-status\ndata: ${JSON.stringify(event)}\n\n`);
-      if (
-        event.indexingStatus === "completed" ||
-        event.indexingStatus === "partial" ||
-        event.indexingStatus === "failed"
-      ) {
+      if (isTerminalIndexingStatus(event.indexingStatus)) {
         close();
       }
     } catch {

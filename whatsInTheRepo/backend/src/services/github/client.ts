@@ -57,11 +57,8 @@ export async function requestGitHub(
 
     return { ok: true, data: await response.json() };
   } catch {
-    const message = signal.aborted
-      ? githubMessages.timeout
-      : response
-        ? githubMessages.invalid
-        : githubMessages.unavailable;
+    const responseError = response ? githubMessages.invalid : githubMessages.unavailable;
+    const message = signal.aborted ? githubMessages.timeout : responseError;
 
     console.error(message, { status: response?.status });
 

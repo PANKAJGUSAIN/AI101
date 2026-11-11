@@ -794,19 +794,17 @@ test("notifies completion and failure including unexpected and overflow transiti
   for (const kind of ["policy", "unexpected", "overflow"] as const) {
     const seen: ScheduledEmbeddingBatch[] = [];
     const local = setup(
-      kind === "unexpected"
+      kind !== "policy"
         ? {}
-        : kind === "overflow"
-          ? {}
-          : {
-              retryPolicy: {
-                decide: () => ({
-                  action: "stop",
-                  reason: "non_retryable",
-                  failure: failure("invalid_input"),
-                }),
-              },
+        : {
+            retryPolicy: {
+              decide: () => ({
+                action: "stop",
+                reason: "non_retryable",
+                failure: failure("invalid_input"),
+              }),
             },
+          },
       async () => {
         if (kind === "unexpected") {
           throw new Error("sensitive");
@@ -834,11 +832,9 @@ test("notifies completion and failure including unexpected and overflow transiti
     );
     assert.equal(
       seen[2].stopReason,
-      kind === "policy"
-        ? "non_retryable"
-        : kind === "unexpected"
-          ? "unexpected_error"
-          : "scheduling_overflow",
+      { policy: "non_retryable", unexpected: "unexpected_error", overflow: "scheduling_overflow" }[
+        kind
+      ],
     );
     assert.deepEqual(seen[2].failure, seen[2].result);
   }

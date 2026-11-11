@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 import type { RepositoryTreeEntry } from "../src/services/github";
 import type {
@@ -329,9 +331,7 @@ function mockDatabase(
   handler: (url: URL, init?: RequestInit) => Promise<Response>,
 ) {
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     return handler(url, init);
   });

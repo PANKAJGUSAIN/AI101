@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
@@ -58,9 +60,7 @@ function json(data: unknown, status = 200): Response {
 
 function mockLookup(t: TestContext, handler: () => Promise<Response>): void {
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     assert.equal(url.pathname, "/rest/v1/repositories");
     assert.equal(url.searchParams.get("select"), columns);

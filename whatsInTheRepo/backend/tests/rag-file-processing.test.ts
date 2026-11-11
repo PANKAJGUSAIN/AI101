@@ -255,11 +255,11 @@ test("handles unexpected retrieval, validation, chunking and formatting failures
 
     assert.deepEqual(
       calls,
-      stage === "retrieval"
-        ? ["fetch"]
-        : stage === "validation"
-          ? ["fetch", "validate"]
-          : ["fetch", "validate", "chunk"],
+      {
+        retrieval: ["fetch"],
+        validation: ["fetch", "validate"],
+        processing: ["fetch", "validate", "chunk"],
+      }[stage],
     );
   }
 

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { requestUrl } from "./helpers/request-url";
+
 import type { TestContext } from "node:test";
 import type { RepositoryTreeEntry } from "../src/services/github";
 
@@ -44,9 +46,7 @@ function mockLookups(
   const filters: string[] = [];
 
   t.mock.method(global, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(
-      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-    );
+    const url = new URL(requestUrl(input));
 
     assert.equal(url.pathname, "/rest/v1/repository_files");
     assert.equal(url.searchParams.get("select"), "path,type,sha,size");

@@ -213,7 +213,7 @@ export async function claimRepositoryIndexing(
       return { ok: true, claimed: false };
     }
 
-    const row = Array.isArray(data) ? (data.length === 1 ? data[0] : undefined) : data;
+    const row = singleRow(data);
 
     if (!isRecord(row) || row.repository_id !== repositoryId) {
       throw new Error("Invalid indexing claim response.");
@@ -598,25 +598,17 @@ export async function persistRepositoryChunks(
   }
 
   if (data.failedChunks.length > 0) {
-    const statusCode = data.failedChunks.some((item) => item.reason === "missing_file_mapping")
-      ? 404
-      : data.failedChunks.some(
-            (item) => item.reason === "file_mapping_mismatch" || item.reason === "duplicate_chunk",
-          )
-        ? 409
-        : 400;
+    const reasons = new Set(data.failedChunks.map((item) => item.reason));
 
-    return {
-      ok: false,
-      statusCode,
-      message:
-        statusCode === 404
-          ? messages.chunksMissing
-          : statusCode === 409
-            ? messages.chunksConflict
-            : messages.chunksInvalid,
-      data,
-    };
+    if (reasons.has("missing_file_mapping")) {
+      return { ok: false, statusCode: 404, message: messages.chunksMissing, data };
+    }
+
+    if (reasons.has("file_mapping_mismatch") || reasons.has("duplicate_chunk")) {
+      return { ok: false, statusCode: 409, message: messages.chunksConflict, data };
+    }
+
+    return { ok: false, statusCode: 400, message: messages.chunksInvalid, data };
   }
 
   for (let offset = 0; offset < writes.length; offset += REPOSITORY_CHUNKS_BATCH_SIZE) {
@@ -828,45 +820,41 @@ function validateChunkInput(
   return undefined;
 }
 
+function chunkFailureMessage(reason: RepositoryChunkPersistenceFailureReason): string {
+  switch (reason) {
+    case "invalid_repository_id":
+      return messages.invalidId;
+    case "missing_file_mapping":
+      return messages.chunksMissing;
+    case "lookup_failed":
+    case "database_write_failed":
+    case "unconfirmed_write":
+      return messages.chunksPersistence;
+    case "file_mapping_mismatch":
+    case "duplicate_chunk":
+      return messages.chunksConflict;
+    default:
+      return messages.chunksInvalid;
+  }
+}
+
 function chunkFailure(
   item: unknown,
   reason: RepositoryChunkPersistenceFailureReason,
 ): RepositoryChunkPersistenceFailure {
-  const inputIndex =
-    isRecord(item) && typeof item.inputIndex === "number" ? item.inputIndex : undefined;
-  const filePath =
-    isRecord(item) && typeof item.filePath === "string"
-      ? item.filePath
-      : isRecord(item) &&
-          isRecord(item.file) &&
-          isRecord(item.file.entry) &&
-          typeof item.file.entry.path === "string"
-        ? item.file.entry.path
-        : undefined;
-  const chunkIndex =
-    isRecord(item) && typeof item.chunkIndex === "number"
-      ? item.chunkIndex
-      : isRecord(item) && isRecord(item.chunk) && typeof item.chunk.chunkIndex === "number"
-        ? item.chunk.chunkIndex
-        : undefined;
+  const record = isRecord(item) ? item : {};
+  const entry = isRecord(record.file) && isRecord(record.file.entry) ? record.file.entry : {};
+  const chunk = isRecord(record.chunk) ? record.chunk : {};
+  const inputIndex = typeof record.inputIndex === "number" ? record.inputIndex : undefined;
+  const filePath = typeof record.filePath === "string" ? record.filePath : entry.path;
+  const chunkIndex = typeof record.chunkIndex === "number" ? record.chunkIndex : chunk.chunkIndex;
 
   return {
     ...(inputIndex === undefined ? {} : { inputIndex }),
-    ...(filePath === undefined ? {} : { filePath }),
-    ...(chunkIndex === undefined ? {} : { chunkIndex }),
+    ...(typeof filePath !== "string" ? {} : { filePath }),
+    ...(typeof chunkIndex !== "number" ? {} : { chunkIndex }),
     reason,
-    message:
-      reason === "invalid_repository_id"
-        ? messages.invalidId
-        : reason === "missing_file_mapping"
-          ? messages.chunksMissing
-          : reason === "lookup_failed" ||
-              reason === "database_write_failed" ||
-              reason === "unconfirmed_write"
-            ? messages.chunksPersistence
-            : reason === "file_mapping_mismatch" || reason === "duplicate_chunk"
-              ? messages.chunksConflict
-              : messages.chunksInvalid,
+    message: chunkFailureMessage(reason),
   };
 }
 
@@ -913,4 +901,12 @@ export async function insertRepositoryFiles(
 
     return false;
   }
+}
+
+function singleRow(data: unknown): unknown {
+  if (!Array.isArray(data)) {
+    return data;
+  }
+
+  return data.length === 1 ? data[0] : undefined;
 }

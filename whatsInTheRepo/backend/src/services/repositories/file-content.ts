@@ -119,13 +119,9 @@ function parseRepositoryFileContentsRequest(
   body: unknown,
   repositoryId: string,
 ): { valid: true; data: string[] } | { valid: false; message: string } {
-  const selectedFiles = Array.isArray(body)
-    ? body
-    : isRecord(body) && Array.isArray(body.files)
-      ? body.files
-      : null;
+  const selectedFiles = isRecord(body) && !Array.isArray(body) ? body.files : body;
 
-  if (!selectedFiles) {
+  if (!Array.isArray(selectedFiles)) {
     return {
       valid: false,
       message: "Request body must be a selected-files array or an object with a files array.",
