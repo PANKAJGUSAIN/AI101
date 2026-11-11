@@ -7,7 +7,11 @@ import type {
   EmbeddingFailure,
   EmbeddingResult,
 } from "../embeddings";
-import type { EmbeddingInputSource, EmbeddingPreparationResult, RejectedEmbeddingSource } from "../embeddings/preparation/types";
+import type {
+  EmbeddingInputSource,
+  EmbeddingPreparationResult,
+  RejectedEmbeddingSource,
+} from "../embeddings/preparation/types";
 
 export type EmbeddingRequestCategory = "indexing" | "query";
 
@@ -34,10 +38,7 @@ export interface EmbeddingRateLimitRequest {
 }
 
 export type EmbeddingRateLimitConstraint =
-  | "requests_per_minute"
-  | "requests_per_day"
-  | "tokens_per_minute"
-  | "indexing_tokens_per_minute";
+  "requests_per_minute" | "requests_per_day" | "tokens_per_minute" | "indexing_tokens_per_minute";
 
 export type EmbeddingRateLimitResult =
   | { ok: true }
@@ -61,8 +62,14 @@ export interface EmbeddingExecutionDependencies {
   batchConfig: Partial<EmbeddingBatchConfig>;
 }
 
-export type EmbeddingExecutionDeferral = Extract<EmbeddingRateLimitResult, { reason: "temporarily_unavailable" }>;
-export type EmbeddingExecutionRejection = Extract<EmbeddingRateLimitResult, { reason: "permanently_exceeds_capacity" }>;
+export type EmbeddingExecutionDeferral = Extract<
+  EmbeddingRateLimitResult,
+  { reason: "temporarily_unavailable" }
+>;
+export type EmbeddingExecutionRejection = Extract<
+  EmbeddingRateLimitResult,
+  { reason: "permanently_exceeds_capacity" }
+>;
 
 export type EmbeddingExecutionResult<T> =
   | { ok: true; data: T }
@@ -89,7 +96,8 @@ export interface EmbeddingRetryPolicyOptions {
   random?: () => number;
 }
 
-export type EmbeddingRetryFailure = EmbeddingFailure | EmbeddingExecutionDeferral | EmbeddingExecutionRejection;
+export type EmbeddingRetryFailure =
+  EmbeddingFailure | EmbeddingExecutionDeferral | EmbeddingExecutionRejection;
 
 export type EmbeddingRetryDecision =
   | { action: "retry"; delayMs: number; failure: EmbeddingRetryFailure }
@@ -103,7 +111,8 @@ export interface EmbeddingRetryPolicy {
 }
 
 export type EmbeddingSchedulerStatus = "pending" | "running" | "deferred" | "completed" | "failed";
-export type EmbeddingSchedulerStopReason = "non_retryable" | "exhausted" | "permanent_capacity" | "unexpected_error" | "scheduling_overflow";
+export type EmbeddingSchedulerStopReason =
+  "non_retryable" | "exhausted" | "permanent_capacity" | "unexpected_error" | "scheduling_overflow";
 
 export interface ScheduledEmbeddingBatch {
   batchId: string;
@@ -160,5 +169,7 @@ export interface RepositoryEmbeddingResult {
 }
 
 export interface EmbeddingOrchestrationService {
-  executeRepositoryEmbeddings(preparation: EmbeddingPreparationResult): Promise<RepositoryEmbeddingResult>;
+  executeRepositoryEmbeddings(
+    preparation: EmbeddingPreparationResult,
+  ): Promise<RepositoryEmbeddingResult>;
 }

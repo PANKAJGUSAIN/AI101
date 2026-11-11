@@ -1,8 +1,15 @@
 export { createEmbeddingRateLimiter } from "./rate-limiting";
-export { createEmbeddingExecutionService, executeBatchEmbedding, executeQueryEmbedding } from "./embedding-execution";
+export {
+  createEmbeddingExecutionService,
+  executeBatchEmbedding,
+  executeQueryEmbedding,
+} from "./embedding-execution";
 export { createEmbeddingRetryPolicy } from "./retry-policy";
 export { createEmbeddingScheduler } from "./embedding-scheduler";
-export { createEmbeddingOrchestrationService, executeRepositoryEmbeddings } from "./embedding-orchestration";
+export {
+  createEmbeddingOrchestrationService,
+  executeRepositoryEmbeddings,
+} from "./embedding-orchestration";
 export {
   DEFAULT_EMBEDDING_RATE_LIMIT_CONFIG,
   DEFAULT_EMBEDDING_RETRY_CONFIG,

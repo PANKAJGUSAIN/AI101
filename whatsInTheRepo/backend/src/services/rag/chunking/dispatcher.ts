@@ -4,7 +4,12 @@ import { chunkSyntax } from "./syntax-chunking";
 
 import { DEFAULT_CHUNKING_CONFIG } from "./constants";
 
-import type { ChunkFileResult, ChunkingConfig, ChunkingFallbackReason, ParseSourceResult } from "./types";
+import type {
+  ChunkFileResult,
+  ChunkingConfig,
+  ChunkingFallbackReason,
+  ParseSourceResult,
+} from "./types";
 
 interface DispatcherDependencies {
   parse: typeof parseSource;
@@ -12,7 +17,11 @@ interface DispatcherDependencies {
   text: typeof chunkText;
 }
 
-const dependencies: DispatcherDependencies = { parse: parseSource, syntax: chunkSyntax, text: chunkText };
+const dependencies: DispatcherDependencies = {
+  parse: parseSource,
+  syntax: chunkSyntax,
+  text: chunkText,
+};
 
 export function createChunkDispatcher(overrides: Partial<DispatcherDependencies> = {}) {
   const implementation = { ...dependencies, ...overrides };
@@ -33,6 +42,7 @@ export function createChunkDispatcher(overrides: Partial<DispatcherDependencies>
     }
 
     let parsed: ParseSourceResult;
+
     try {
       parsed = await implementation.parse(content, filePath);
     } catch {
@@ -42,12 +52,14 @@ export function createChunkDispatcher(overrides: Partial<DispatcherDependencies>
     if (!parsed.ok) {
       return textFallback(content, filePath, language, config, parsed.reason);
     }
+
     if (parsed.hasError) {
       return textFallback(content, filePath, language, config, "syntax_errors");
     }
 
     try {
       const chunks = implementation.syntax(content, filePath, language, parsed.rootNode, config);
+
       return { strategy: "syntax", chunks };
     } catch {
       return textFallback(content, filePath, language, config, "syntax_chunking_failed");

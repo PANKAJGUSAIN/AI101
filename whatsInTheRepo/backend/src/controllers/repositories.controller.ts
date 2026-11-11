@@ -24,6 +24,7 @@ export async function createRepositoryRecord(
 
   if (!result.ok) {
     response.status(result.statusCode).json({ message: result.message });
+
     return;
   }
 
@@ -38,6 +39,7 @@ export async function getRepositoryStatus(
 
   if (!result.ok) {
     response.status(result.statusCode).json({ message: result.message });
+
     return;
   }
 
@@ -46,17 +48,13 @@ export async function getRepositoryStatus(
 
 export async function getRepositoryFileContents(
   request: Request<{ repositoryId: string }>,
-  response: Response<
-    RepositoryFileContentsResponse | RepositoryApiErrorResponse
-  >,
+  response: Response<RepositoryFileContentsResponse | RepositoryApiErrorResponse>,
 ): Promise<void> {
-  const result = await fetchRepositoryFileContents(
-    request.params.repositoryId,
-    request.body,
-  );
+  const result = await fetchRepositoryFileContents(request.params.repositoryId, request.body);
 
   if (!result.ok) {
     response.status(result.statusCode).json({ message: result.message });
+
     return;
   }
 
@@ -74,23 +72,40 @@ export async function getRepositoryIndexingEvents(
   const abort = new AbortController();
 
   function cleanup(): void {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
+
     closed = true;
-    if (heartbeat) clearInterval(heartbeat);
+    if (heartbeat) {
+      clearInterval(heartbeat);
+    }
+
     const remove = unsubscribe;
+
     unsubscribe = undefined;
     remove?.();
     abort.abort();
   }
 
   function close(): void {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
+
     cleanup();
-    try { response.end(); } catch { /* The client may already be disconnected. */ }
+    try {
+      response.end();
+    } catch {
+      /* The client may already be disconnected. */
+    }
   }
 
   function send(event: RepositoryIndexingEvent): void {
-    if (closed || response.destroyed) return;
+    if (closed || response.destroyed) {
+      return;
+    }
+
     try {
       if (!opened) {
         response.status(200);
@@ -101,12 +116,28 @@ export async function getRepositoryIndexingEvents(
         response.flushHeaders();
         opened = true;
         heartbeat = setInterval(() => {
-          if (closed || response.destroyed) { cleanup(); return; }
-          try { response.write(": heartbeat\n\n"); } catch { close(); }
+          if (closed || response.destroyed) {
+            cleanup();
+
+            return;
+          }
+
+          try {
+            response.write(": heartbeat\n\n");
+          } catch {
+            close();
+          }
         }, INDEXING_SSE_HEARTBEAT_MS);
       }
+
       response.write(`event: indexing-status\ndata: ${JSON.stringify(event)}\n\n`);
-      if (event.indexingStatus === "completed" || event.indexingStatus === "partial" || event.indexingStatus === "failed") close();
+      if (
+        event.indexingStatus === "completed" ||
+        event.indexingStatus === "partial" ||
+        event.indexingStatus === "failed"
+      ) {
+        close();
+      }
     } catch {
       close();
     }
@@ -114,15 +145,27 @@ export async function getRepositoryIndexingEvents(
 
   response.once("close", cleanup);
   request.once("aborted", cleanup);
-  const result = await openRepositoryIndexingEvents(request.params.repositoryId, send, abort.signal);
-  if (closed) return;
+  const result = await openRepositoryIndexingEvents(
+    request.params.repositoryId,
+    send,
+    abort.signal,
+  );
+
+  if (closed) {
+    return;
+  }
+
   if (!result.ok) {
     cleanup();
     response.off("close", cleanup);
     request.off("aborted", cleanup);
     response.status(result.statusCode).json({ message: result.message });
+
     return;
   }
+
   unsubscribe = result.unsubscribe;
-  if (closed) unsubscribe();
+  if (closed) {
+    unsubscribe();
+  }
 }

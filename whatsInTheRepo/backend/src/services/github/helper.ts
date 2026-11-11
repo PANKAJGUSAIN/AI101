@@ -12,14 +12,8 @@ export function githubFailure(statusCode: GitHubErrorStatus, message: string) {
   return { ok: false, statusCode, message } as const;
 }
 
-export function isGitHubBlobApiResponse(
-  value: unknown,
-): value is GitHubBlobApiResponse {
-  return (
-    isRecord(value) &&
-    typeof value.content === "string" &&
-    value.encoding === "base64"
-  );
+export function isGitHubBlobApiResponse(value: unknown): value is GitHubBlobApiResponse {
+  return isRecord(value) && typeof value.content === "string" && value.encoding === "base64";
 }
 
 export function isGitHubRepositoryCommitApiResponse(
@@ -73,8 +67,6 @@ function isGitHubRepositoryTreeEntry(
     typeof value.sha === "string" &&
     value.sha.length > 0 &&
     (value.size === undefined ||
-      (typeof value.size === "number" &&
-        Number.isFinite(value.size) &&
-        value.size >= 0))
+      (typeof value.size === "number" && Number.isFinite(value.size) && value.size >= 0))
   );
 }

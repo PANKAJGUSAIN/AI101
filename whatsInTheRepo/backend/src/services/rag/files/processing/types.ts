@@ -34,9 +34,27 @@ export interface FileProcessingSuccess {
 }
 
 export type FileProcessingFailure =
-  | { ok: false; file: PrioritizedRepositoryFile; stage: "retrieval"; reason: "retrieval_failed"; statusCode: number; message: string }
-  | { ok: false; file: PrioritizedRepositoryFile; stage: "validation"; reason: ContentValidationFailureReason | "not_a_file" }
-  | { ok: false; file: PrioritizedRepositoryFile; stage: "retrieval" | "validation" | "processing"; reason: "unexpected_error"; message: string };
+  | {
+      ok: false;
+      file: PrioritizedRepositoryFile;
+      stage: "retrieval";
+      reason: "retrieval_failed";
+      statusCode: number;
+      message: string;
+    }
+  | {
+      ok: false;
+      file: PrioritizedRepositoryFile;
+      stage: "validation";
+      reason: ContentValidationFailureReason | "not_a_file";
+    }
+  | {
+      ok: false;
+      file: PrioritizedRepositoryFile;
+      stage: "retrieval" | "validation" | "processing";
+      reason: "unexpected_error";
+      message: string;
+    };
 
 export type FileProcessingResult = FileProcessingSuccess | FileProcessingFailure;
 

@@ -1,3 +1,3 @@
 export interface RepositoryApiErrorResponse {
-  message: string
+  message: string;
 }

@@ -16,9 +16,7 @@ export interface EmbeddingBatch {
 }
 
 export type EmbeddingInputRejectionReason =
-  | "invalid_input"
-  | "input_token_limit"
-  | "batch_token_limit";
+  "invalid_input" | "input_token_limit" | "batch_token_limit";
 
 export interface RejectedEmbeddingInput {
   inputIndex: number;

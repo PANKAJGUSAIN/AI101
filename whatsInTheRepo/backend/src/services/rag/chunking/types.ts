@@ -55,10 +55,7 @@ export interface SyntaxIssue {
 }
 
 export type ParseFailureReason =
-  | "unsupported_language"
-  | "initialization_failed"
-  | "grammar_load_failed"
-  | "parsing_failed";
+  "unsupported_language" | "initialization_failed" | "grammar_load_failed" | "parsing_failed";
 
 export type ParseSourceResult =
   | {
@@ -75,9 +72,7 @@ export type ParseSourceResult =
     };
 
 export type ChunkingFallbackReason =
-  | ParseFailureReason
-  | "syntax_errors"
-  | "syntax_chunking_failed";
+  ParseFailureReason | "syntax_errors" | "syntax_chunking_failed";
 
 export type ChunkFileResult =
   | { strategy: "syntax"; chunks: CodeChunk[]; fallbackReason?: never }

@@ -8,7 +8,10 @@ import { GEMINI_EMBEDDING } from "./constants";
 
 import type { EmbeddingBatch, EmbeddingBatchConfig } from "../types";
 import type {
-  BatchEmbeddingDependencies, BatchEmbeddingResult, EmbeddingFailure, IndexedEmbedding,
+  BatchEmbeddingDependencies,
+  BatchEmbeddingResult,
+  EmbeddingFailure,
+  IndexedEmbedding,
 } from "./types";
 
 /**
@@ -22,13 +25,22 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
     ...overrides,
   };
 
-  return async function generateBatchEmbeddings(batch: EmbeddingBatch): Promise<BatchEmbeddingResult> {
+  return async function generateBatchEmbeddings(
+    batch: EmbeddingBatch,
+  ): Promise<BatchEmbeddingResult> {
     const validation = validateEmbeddingBatch(batch, dependencies.batchConfig);
-    if (!validation.ok) return validation;
+
+    if (!validation.ok) {
+      return validation;
+    }
+
     const inputs = validation.data.inputs;
 
     const apiKey = dependencies.getApiKey();
-    if (typeof apiKey !== "string" || apiKey.trim().length === 0) return failure("configuration_error", 500);
+
+    if (typeof apiKey !== "string" || apiKey.trim().length === 0) {
+      return failure("configuration_error", 500);
+    }
 
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,10 +53,20 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
 
     try {
       const result = await Promise.race([request(apiKey), timeout]);
-      if (!result.ok && (result.reason === "timeout" || result.reason === "network_error"
-        || result.reason === "provider_failure" || result.reason === "invalid_response")) {
-        dependencies.logError(result.message, { reason: result.reason, statusCode: result.statusCode });
+
+      if (
+        !result.ok &&
+        (result.reason === "timeout" ||
+          result.reason === "network_error" ||
+          result.reason === "provider_failure" ||
+          result.reason === "invalid_response")
+      ) {
+        dependencies.logError(result.message, {
+          reason: result.reason,
+          statusCode: result.statusCode,
+        });
       }
+
       return result;
     } finally {
       clearTimeout(timer);
@@ -52,6 +74,7 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
 
     async function request(apiKey: string): Promise<BatchEmbeddingResult> {
       let response: Response;
+
       try {
         response = await dependencies.fetch(GEMINI_EMBEDDING.batchEndpoint, {
           method: "POST",
@@ -66,33 +89,61 @@ export function createBatchEmbeddingService(overrides: Partial<BatchEmbeddingDep
           signal: controller.signal,
         });
       } catch {
-        return failure(controller.signal.aborted ? "timeout" : "network_error", controller.signal.aborted ? 504 : 502);
+        return failure(
+          controller.signal.aborted ? "timeout" : "network_error",
+          controller.signal.aborted ? 504 : 502,
+        );
       }
 
-      if (controller.signal.aborted) return failure("timeout", 504);
+      if (controller.signal.aborted) {
+        return failure("timeout", 504);
+      }
+
       if (response.status === 401 || response.status === 403) {
         return providerFailure(response, failure("authentication_failed", response.status));
       }
-      if (response.status === 429) return providerFailure(response, failure("rate_limited", 429));
-      if (!response.ok) return providerFailure(response, failure("provider_failure", 502));
+
+      if (response.status === 429) {
+        return providerFailure(response, failure("rate_limited", 429));
+      }
+
+      if (!response.ok) {
+        return providerFailure(response, failure("provider_failure", 502));
+      }
 
       let payload: unknown;
+
       try {
         payload = await response.json();
       } catch {
-        return failure(controller.signal.aborted ? "timeout" : "invalid_response", controller.signal.aborted ? 504 : 502);
+        return failure(
+          controller.signal.aborted ? "timeout" : "invalid_response",
+          controller.signal.aborted ? 504 : 502,
+        );
       }
 
-      if (controller.signal.aborted) return failure("timeout", 504);
-      if (!isRecord(payload) || !Array.isArray(payload.embeddings) || payload.embeddings.length !== inputs.length) {
+      if (controller.signal.aborted) {
+        return failure("timeout", 504);
+      }
+
+      if (
+        !isRecord(payload) ||
+        !Array.isArray(payload.embeddings) ||
+        payload.embeddings.length !== inputs.length
+      ) {
         return failure("invalid_response", 502);
       }
 
       const embeddings: IndexedEmbedding[] = [];
+
       for (const [position, entry] of payload.embeddings.entries()) {
-        if (!isRecord(entry) || !isEmbeddingVector(entry.values)) return failure("invalid_response", 502);
+        if (!isRecord(entry) || !isEmbeddingVector(entry.values)) {
+          return failure("invalid_response", 502);
+        }
+
         embeddings.push({ inputIndex: inputs[position].inputIndex, embedding: entry.values });
       }
+
       return { ok: true, data: { embeddings } };
     }
   };
@@ -105,49 +156,90 @@ export function validateEmbeddingBatch(
   batch: EmbeddingBatch,
   config: Partial<EmbeddingBatchConfig> = DEFAULT_EMBEDDING_BATCH_CONFIG,
 ): { ok: true; data: EmbeddingBatch } | EmbeddingFailure {
-  if (!validBatchShape(batch)) return failure("invalid_input", 400);
+  if (!validBatchShape(batch)) {
+    return failure("invalid_input", 400);
+  }
+
   const rawBudget: unknown = config;
-  if (!isRecord(rawBudget)) return failure("configuration_error", 500);
+
+  if (!isRecord(rawBudget)) {
+    return failure("configuration_error", 500);
+  }
+
   const budget: EmbeddingBatchConfig = { ...DEFAULT_EMBEDDING_BATCH_CONFIG, ...config };
+
   for (const field of ["maxTokensPerInput", "maxTokensPerBatch", "maxInputsPerBatch"] as const) {
-    if (typeof budget[field] !== "number" || !Number.isSafeInteger(budget[field]) || budget[field] <= 0) {
+    if (
+      typeof budget[field] !== "number" ||
+      !Number.isSafeInteger(budget[field]) ||
+      budget[field] <= 0
+    ) {
       return failure("configuration_error", 500);
     }
   }
+
   if (batch.inputs.length > budget.maxInputsPerBatch || !validBatchInputs(batch, budget)) {
     return failure("invalid_input", 400);
   }
+
   return {
     ok: true,
     data: {
-      inputs: batch.inputs.map(({ inputIndex, text, estimatedTokens }) => ({ inputIndex, text, estimatedTokens })),
+      inputs: batch.inputs.map(({ inputIndex, text, estimatedTokens }) => ({
+        inputIndex,
+        text,
+        estimatedTokens,
+      })),
       totalEstimatedTokens: batch.totalEstimatedTokens,
     },
   };
 }
 
 function validBatchShape(batch: EmbeddingBatch): boolean {
-  return isRecord(batch) && Array.isArray(batch.inputs) && batch.inputs.length > 0
-    && typeof batch.totalEstimatedTokens === "number" && Number.isSafeInteger(batch.totalEstimatedTokens)
-    && batch.totalEstimatedTokens > 0;
+  return (
+    isRecord(batch) &&
+    Array.isArray(batch.inputs) &&
+    batch.inputs.length > 0 &&
+    typeof batch.totalEstimatedTokens === "number" &&
+    Number.isSafeInteger(batch.totalEstimatedTokens) &&
+    batch.totalEstimatedTokens > 0
+  );
 }
 
 function validBatchInputs(batch: EmbeddingBatch, budget: EmbeddingBatchConfig): boolean {
   const indexes = new Set<number>();
   let total = 0;
+
   for (const input of batch.inputs) {
-    if (!isRecord(input) || typeof input.inputIndex !== "number" || !Number.isSafeInteger(input.inputIndex)
-      || input.inputIndex < 0 || indexes.has(input.inputIndex) || typeof input.text !== "string"
-      || input.text.trim().length === 0 || typeof input.estimatedTokens !== "number"
-      || !Number.isSafeInteger(input.estimatedTokens) || input.estimatedTokens <= 0) return false;
+    if (
+      !isRecord(input) ||
+      typeof input.inputIndex !== "number" ||
+      !Number.isSafeInteger(input.inputIndex) ||
+      input.inputIndex < 0 ||
+      indexes.has(input.inputIndex) ||
+      typeof input.text !== "string" ||
+      input.text.trim().length === 0 ||
+      typeof input.estimatedTokens !== "number" ||
+      !Number.isSafeInteger(input.estimatedTokens) ||
+      input.estimatedTokens <= 0
+    ) {
+      return false;
+    }
 
     const estimatedTokens = estimateTokenCount(input.text);
-    if (input.estimatedTokens !== estimatedTokens || estimatedTokens > budget.maxTokensPerInput
-      || estimatedTokens > budget.maxTokensPerBatch - total
-      || estimatedTokens > Number.MAX_SAFE_INTEGER - total) return false;
+
+    if (
+      input.estimatedTokens !== estimatedTokens ||
+      estimatedTokens > budget.maxTokensPerInput ||
+      estimatedTokens > budget.maxTokensPerBatch - total ||
+      estimatedTokens > Number.MAX_SAFE_INTEGER - total
+    ) {
+      return false;
+    }
 
     indexes.add(input.inputIndex);
     total += estimatedTokens;
   }
+
   return total === batch.totalEstimatedTokens;
 }

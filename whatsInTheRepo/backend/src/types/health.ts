@@ -1,4 +1,4 @@
 export interface HealthResponse {
-  status: 'ok'
-  message: string
+  status: "ok";
+  message: string;
 }

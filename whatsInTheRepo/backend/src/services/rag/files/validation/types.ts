@@ -1,8 +1,5 @@
 export type ContentValidationFailureReason =
-  | "empty_content"
-  | "binary_content"
-  | "invalid_encoding"
-  | "file_size_limit";
+  "empty_content" | "binary_content" | "invalid_encoding" | "file_size_limit";
 
 export type ContentValidationResult =
   | {
