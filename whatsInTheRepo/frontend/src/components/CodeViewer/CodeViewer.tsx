@@ -35,7 +35,7 @@ export function CodeViewer() {
     isLoadingFileContents,
     selectedFiles,
     onActivateFile,
-    onSelectFile,
+    onCloseFile,
   } = useRepositoryWorkspaceData()
   const activeFile =
     selectedFiles.find((file) => file.path === activeFilePath) ??
@@ -84,7 +84,7 @@ export function CodeViewer() {
                 </span>
                 <button
                   aria-label={`Close ${file.path.split('/').pop()}`}
-                  onClick={() => onSelectFile(file.path)}
+                  onClick={() => onCloseFile(file.path)}
                   type="button"
                 >
                   <X aria-hidden="true" size={15} />

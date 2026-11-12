@@ -40,18 +40,7 @@ export function RepositoryProvider({
       );
 
       if (isSelected) {
-        const remainingFiles = selectedFiles.filter(
-          (file) => file.repositoryId !== repositoryId || file.path !== path,
-        );
-
-        setSelectedFiles(remainingFiles);
-        setFileContentsError(null);
-        setIsLoadingFileContents(false);
-        setActiveFilePath((activePath) =>
-          activePath === path
-            ? (remainingFiles[remainingFiles.length - 1]?.path ?? null)
-            : activePath,
-        );
+        setActiveFilePath(path);
 
         return;
       }
@@ -67,6 +56,29 @@ export function RepositoryProvider({
   const onActivateFile = useCallback((path: string) => {
     setActiveFilePath(path);
   }, []);
+
+  const onCloseFile = useCallback(
+    (path: string) => {
+      const remainingFiles = selectedFiles.filter(
+        (file) => file.repositoryId !== repositoryId || file.path !== path,
+      );
+
+      if (remainingFiles.length === selectedFiles.length) {
+        return;
+      }
+
+      setSelectedFiles(remainingFiles);
+
+      if (activeFilePath === path) {
+        const nextPath = remainingFiles[remainingFiles.length - 1]?.path ?? null;
+
+        setActiveFilePath(nextPath);
+        setFileContentsError(null);
+        setIsLoadingFileContents(nextPath !== null && fileContents[nextPath] === undefined);
+      }
+    },
+    [activeFilePath, fileContents, repositoryId, selectedFiles],
+  );
 
   useEffect(() => {
     if (selectedFiles.length === 0) {
@@ -124,6 +136,7 @@ export function RepositoryProvider({
       activeFilePath,
       onSelectFile,
       onActivateFile,
+      onCloseFile,
     }),
     [
       repository,
@@ -136,6 +149,7 @@ export function RepositoryProvider({
       activeFilePath,
       onSelectFile,
       onActivateFile,
+      onCloseFile,
     ],
   );
 

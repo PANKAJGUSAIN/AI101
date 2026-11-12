@@ -20,7 +20,7 @@ export function RepositoryTreeItem({
   depth,
   expandAll,
 }: RepositoryTreeItemProps) {
-  const { repositoryId, selectedFiles, onSelectFile } =
+  const { activeFilePath, onSelectFile } =
     useRepositoryWorkspaceData();
 
   const [isManuallyExpanded, setIsManuallyExpanded] = useState(depth < 2);
@@ -59,9 +59,7 @@ export function RepositoryTreeItem({
     );
   }
 
-  const isSelected = selectedFiles.some(
-    (file) => file.repositoryId === repositoryId && file.path === node.path,
-  );
+  const isSelected = activeFilePath === node.path;
   const icon = getRepositoryFileIcon(node.name);
 
   return (

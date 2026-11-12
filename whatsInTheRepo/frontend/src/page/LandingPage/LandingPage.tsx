@@ -4,7 +4,6 @@ import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { FeatureHighlights } from "./components/FeatureHighlights";
 import { LandingHero } from "./components/LandingHero";
-import { RecentlyExplored } from "./components/RecentlyExplored";
 
 import styles from "./LandingPage.module.scss";
 
@@ -21,7 +20,6 @@ export function LandingPage() {
       <div className={styles.rmLandingContent}>
         <LandingHero />
         <FeatureHighlights />
-        <RecentlyExplored />
       </div>
       <SiteFooter />
     </main>
