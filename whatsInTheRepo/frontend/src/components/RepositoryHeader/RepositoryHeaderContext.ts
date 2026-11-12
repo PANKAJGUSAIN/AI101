@@ -22,6 +22,7 @@ export interface RepositoryHeaderContextValue {
   activeFilePath: string | null;
   onSelectFile: (path: string) => void;
   onActivateFile: (path: string) => void;
+  onCloseFile: (path: string) => void;
 }
 
 export const RepositoryHeaderContext =

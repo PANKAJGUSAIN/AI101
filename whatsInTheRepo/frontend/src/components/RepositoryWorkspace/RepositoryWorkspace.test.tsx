@@ -55,7 +55,10 @@ const repository = {
   htmlUrl: 'https://github.com/owner/repo',
 }
 
-const tree = [{ name: 'index.ts', path: 'index.ts', type: 'file' as const, sha: 'abc' }]
+const tree = [
+  { name: 'index.ts', path: 'index.ts', type: 'file' as const, sha: 'abc' },
+  { name: 'other.ts', path: 'other.ts', type: 'file' as const, sha: 'def' },
+]
 
 function renderWorkspace() {
   return render(
@@ -80,9 +83,13 @@ beforeEach(() => {
   vi.mocked(fetchRepositoryInitializationStatus).mockResolvedValue({
     repositoryId: 'repo-a', status: 'completed', currentStage: 'completed', progress: 100, repository, tree,
   })
-  vi.mocked(fetchRepositoryFileContents).mockResolvedValue({
-    files: [{ path: 'index.ts', content: 'const answer = 42', success: true }],
-  })
+  vi.mocked(fetchRepositoryFileContents).mockImplementation(async (_repositoryId, files) => ({
+    files: files.map(({ path }) => ({
+      path,
+      content: path === 'index.ts' ? 'const answer = 42' : 'const other = 7',
+      success: true,
+    })),
+  }))
 })
 
 afterEach(() => {
@@ -167,5 +174,59 @@ describe('workspace indexing presentation', () => {
     act(() => source.status({ indexingStage: 'generating_embeddings', indexingProgress: 70 }))
     expect(screen.queryByText('Received an invalid indexing update.')).toBeNull()
     expect(screen.getByTestId('editor')).toBe(editor)
+  })
+})
+
+describe('workspace file selection', () => {
+  it('highlights only the active file and keeps other open files available', async () => {
+    await openWorkspace()
+    const explorer = within(screen.getByRole('navigation', { name: 'Repository files' }))
+    const tabs = within(screen.getByRole('region', { name: 'Code viewer' }))
+    const index = explorer.getByRole('button', { name: 'index.ts' })
+    const other = explorer.getByRole('button', { name: 'other.ts' })
+
+    expect(index.getAttribute('aria-pressed')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(index)
+    expect(index.getAttribute('aria-pressed')).toBe('true')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    expect((await screen.findByTestId('editor')).textContent).toBe('const answer = 42')
+
+    fireEvent.click(other)
+    expect(index.getAttribute('aria-pressed')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+    expect((await screen.findByText('const other = 7')).textContent).toBe('const other = 7')
+
+    fireEvent.click(tabs.getByRole('button', { name: 'index.ts' }))
+    expect(index.getAttribute('aria-pressed')).toBe('true')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByTestId('editor').textContent).toBe('const answer = 42')
+
+    fireEvent.click(other)
+    expect(index.getAttribute('aria-pressed')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('editor').textContent).toBe('const other = 7')
+    fireEvent.click(other)
+    expect(tabs.getByRole('button', { name: 'Close other.ts' })).toBeTruthy()
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(tabs.getByRole('button', { name: 'Close index.ts' }))
+    expect(index.getAttribute('aria-pressed')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+    expect(tabs.queryByRole('button', { name: 'Close index.ts' })).toBeNull()
+
+    fireEvent.click(index)
+    expect(index.getAttribute('aria-pressed')).toBe('true')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    expect(fetchRepositoryFileContents).toHaveBeenCalledTimes(2)
+    fireEvent.click(tabs.getByRole('button', { name: 'Close index.ts' }))
+    expect(index.getAttribute('aria-pressed')).toBe('false')
+    expect(other.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('editor').textContent).toBe('const other = 7')
+
+    fireEvent.click(tabs.getByRole('button', { name: 'Close other.ts' }))
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByTestId('editor')).toBeNull()
+    expect(tabs.getByText('Open a file')).toBeTruthy()
   })
 })

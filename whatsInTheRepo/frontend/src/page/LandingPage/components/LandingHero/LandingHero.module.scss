@@ -36,7 +36,6 @@
 
   &:focus-within {
     border-color: var(--rm-action);
-    box-shadow: 0 0 0 4px var(--rm-accent);
   }
 
   &:has([aria-invalid="true"]) {

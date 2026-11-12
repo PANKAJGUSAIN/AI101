@@ -1,1 +1,0 @@
-export { RecentlyExplored } from './RecentlyExplored'

@@ -36,6 +36,7 @@
 .rmLandingContent {
   width: min(100% - 2 * var(--rm-gutter), 66rem);
   margin-inline: auto;
+  margin-block-end: clamp(2.5rem, 4vw, 4rem);
 }
 
 @media (max-width: 360px) {
