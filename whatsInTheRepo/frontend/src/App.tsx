@@ -1,27 +1,40 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { RepositoryContextProvider } from "./context/RepositoryContextProvider";
+import { ThemeProvider } from "./context/ThemeProvider";
 
 import { RepositoryWorkspace } from "./components/RepositoryWorkspace";
 import { AuthPage } from "./page/AuthPage";
 import { IndexingPage } from "./page/IndexingPage";
 import { LandingPage } from "./page/LandingPage";
 
+import { useThemeNavigation } from "./hooks/useThemeNavigation";
+
 import "./App.scss";
+
+function AppRoutes() {
+  const { withTheme } = useThemeNavigation();
+
+  return (
+    <Routes>
+      <Route element={<LandingPage />} path="/" />
+      <Route path="/signin" element={<AuthPage key="signin" mode="signin" />} />
+      <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
+      <Route element={<IndexingPage />} path="/indexing" />
+      <Route element={<RepositoryWorkspace />} path="/repo/:repoHash" />
+      <Route element={<Navigate replace to={withTheme("/")} />} path="*" />
+    </Routes>
+  );
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <RepositoryContextProvider>
-        <Routes>
-          <Route element={<LandingPage />} path="/" />
-          <Route path="/signin" element={<AuthPage key="signin" mode="signin" />} />
-          <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
-          <Route element={<IndexingPage />} path="/indexing" />
-          <Route element={<RepositoryWorkspace />} path="/repo/:repoHash" />
-          <Route element={<Navigate replace to="/" />} path="*" />
-        </Routes>
-      </RepositoryContextProvider>
+      <ThemeProvider>
+        <RepositoryContextProvider>
+          <AppRoutes />
+        </RepositoryContextProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

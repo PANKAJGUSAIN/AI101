@@ -8,6 +8,20 @@ const repository = {
 }
 const tree = [{ name: 'index.ts', path: 'index.ts', type: 'file', sha: 'abc' }]
 
+test('applies the default and URL-provided data-theme to the body', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'default')
+  await expect(page.locator('body')).toHaveCSS('--rm-action', '#d8125b')
+
+  await page.goto('/?theme=h%26m')
+
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'h&m')
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'h&m')
+  await expect(page).toHaveURL('/signin?theme=h%26m')
+})
+
 test('validates repository URLs without submitting them', async ({ page }) => {
   await page.goto('/')
 

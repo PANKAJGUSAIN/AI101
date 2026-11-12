@@ -12,6 +12,17 @@ npm install
 npm run dev
 ```
 
+## Themes
+
+The app uses its default styling when the `theme` query parameter is absent or
+empty. The default CSS variables are defined for `:root` and
+`[data-theme="default"]`. To select a theme, use `?theme=your-theme`. The
+current value is exposed through `useTheme()` and applied as `data-theme` on
+the document body; custom values are accepted without changing the default
+styles until a theme is added.
+The parameter is preserved across in-app navigation. URL-encode special
+characters, for example `?theme=h%26m` for `h&m`.
+
 ## Available scripts
 
 - `npm run dev` starts the Vite development server.

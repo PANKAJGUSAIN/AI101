@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 
 import { RepoMindMark } from '../../icons'
+import { ThemeLink } from '../ThemeLink'
 
 import styles from "./SiteHeader.module.scss"
 
@@ -12,10 +12,10 @@ interface SiteHeaderProps {
 export function SiteHeader({ children }: SiteHeaderProps) {
   return (
     <header className={styles.rmTopbar}>
-      <Link aria-label="RepoMind home" className={styles.rmBrand} to="/">
+      <ThemeLink aria-label="RepoMind home" className={styles.rmBrand} to="/">
         <RepoMindMark className={styles.rmBrandMark} />
         <span>repomind</span>
-      </Link>
+      </ThemeLink>
       {children}
     </header>
   )

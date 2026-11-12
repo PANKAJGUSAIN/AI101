@@ -1,9 +1,9 @@
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
+import { ThemeLink } from "../../components/ThemeLink";
 import { BranchGraph, GitHubIcon, GoogleIcon, RepoMindMark } from "../../icons";
 
 import styles from "./AuthPage.module.scss";
@@ -30,10 +30,10 @@ export function AuthPage({ mode }: AuthPageProps) {
   return (
     <div className={`rmPage ${styles.page}`}>
       <SiteHeader>
-        <Link className={styles.back} to="/">
+        <ThemeLink className={styles.back} to="/">
           <ArrowLeft aria-hidden="true" size={17} />
           Back to home
-        </Link>
+        </ThemeLink>
       </SiteHeader>
 
       <main className={styles.content}>
@@ -67,7 +67,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <Info aria-hidden="true" size={18} />
               <span>
                 {provider} {isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.{" "}
-                <Link to="/">Explore repositories without an account</Link>
+                <ThemeLink to="/">Explore repositories without an account</ThemeLink>
               </span>
             </>
           )}
@@ -75,9 +75,9 @@ export function AuthPage({ mode }: AuthPageProps) {
 
         <p className={styles.switchMode}>
           {isSignUp ? "Already have an account?" : "New to RepoMind?"}{" "}
-          <Link to={isSignUp ? "/signin" : "/signup"}>
+          <ThemeLink to={isSignUp ? "/signin" : "/signup"}>
             {isSignUp ? "Sign in" : "Sign up"}
-          </Link>
+          </ThemeLink>
         </p>
       </main>
 
