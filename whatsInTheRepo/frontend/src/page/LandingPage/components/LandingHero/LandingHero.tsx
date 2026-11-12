@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { BranchGraph, GitHubIcon } from "../../../../icons";
 
 import { useRepositoryContext } from "../../../../context/RepositoryContext";
+import { useThemeNavigation } from "../../../../hooks/useThemeNavigation";
 
 import { parseGitHubRepositoryUrl } from "../../../../helper";
 
@@ -12,7 +12,7 @@ import { SAMPLE_REPOSITORIES } from "../../../../constants";
 import styles from "./LandingHero.module.scss";
 
 export function LandingHero() {
-  const navigate = useNavigate();
+  const { navigateWithTheme } = useThemeNavigation();
   const { repositoryUrl, setRepositoryUrl, setRepositoryId, setRepository } =
     useRepositoryContext();
   const [validationMessage, setValidationMessage] = useState<string | null>(
@@ -20,7 +20,7 @@ export function LandingHero() {
   );
 
   function navigateToIndexing() {
-    navigate("/indexing");
+    navigateWithTheme("/indexing");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

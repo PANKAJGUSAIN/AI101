@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { IndexingProgressCard } from "./components/IndexingProgressCard";
 
 import { useRepositoryContext } from "../../context/RepositoryContext";
+import { useThemeNavigation } from "../../hooks/useThemeNavigation";
 
 import {
   isAbortError,
@@ -25,7 +26,7 @@ import styles from "./IndexingPage.module.scss";
 const pollIntervalMs = 1500;
 
 export function IndexingPage() {
-  const navigate = useNavigate();
+  const { navigateWithTheme, withTheme } = useThemeNavigation();
   const { repositoryUrl, repositoryId, setRepositoryId, setRepository } =
     useRepositoryContext();
 
@@ -130,7 +131,7 @@ export function IndexingPage() {
           }
 
           setRepository(result.repository);
-          navigate(`/repo/${encodeURIComponent(id)}`, { replace: true });
+          navigateWithTheme(`/repo/${encodeURIComponent(id)}`, { replace: true });
 
           return;
         }
@@ -168,10 +169,10 @@ export function IndexingPage() {
       resolveTimeout.current = null;
       statusRequest?.abort();
     };
-  }, [navigate, repositoryId, setRepository]);
+  }, [navigateWithTheme, repositoryId, setRepository]);
 
   if (!repositoryUrl) {
-    return <Navigate replace to="/" />;
+    return <Navigate replace to={withTheme("/")} />;
   }
 
   return (

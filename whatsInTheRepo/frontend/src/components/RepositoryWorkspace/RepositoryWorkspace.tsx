@@ -7,6 +7,7 @@ import { RepositoryExplorer } from "../RepositoryExplorer";
 import { RepositoryHeader } from "../RepositoryHeader";
 import { RepositoryProvider } from "../RepositoryHeader/RepositoryProvider";
 import { useRepositoryIndexing } from "../../hooks/useRepositoryIndexing";
+import { useThemeNavigation } from "../../hooks/useThemeNavigation";
 import { fetchRepositoryInitializationStatus } from "../../services/repositories";
 import { createWorkspaceRepositoryMetadata } from "./helper";
 
@@ -16,6 +17,7 @@ import styles from "./RepositoryWorkspace.module.scss";
 
 export function RepositoryWorkspace() {
   const { repoHash } = useParams<{ repoHash: string }>();
+  const { withTheme } = useThemeNavigation();
 
   const [repositoryData, setRepositoryData] = useState<{
     repositoryId: string;
@@ -84,7 +86,7 @@ export function RepositoryWorkspace() {
   }, [repoHash]);
 
   if (!repoHash) {
-    return <Navigate replace to="/" />;
+    return <Navigate replace to={withTheme("/")} />;
   }
 
   if (error) {
