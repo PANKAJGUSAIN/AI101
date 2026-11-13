@@ -29,15 +29,15 @@
   min-width: 0;
   height: 2.5rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--witp-color-border);
-  color: var(--witp-color-text);
-  background: var(--witp-color-input);
+  border: 1px solid var(--rm-border);
+  color: var(--rm-text);
+  background: var(--rm-canvas);
   font: inherit;
   font-size: 0.75rem;
 
   &:focus-visible {
-    border-color: var(--witp-color-accent);
-    outline: 2px solid var(--witp-color-accent);
+    border-color: var(--rm-action);
+    outline: 2px solid var(--rm-action);
     outline-offset: 2px;
   }
 }
@@ -47,8 +47,8 @@
   height: 2.5rem;
   padding: 0.5rem 0.875rem;
   border: 0;
-  color: var(--witp-color-on-accent);
-  background: var(--witp-color-accent);
+  color: var(--rm-on-action);
+  background: var(--rm-action);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -60,7 +60,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--witp-color-accent);
+    outline: 2px solid var(--rm-action);
     outline-offset: 2px;
   }
 }
@@ -72,7 +72,7 @@
 }
 
 .repositoryError {
-  color: var(--witp-color-error);
+  color: var(--rm-error);
 }
 
 @media (max-width: 520px) {

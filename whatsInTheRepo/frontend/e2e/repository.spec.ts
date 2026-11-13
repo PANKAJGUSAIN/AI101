@@ -13,6 +13,9 @@ test('applies the default and URL-provided data-theme to the body', async ({ pag
 
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'default')
   await expect(page.locator('body')).toHaveCSS('--rm-action', '#d8125b')
+  await expect(page.locator('body')).toHaveCSS('--rm-code-folder', '#97a8c3')
+  await expect(page.locator('body')).toHaveCSS('--rm-font-family', /Geist Variable/)
+  await expect(page.locator('body')).toHaveCSS('--witp-font-family', '')
   await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(255, 255, 255)')
 
@@ -24,11 +27,21 @@ test('applies the default and URL-provided data-theme to the body', async ({ pag
   await expect(page).toHaveURL('/signin?theme=h%26m')
 })
 
+test('defines layout tokens globally and keeps the narrow gutter', async ({ page }) => {
+  await page.goto('/?theme=mars')
+
+  await expect(page.locator('body')).toHaveCSS('--rm-toolbar-height', '3.25rem')
+  await page.setViewportSize({ width: 360, height: 720 })
+  await expect(page.locator('body')).toHaveCSS('--rm-gutter', /^0?\.875rem$/)
+  await expect(page.locator('main > header')).toHaveCSS('padding-left', '14px')
+})
+
 test('applies the Mars palette and keeps it on navigation', async ({ page }) => {
   await page.goto('/?theme=mars')
 
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'mars')
   await expect(page.locator('body')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('body')).toHaveCSS('--rm-code-folder', '#c7a99d')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 13, 14)')
   await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(247, 232, 223)')
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(247, 232, 223)')
@@ -61,6 +74,16 @@ test('gives GitHub and Google sign-up buttons matching visible borders', async (
       await expect(button).toHaveCSS('border-top-color', color)
     }
   }
+})
+
+test('keeps the highlighted example line without a left border', async ({ page }) => {
+  await page.goto('/?theme=mars')
+
+  const highlightedLine = page.locator('#how-it-works mark')
+
+  await expect(highlightedLine).toBeVisible()
+  await expect(highlightedLine).toHaveCSS('box-shadow', 'none')
+  await expect(highlightedLine).toHaveCSS('background-color', 'rgb(74, 40, 33)')
 })
 
 test('validates repository URLs without submitting them', async ({ page }) => {

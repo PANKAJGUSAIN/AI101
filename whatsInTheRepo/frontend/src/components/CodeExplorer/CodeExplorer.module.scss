@@ -5,8 +5,8 @@
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
-  border-left: 1px solid var(--witp-color-border);
-  background: var(--witp-color-surface);
+  border-left: 1px solid var(--rm-border);
+  background: var(--rm-card);
 
   @media (max-width: 800px) {
     grid-column: 1;
@@ -22,7 +22,7 @@
   justify-content: space-between;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--witp-color-border);
+  border-bottom: 1px solid var(--rm-border);
 }
 
 .codeExplorerTitle {
@@ -31,14 +31,14 @@
   gap: 0.5rem;
 
   > span {
-    color: var(--witp-color-accent);
+    color: var(--rm-action);
     font-size: 0.95rem;
     font-weight: 700;
   }
 
   h2 {
     margin: 0;
-    color: var(--witp-color-text);
+    color: var(--rm-text);
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -49,9 +49,9 @@
   width: 1.75rem;
   height: 1.75rem;
   place-items: center;
-  border: 1px solid var(--witp-color-border);
-  color: var(--witp-color-muted);
-  background: var(--witp-color-surface);
+  border: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  background: var(--rm-card);
   font: inherit;
 }
 
@@ -59,7 +59,7 @@
   display: flex;
   justify-content: space-between;
   padding: 0.7rem 0.75rem 0.4rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -78,9 +78,9 @@
   gap: 0.45rem;
   margin: 0.25rem 0.65rem 0.55rem;
   padding: 0.4rem 0.5rem;
-  border: 1px solid var(--witp-color-border);
-  color: var(--witp-color-muted);
-  background: var(--witp-color-surface);
+  border: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  background: var(--rm-card);
 
   > span:first-child {
     font-size: 1rem;
@@ -93,14 +93,14 @@
     padding: 0;
     border: 0;
     outline: 0;
-    color: var(--witp-color-text);
+    color: var(--rm-text);
     background: transparent;
     font: inherit;
     font-size: 0.7rem;
   }
 
   &:focus-within {
-    border-color: var(--witp-color-accent);
+    border-color: var(--rm-action);
   }
 }
 
@@ -108,7 +108,7 @@
   min-height: 0;
   overflow: auto;
   padding: 0 0.5rem 0.75rem;
-  color: var(--witp-color-text);
+  color: var(--rm-text);
   font-size: 0.7rem;
 }
 
@@ -133,12 +133,12 @@
 
 .treeChevron {
   width: 0.6rem;
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   text-align: center;
 }
 
 .folderIcon {
-  color: #97a8c3;
+  color: var(--rm-code-folder);
   font-size: 0.68rem;
 }
 
@@ -152,18 +152,18 @@
   overflow-wrap: anywhere;
 
   &:hover {
-    background: #f2f3ff;
+    background: var(--rm-code-hover);
   }
 }
 
 .fileIcon {
-  color: #4b83d0;
+  color: var(--rm-code-file);
   font-size: 0.55rem;
   font-weight: 700;
 }
 
 .neutralFileIcon {
-  color: var(--witp-color-muted);
+  color: var(--rm-muted);
   font-size: 0.7rem;
 }
 
@@ -173,14 +173,14 @@
   gap: 0.45rem;
   min-height: 2rem;
   padding: 0.35rem 0.75rem;
-  border-top: 1px solid var(--witp-color-border);
-  color: var(--witp-color-muted);
-  background: #f8faff;
+  border-top: 1px solid var(--rm-border);
+  color: var(--rm-muted);
+  background: var(--rm-code-footer);
   font-size: 0.65rem;
 }
 
 .codeExplorerFooter span:first-child {
-  color: #94a3b8;
+  color: var(--rm-code-footer-icon);
 }
 
 .visuallyHidden {
