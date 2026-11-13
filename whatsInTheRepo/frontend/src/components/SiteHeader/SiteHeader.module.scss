@@ -5,7 +5,7 @@
   gap: 1rem;
   min-height: clamp(4rem, 5.5vw, 4.75rem);
   padding: 0.5rem var(--rm-gutter);
-  color: var(--rm-card);
+  color: var(--rm-dark-text);
   background: var(--rm-topbar);
 
   :focus-visible {

@@ -93,12 +93,12 @@
 
   mark {
     color: inherit;
-    background: #482f40;
+    background: var(--rm-code-highlight);
     box-shadow: inset 4px 0 var(--rm-action);
   }
 
   em {
-    color: #b1e3cb;
+    color: var(--rm-code-string);
     font-style: normal;
   }
 }

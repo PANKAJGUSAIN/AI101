@@ -13,6 +13,8 @@ test('applies the default and URL-provided data-theme to the body', async ({ pag
 
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'default')
   await expect(page.locator('body')).toHaveCSS('--rm-action', '#d8125b')
+  await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(255, 255, 255)')
 
   await page.goto('/?theme=h%26m')
 
@@ -20,6 +22,45 @@ test('applies the default and URL-provided data-theme to the body', async ({ pag
   await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'h&m')
   await expect(page).toHaveURL('/signin?theme=h%26m')
+})
+
+test('applies the Mars palette and keeps it on navigation', async ({ page }) => {
+  await page.goto('/?theme=mars')
+
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'mars')
+  await expect(page.locator('body')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 13, 14)')
+  await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(247, 232, 223)')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(247, 232, 223)')
+  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveCSS('color', 'rgb(27, 17, 16)')
+  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('background-color', 'rgb(255, 140, 98)')
+  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('color', 'rgb(27, 17, 16)')
+
+  await page.getByRole('link', { name: 'Sign in' }).click()
+
+  await expect(page).toHaveURL('/signin?theme=mars')
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'mars')
+  await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toHaveCSS('color', 'rgb(247, 232, 223)')
+  await page.goto('/')
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'default')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 246, 248)')
+})
+
+test('gives GitHub and Google sign-up buttons matching visible borders', async ({ page }) => {
+  for (const [path, color] of [
+    ['/signup', 'rgb(184, 178, 189)'],
+    ['/signup?theme=mars', 'rgb(133, 84, 73)'],
+  ]) {
+    await page.goto(path)
+
+    for (const provider of ['GitHub', 'Google']) {
+      const button = page.getByRole('button', { name: `Sign up with ${provider}` })
+
+      await expect(button).toHaveCSS('border-top-width', '1px')
+      await expect(button).toHaveCSS('border-top-style', 'solid')
+      await expect(button).toHaveCSS('border-top-color', color)
+    }
+  }
 })
 
 test('validates repository URLs without submitting them', async ({ page }) => {
@@ -31,6 +72,35 @@ test('validates repository URLs without submitting them', async ({ page }) => {
     'Enter a GitHub repository URL like https://github.com/owner/repository.',
   )
   await expect(page).toHaveURL('/')
+})
+
+test('shows indexing errors without a dark left border', async ({ page }) => {
+  await page.route(apiUrl, async (route) => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+    }
+
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers })
+
+      return
+    }
+
+    await route.fulfill({ status: 429, headers, json: { message: 'GitHub API rate limit exceeded.' } })
+  })
+
+  await page.goto('/?theme=mars')
+  await page.getByRole('textbox', { name: 'GitHub repository URL' }).fill('https://github.com/owner/repo')
+  await page.getByRole('button', { name: 'Analyze repository' }).click()
+
+  const error = page.getByRole('alert')
+
+  await expect(error).toHaveText('GitHub API rate limit exceeded.')
+  await expect(error).toHaveCSS('border-left-width', '0px')
+  await expect(error).toHaveCSS('color', 'rgb(255, 158, 158)')
+  await expect(error).toHaveCSS('background-color', 'rgb(62, 37, 31)')
 })
 
 test('submits a repository, opens its workspace and browses a file', async ({ page }) => {

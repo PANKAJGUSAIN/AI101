@@ -13,7 +13,7 @@
 
   a {
     padding-block: 0.75rem;
-    color: var(--rm-card);
+    color: var(--rm-dark-text);
     text-decoration: none;
 
     &:hover {
@@ -23,11 +23,12 @@
 
   .signUp {
     padding: 0.65rem 1.1rem;
+    color: var(--rm-on-action);
     background: var(--rm-action);
     font-weight: 600;
 
     &:hover {
-      color: var(--rm-card);
+      color: var(--rm-on-action);
       background: var(--rm-text-accent);
     }
   }
