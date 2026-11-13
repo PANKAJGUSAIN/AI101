@@ -25,9 +25,19 @@
   --rm-error: #9a3445;
   --rm-outline: #b8b2bd;
   --rm-on-dark: #e7e6ef;
+  --rm-dark-text: #ffffff;
   --rm-dark-muted: #bcbbc8;
   --rm-dark-accent: #ff9fc4;
   --rm-dark-border: #484a58;
+  --rm-on-action: #ffffff;
+  --rm-on-status: #ffffff;
+  --rm-selection: #fbc6dc;
+  --rm-selection-text: var(--rm-text);
+  --rm-code-highlight: #482f40;
+  --rm-code-string: #b1e3cb;
+  --rm-file-typescript: #255899;
+  --rm-file-javascript: #805e00;
+  --rm-file-markup: #7b3f81;
 
   --witp-color-text: var(--rm-text);
   --witp-color-muted: var(--rm-muted);
@@ -37,7 +47,7 @@
   --witp-color-border: var(--rm-border);
   --witp-color-border-strong: var(--rm-outline);
   --witp-color-accent: var(--rm-action);
-  --witp-color-on-accent: var(--rm-card);
+  --witp-color-on-accent: var(--rm-on-action);
   --witp-color-error: var(--rm-error);
   --witp-font-family:
     "Geist Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -45,6 +55,49 @@
   --rm-mono: "IBM Plex Mono", ui-monospace, monospace;
   --witp-sidebar-width: clamp(14rem, 19vw, 20rem);
   --witp-explorer-width: clamp(19rem, 26vw, 28rem);
+}
+
+[data-theme="mars"] {
+  color-scheme: dark;
+
+  --rm-action: #ff8c62;
+  --rm-editor: #1b1313;
+  --rm-topbar: #160f10;
+  --rm-canvas: #110d0e;
+  --rm-card: #201718;
+  --rm-accent: #3e251f;
+  --rm-text: #f7e8df;
+  --rm-text-accent: #ffad85;
+  --rm-secondary: #d1b5a8;
+  --rm-muted: #ad8f83;
+  --rm-border: #4b302b;
+  --rm-success: #8bd2a6;
+  --rm-error: #ff9e9e;
+  --rm-outline: #855449;
+  --rm-on-dark: #f7e8df;
+  --rm-dark-text: #f7e8df;
+  --rm-dark-muted: #c7a99d;
+  --rm-dark-accent: #ffad85;
+  --rm-dark-border: #583b34;
+  --rm-on-action: #1b1110;
+  --rm-on-status: #1b1110;
+  --rm-selection: #6b382b;
+  --rm-selection-text: #fff3ea;
+  --rm-code-highlight: #4a2821;
+  --rm-code-string: #a5d9b0;
+  --rm-file-typescript: #8ebdff;
+  --rm-file-javascript: #ffd080;
+  --rm-file-markup: #e2a8ef;
+  --witp-color-text: var(--rm-text);
+  --witp-color-muted: var(--rm-muted);
+  --witp-color-background: var(--rm-canvas);
+  --witp-color-surface: var(--rm-card);
+  --witp-color-input: var(--rm-canvas);
+  --witp-color-border: var(--rm-border);
+  --witp-color-border-strong: var(--rm-outline);
+  --witp-color-accent: var(--rm-action);
+  --witp-color-on-accent: var(--rm-on-action);
+  --witp-color-error: var(--rm-error);
 }
 
 * {
@@ -65,6 +118,8 @@ input {
 
 body {
   min-height: 100vh;
+  color: var(--witp-color-text);
+  background: var(--witp-color-background);
   font-size: 0.875rem;
 }
 
@@ -80,6 +135,6 @@ p {
 }
 
 ::selection {
-  color: var(--rm-text);
-  background: #fbc6dc;
+  color: var(--rm-selection-text);
+  background: var(--rm-selection);
 }

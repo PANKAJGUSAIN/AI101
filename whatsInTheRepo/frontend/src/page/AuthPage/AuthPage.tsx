@@ -1,5 +1,5 @@
 import { ArrowLeft, Info } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -13,7 +13,7 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ mode }: AuthPageProps) {
-  const [provider, setProvider] = useState<"GitHub" | "Google" | null>(null);
+  const [provider, setProvider] = useState<"Email" | "GitHub" | "Google" | null>(null);
 
   const isSignUp = mode === "signup";
   const action = isSignUp ? "Sign up" : "Sign in";
@@ -26,6 +26,11 @@ export function AuthPage({ mode }: AuthPageProps) {
       document.title = previousTitle;
     };
   }, [action]);
+
+  function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProvider("Email");
+  }
 
   return (
     <div className={`rmPage ${styles.page}`}>
@@ -49,6 +54,23 @@ export function AuthPage({ mode }: AuthPageProps) {
             ? "Choose how you’ll sign in to RepoMind."
             : "Use the same account you signed up with."}
         </p>
+
+        <form className={styles.emailForm} onSubmit={handleEmailSubmit}>
+          <label htmlFor="auth-email">Email address</label>
+          <input
+            aria-describedby="auth-email-hint"
+            autoComplete="email"
+            id="auth-email"
+            name="email"
+            placeholder="you@example.com"
+            required
+            type="email"
+          />
+          <p id="auth-email-hint">We’ll email you a one-time code. No password needed.</p>
+          <button type="submit">Continue with email</button>
+        </form>
+
+        <div className={styles.divider}><span>or continue with</span></div>
 
         <div className={styles.providers}>
           <button className={styles.github} onClick={() => setProvider("GitHub")} type="button">

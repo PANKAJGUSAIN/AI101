@@ -3,7 +3,9 @@ import { CodeXml, FileCode2, X } from 'lucide-react'
 
 import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
 
-import { REPOSITORY_EDITOR_THEME } from '../../constants'
+import { useTheme } from '../../context/ThemeContext'
+
+import { MARS_REPOSITORY_EDITOR_THEME, REPOSITORY_EDITOR_THEME } from '../../constants'
 
 import styles from './CodeViewer.module.scss'
 
@@ -28,6 +30,7 @@ function getLanguage(filePath: string): string {
 }
 
 export function CodeViewer() {
+  const { currentTheme } = useTheme()
   const {
     activeFilePath,
     fileContents,
@@ -44,6 +47,7 @@ export function CodeViewer() {
   const activeFileContent = activeFilePath
     ? fileContents[activeFilePath]
     : undefined
+  const editorTheme = currentTheme === 'mars' ? 'repomind-mars' : 'repomind'
 
   return (
     <section aria-label="Code viewer" className={styles.codeViewer}>
@@ -105,6 +109,7 @@ export function CodeViewer() {
               <Editor
                 beforeMount={(monaco) => {
                   monaco.editor.defineTheme('repomind', REPOSITORY_EDITOR_THEME)
+                  monaco.editor.defineTheme('repomind-mars', MARS_REPOSITORY_EDITOR_THEME)
                 }}
                 height="100%"
                 language={getLanguage(activeFile?.path ?? '')}
@@ -119,7 +124,7 @@ export function CodeViewer() {
                   scrollBeyondLastLine: false,
                 }}
                 path={activeFile?.path}
-                theme="repomind"
+                theme={editorTheme}
                 value={activeFileContent.content}
               />
             </div>

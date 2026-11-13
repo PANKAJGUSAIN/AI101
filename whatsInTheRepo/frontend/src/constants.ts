@@ -40,3 +40,23 @@ export const REPOSITORY_EDITOR_THEME = {
     { token: 'comment', foreground: 'BCBBC8' },
   ],
 }
+
+export const MARS_REPOSITORY_EDITOR_THEME = {
+  base: 'vs-dark' as const,
+  inherit: true,
+  colors: {
+    'editor.background': '#1B1313',
+    'editor.foreground': '#F7E8DF',
+    'editorLineNumber.foreground': '#C7A99D',
+    'editorLineNumber.activeForeground': '#FFAD85',
+    'editor.lineHighlightBackground': '#4A2821',
+    'editor.selectionBackground': '#6B382B',
+    'editorCursor.foreground': '#FFAD85',
+  },
+  rules: [
+    { token: 'keyword', foreground: 'FFAD85' },
+    { token: 'string', foreground: 'A5D9B0' },
+    { token: 'type.identifier', foreground: '8EBDFF' },
+    { token: 'comment', foreground: 'C7A99D' },
+  ],
+}

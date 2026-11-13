@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RepositoryWorkspace } from './RepositoryWorkspace'
+import { ThemeProvider } from '../../context/ThemeProvider'
 import { fetchRepositoryFileContents, fetchRepositoryInitializationStatus } from '../../services/repositories'
 
 import type { RepositoryIndexingEvent } from '../../types'
@@ -15,7 +16,7 @@ vi.mock('../../services/repositories', async (importOriginal) => ({
 }))
 
 vi.mock('@monaco-editor/react', () => ({
-  default: ({ value }: { value: string }) => <pre data-testid="editor">{value}</pre>,
+  default: ({ theme, value }: { theme: string; value: string }) => <pre data-testid="editor" data-theme={theme}>{value}</pre>,
 }))
 
 class MockEventSource extends EventTarget {
@@ -60,12 +61,14 @@ const tree = [
   { name: 'other.ts', path: 'other.ts', type: 'file' as const, sha: 'def' },
 ]
 
-function renderWorkspace() {
+function renderWorkspace(path = '/repo/repo-a') {
   return render(
-    <MemoryRouter initialEntries={['/repo/repo-a']}>
-      <Routes>
-        <Route path="/repo/:repoHash" element={<RepositoryWorkspace />} />
-      </Routes>
+    <MemoryRouter initialEntries={[path]}>
+      <ThemeProvider>
+        <Routes>
+          <Route path="/repo/:repoHash" element={<RepositoryWorkspace />} />
+        </Routes>
+      </ThemeProvider>
     </MemoryRouter>,
   )
 }
@@ -178,6 +181,16 @@ describe('workspace indexing presentation', () => {
 })
 
 describe('workspace file selection', () => {
+  it('uses the Mars editor theme for a Mars workspace', async () => {
+    renderWorkspace('/repo/repo-a?theme=mars')
+    await screen.findByLabelText('Repository indexing status')
+    const explorer = within(screen.getByRole('navigation', { name: 'Repository files' }))
+
+    fireEvent.click(explorer.getByRole('button', { name: 'index.ts' }))
+
+    expect((await screen.findByTestId('editor')).getAttribute('data-theme')).toBe('repomind-mars')
+  })
+
   it('highlights only the active file and keeps other open files available', async () => {
     await openWorkspace()
     const explorer = within(screen.getByRole('navigation', { name: 'Repository files' }))

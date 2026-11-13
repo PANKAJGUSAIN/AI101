@@ -66,15 +66,15 @@
 
 .repositoryTreeFileIcon--typescript,
 .repositoryTreeFileIcon--style {
-  color: #255899;
+  color: var(--rm-file-typescript);
 }
 
 .repositoryTreeFileIcon--javascript {
-  color: #805e00;
+  color: var(--rm-file-javascript);
 }
 
 .repositoryTreeFileIcon--markup {
-  color: #7b3f81;
+  color: var(--rm-file-markup);
 }
 
 .repositoryTreeFileIcon--data {
