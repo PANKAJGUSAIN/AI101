@@ -31,7 +31,7 @@
 
   h2 {
     margin: 0;
-    color: white;
+    color: var(--rm-dark-text);
     font-size: 0.9375rem;
     font-weight: 600;
   }
@@ -106,7 +106,7 @@
 }
 
 .codeViewerFileTabActive {
-  color: white;
+  color: var(--rm-dark-text);
   background: var(--rm-editor);
 }
 
@@ -120,7 +120,7 @@
   max-width: min(20rem, 70vw);
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--rm-dark-border);
-  color: white;
+  color: var(--rm-dark-text);
   background: var(--rm-topbar);
   font: 0.8125rem / 1.45 var(--rm-mono);
   overflow-wrap: anywhere;
@@ -150,7 +150,7 @@
 
   h3 {
     margin: 0;
-    color: white;
+    color: var(--rm-dark-text);
     font-size: 1.5rem;
     font-weight: 550;
     letter-spacing: -0.035em;
