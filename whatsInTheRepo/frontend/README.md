@@ -24,6 +24,14 @@ changing the default styles until a theme is added.
 The parameter is preserved across in-app navigation. URL-encode special
 characters, for example `?theme=h%26m` for `h&m`.
 
+## Chat voice input
+
+The microphone uses the browser’s Web Speech API. It asks for microphone
+permission only when selected and inserts speech into the chat field for review
+before sending. Browser support varies; Chrome and Edge are recommended. Audio
+may be processed by the browser’s speech service. When voice input is unavailable
+or permission is denied, the chat shows a message and typing remains available.
+
 ## Available scripts
 
 - `npm run dev` starts the Vite development server.

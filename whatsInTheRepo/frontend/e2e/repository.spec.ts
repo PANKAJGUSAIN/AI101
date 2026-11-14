@@ -128,6 +128,16 @@ test('shows indexing errors without a dark left border', async ({ page }) => {
 
 test('submits a repository, opens its workspace and browses a file', async ({ page }) => {
   let fileRequests = 0
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechRecognition', {
+      configurable: true,
+      value: class {
+        start() { return undefined }
+        stop() { return undefined }
+        abort() { return undefined }
+      },
+    })
+  })
   await page.route(`${apiUrl}**`, async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -178,6 +188,56 @@ test('submits a repository, opens its workspace and browses a file', async ({ pa
   await page.getByRole('button', { name: 'Analyze repository' }).click()
 
   await expect(page).toHaveURL(`/repo/${repositoryId}`)
+  const chatInput = page.getByRole('textbox', { name: 'Ask a question about this repository' })
+
+  await expect(chatInput).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(chatInput).toHaveJSProperty('tagName', 'TEXTAREA')
+  await expect(chatInput.locator('..').getByRole('button', { name: 'Send' })).toBeVisible()
+  const mic = chatInput.locator('..').getByRole('button', { name: /voice input/ })
+
+  await mic.click()
+  await expect.poll(() => mic.evaluate((element) => getComputedStyle(element, '::after').animationName)).not.toBe('none')
+  await expect.poll(() => mic.evaluate((element) => getComputedStyle(element, '::after').borderTopStyle)).toBe('solid')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => mic.evaluate((element) => getComputedStyle(element, '::after').animationName)).toBe('none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await chatInput.locator('..').getByRole('button', { name: 'Stop voice input' }).click()
+  await chatInput.focus()
+  await expect(chatInput.locator('..')).toHaveCSS('box-shadow', 'none')
+  const initialHeight = await chatInput.evaluate((element) => element.getBoundingClientRect().height)
+  const initialWidth = await chatInput.evaluate((element) => element.getBoundingClientRect().width)
+  const footer = chatInput.locator('../..')
+  const initialFooterHeight = await footer.evaluate((element) => element.getBoundingClientRect().height)
+  const send = chatInput.locator('..').getByRole('button', { name: 'Send' })
+
+  await chatInput.fill('First line\nSecond line\nThird line')
+  await expect.poll(() => chatInput.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialHeight)
+  await expect.poll(() => chatInput.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(initialWidth)
+  await expect.poll(() => footer.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(initialFooterHeight)
+  await expect.poll(async () => {
+    const input = await chatInput.boundingBox()
+    const button = await send.boundingBox()
+
+    return Boolean(input && button && button.y >= input.y + input.height)
+  }).toBe(true)
+  await chatInput.fill('x'.repeat(120))
+  await expect(chatInput.locator('..')).toHaveAttribute('data-multiline', 'true')
+  await expect.poll(() => chatInput.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(initialWidth)
+  await chatInput.fill(Array.from({ length: 30 }, (_, index) => `Line ${index + 1}`).join('\n'))
+  await expect(chatInput).toHaveCSS('max-height', '160px')
+  await expect.poll(() => chatInput.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+  await expect(chatInput.locator('..').getByRole('button', { name: 'Send' })).toBeVisible()
+  await chatInput.fill('Short question')
+  await expect.poll(() => chatInput.evaluate((element) => element.getBoundingClientRect().height)).toBe(initialHeight)
+  await expect.poll(() => chatInput.evaluate((element) => element.getBoundingClientRect().width)).toBe(initialWidth)
+  await expect(chatInput.locator('..')).toHaveAttribute('data-multiline', 'false')
+
+  await page.setViewportSize({ width: 1600, height: 720 })
+  await chatInput.fill('x'.repeat(19))
+  await expect(chatInput.locator('..')).toHaveAttribute('data-multiline', 'false')
+  await page.setViewportSize({ width: 820, height: 720 })
+  await expect(chatInput.locator('..')).toHaveAttribute('data-multiline', 'true')
+
   const explorer = page.getByRole('navigation', { name: 'Repository files' })
   await explorer.getByRole('button', { name: 'index.ts' }).click()
   await expect(explorer.getByRole('button', { name: 'index.ts' })).toHaveAttribute('aria-pressed', 'true')

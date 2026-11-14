@@ -51,6 +51,29 @@ class MockEventSource extends EventTarget {
   }
 }
 
+class MockSpeechRecognition {
+  static instances: MockSpeechRecognition[] = []
+
+  continuous = false
+  interimResults = false
+  lang = ''
+  onstart: (() => void) | null = null
+  onend: (() => void) | null = null
+  onresult: ((event: { results: { transcript: string }[][] }) => void) | null = null
+  onerror: ((event: { error: string }) => void) | null = null
+  start = vi.fn()
+  stop = vi.fn()
+  abort = vi.fn()
+
+  constructor() {
+    MockSpeechRecognition.instances.push(this)
+  }
+
+  result(...texts: string[]) {
+    this.onresult?.({ results: texts.map((transcript) => [{ transcript }]) })
+  }
+}
+
 const repository = {
   name: 'repo', fullName: 'owner/repo', defaultBranch: 'main', language: 'TypeScript',
   htmlUrl: 'https://github.com/owner/repo',
@@ -82,6 +105,7 @@ async function openWorkspace() {
 
 beforeEach(() => {
   MockEventSource.instances = []
+  MockSpeechRecognition.instances = []
   vi.stubGlobal('EventSource', MockEventSource)
   vi.mocked(fetchRepositoryInitializationStatus).mockResolvedValue({
     repositoryId: 'repo-a', status: 'completed', currentStage: 'completed', progress: 100, repository, tree,
@@ -99,6 +123,72 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
+})
+
+describe('workspace voice input', () => {
+  it('records speech into the existing message and lets the user stop and edit it', async () => {
+    vi.stubGlobal('SpeechRecognition', MockSpeechRecognition)
+    await openWorkspace()
+    const input = screen.getByRole('textbox', { name: 'Ask a question about this repository' })
+
+    fireEvent.change(input, { target: { value: 'Explain' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }))
+    const recognition = MockSpeechRecognition.instances[0]
+
+    expect(recognition.start).toHaveBeenCalledOnce()
+    expect(recognition.continuous).toBe(true)
+    expect(recognition.interimResults).toBe(true)
+    expect(recognition.lang).toBe(navigator.language)
+    expect(screen.getByText('Listening… speak now.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Stop voice input' }).querySelector('.lucide-audio-lines')).toBeTruthy()
+    act(() => recognition.result('how', 'it works'))
+    expect((input as HTMLTextAreaElement).value).toBe('Explain how it works')
+    act(() => recognition.result('how it works'))
+    expect((input as HTMLTextAreaElement).value).toBe('Explain how it works')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop voice input' }))
+    expect(recognition.stop).toHaveBeenCalledOnce()
+    expect(screen.queryByText('Listening… speak now.')).toBeNull()
+    act(() => recognition.onend?.())
+    expect(screen.getByRole('button', { name: 'Start voice input' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Start voice input' }).querySelector('.lucide-mic')).toBeTruthy()
+    fireEvent.change(input, { target: { value: 'Edited question' } })
+    expect((input as HTMLTextAreaElement).value).toBe('Edited question')
+  })
+
+  it('supports the prefixed API and reports permission errors without blocking typing', async () => {
+    vi.stubGlobal('SpeechRecognition', undefined)
+    vi.stubGlobal('webkitSpeechRecognition', MockSpeechRecognition)
+    await openWorkspace()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }))
+    const recognition = MockSpeechRecognition.instances[0]
+
+    act(() => recognition.onerror?.({ error: 'not-allowed' }))
+    expect(screen.getByRole('alert').textContent).toContain('Microphone access was denied.')
+    expect(screen.getByRole('button', { name: 'Start voice input' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ask a question about this repository' }), { target: { value: 'Typed question' } })
+    expect((screen.getByRole('textbox', { name: 'Ask a question about this repository' }) as HTMLTextAreaElement).value).toBe('Typed question')
+  })
+
+  it('explains unsupported browsers and aborts an active session when unmounted', async () => {
+    vi.stubGlobal('SpeechRecognition', undefined)
+    vi.stubGlobal('webkitSpeechRecognition', undefined)
+    const { unmount } = renderWorkspace()
+    await screen.findByLabelText('Repository indexing status')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }))
+    expect(screen.getByRole('alert').textContent).toContain('Voice input isn’t supported in this browser.')
+    unmount()
+
+    vi.stubGlobal('SpeechRecognition', MockSpeechRecognition)
+    await openWorkspace()
+    fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }))
+    const recognition = MockSpeechRecognition.instances[0]
+
+    cleanup()
+    expect(recognition.abort).toHaveBeenCalledOnce()
+  })
 })
 
 describe('workspace indexing presentation', () => {
