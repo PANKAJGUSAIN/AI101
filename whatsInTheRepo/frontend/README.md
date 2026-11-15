@@ -19,10 +19,21 @@ empty. The default CSS variables are defined for `:root` and
 `[data-theme="default"]`. To select a theme, use `?theme=your-theme`. The
 current value is exposed through `useTheme()` and applied as `data-theme` on
 the document body. The available named theme is `mars`: open `?theme=mars` for
-a dark, Mars-inspired palette. Other custom values are accepted without
-changing the default styles until a theme is added.
+a light palette inspired by [Mars Cosmetics](https://marscosmetics.in/), with
+burgundy actions, warm white surfaces, and a black header and code editor.
+Other custom values are accepted without changing the default styles until a
+theme is added. The Monaco editor keeps RepoMind's default editor colors in
+every app theme.
 The parameter is preserved across in-app navigation. URL-encode special
 characters, for example `?theme=h%26m` for `h&m`.
+
+## Repository workspace layout
+
+Drag the dividers to resize the explorer, code viewer, and chat on desktop.
+The explorer can be hidden with its header button or by dragging it to the left;
+use the button in the code toolbar to restore it. Code and chat retain minimum
+widths. The dividers also support Left/Right arrow keys, Shift for larger steps,
+and Home/End to reach their limits. On mobile, panels stack instead.
 
 ## Chat voice input
 

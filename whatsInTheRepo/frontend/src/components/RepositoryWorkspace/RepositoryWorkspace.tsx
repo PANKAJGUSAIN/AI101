@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 
 import { ChatWorkspace } from "../Chat";
@@ -10,7 +10,9 @@ import { useRepositoryIndexing } from "../../hooks/useRepositoryIndexing";
 import { useThemeNavigation } from "../../hooks/useThemeNavigation";
 import { fetchRepositoryInitializationStatus } from "../../services/repositories";
 import { createWorkspaceRepositoryMetadata } from "./helper";
+import { useWorkspaceLayout } from "./useWorkspaceLayout";
 
+import type { RepositoryIndexingState } from "../../hooks/useRepositoryIndexing";
 import type { RepositoryInitializationStatusResponse } from "../../types";
 
 import styles from "./RepositoryWorkspace.module.scss";
@@ -123,12 +125,66 @@ export function RepositoryWorkspace() {
       repositoryId={repoHash}
       tree={status.tree}
     >
-      <div className="rmPage appShell">
-        <RepositoryHeader indexing={indexing} />
-        <RepositoryExplorer />
-        <CodeViewer />
-        <ChatWorkspace indexing={indexing} />
-      </div>
+      <WorkspacePanels indexing={indexing} />
     </RepositoryProvider>
+  );
+}
+
+function WorkspacePanels({ indexing }: { indexing: RepositoryIndexingState }) {
+  const workspace = useRef<HTMLDivElement>(null);
+  const explorer = useRef<HTMLElement>(null);
+  const chat = useRef<HTMLElement>(null);
+  const layout = useWorkspaceLayout({ workspace, explorer, chat });
+  const focusAfterToggle = useRef(false);
+
+  useEffect(() => {
+    if (focusAfterToggle.current) {
+      document.getElementById(layout.collapsed ? "show-repository-explorer" : "hide-repository-explorer")?.focus();
+      focusAfterToggle.current = false;
+    }
+  }, [layout.collapsed]);
+
+  function toggleExplorer() {
+    focusAfterToggle.current = true;
+    layout.toggleExplorer();
+  }
+
+  return (
+    <div className="rmPage appShell">
+      <RepositoryHeader />
+      <div className={styles.workspace} data-resizing={layout.dragging !== null} ref={workspace} style={layout.style}>
+        <RepositoryExplorer hidden={layout.collapsed} onCollapse={toggleExplorer} ref={explorer} />
+        <div
+          aria-controls="repository-explorer"
+          aria-label="Resize explorer"
+          aria-orientation="vertical"
+          aria-valuemax={layout.explorerMax}
+          aria-valuemin={0}
+          aria-valuenow={layout.explorerValue}
+          aria-valuetext={layout.collapsed ? "Explorer hidden" : `Explorer width: ${Math.round(layout.explorerValue)} pixels`}
+          className={styles.separator}
+          onKeyDown={(event) => layout.keyboard("explorer", event)}
+          onPointerDown={(event) => layout.start("explorer", event)}
+          role="separator"
+          tabIndex={0}
+        />
+        <CodeViewer explorerCollapsed={layout.collapsed} onShowExplorer={toggleExplorer} />
+        <div
+          aria-controls="repository-chat"
+          aria-label="Resize chat"
+          aria-orientation="vertical"
+          aria-valuemax={layout.chatMax}
+          aria-valuemin={layout.chatMin}
+          aria-valuenow={layout.chatValue}
+          aria-valuetext={`Chat width: ${Math.round(layout.chatWidth)} pixels`}
+          className={styles.separator}
+          onKeyDown={(event) => layout.keyboard("chat", event)}
+          onPointerDown={(event) => layout.start("chat", event)}
+          role="separator"
+          tabIndex={0}
+        />
+        <ChatWorkspace indexing={indexing} ref={chat} />
+      </div>
+    </div>
   );
 }

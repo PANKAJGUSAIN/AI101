@@ -11,20 +11,13 @@
 
 .appShell {
   display: grid;
-  grid-template-columns:
-    minmax(200px, var(--rm-sidebar-width)) minmax(0, 1fr)
-    minmax(260px, var(--rm-explorer-width));
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   min-height: 40rem;
   background: var(--rm-canvas);
 
-  @media (min-width: 801px) and (max-width: 1050px) {
-    grid-template-columns: 13rem minmax(0, 1fr) 16rem;
-  }
-
   @media (max-width: 800px) {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     height: auto;
     min-height: 100vh;

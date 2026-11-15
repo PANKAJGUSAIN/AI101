@@ -1,5 +1,5 @@
-import { FolderTree, GitBranch, Search } from "lucide-react";
-import { useState } from "react";
+import { ChevronsLeft, FolderTree, GitBranch, Search } from "lucide-react";
+import { useState, type Ref } from "react";
 
 import { RepositoryTreeItem } from "./RepositoryTreeItem";
 
@@ -9,7 +9,7 @@ import { filterRepositoryTree } from "./helper";
 
 import styles from "./RepositoryExplorer.module.scss";
 
-export function RepositoryExplorer() {
+export function RepositoryExplorer({ hidden, onCollapse, ref }: { hidden: boolean; onCollapse: () => void; ref: Ref<HTMLElement> }) {
   const { repository, tree } = useRepositoryWorkspaceData();
 
   const [query, setQuery] = useState("");
@@ -20,10 +20,16 @@ export function RepositoryExplorer() {
     <aside
       aria-label="Repository explorer"
       className={styles.repositoryExplorer}
+      hidden={hidden}
+      id="repository-explorer"
+      ref={ref}
     >
       <header className={styles.repositoryExplorerHeader}>
         <FolderTree aria-hidden="true" size={18} />
-        <h2>Explorer</h2>
+        <h2 title={repository.repositoryName}>{repository.repositoryName}</h2>
+        <button aria-label="Hide explorer" className={styles.repositoryExplorerToggle} id="hide-repository-explorer" onClick={onCollapse} title="Hide explorer" type="button">
+          <ChevronsLeft aria-hidden="true" size={16} />
+        </button>
       </header>
 
       <label className={styles.repositoryExplorerSearch}>

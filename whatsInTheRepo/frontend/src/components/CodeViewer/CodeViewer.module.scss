@@ -1,14 +1,21 @@
 .codeViewer {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   color: var(--rm-on-dark);
-  background: var(--rm-editor);
+
+  &[data-explorer-collapsed="true"] {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
 
   @media (max-width: 800px) {
     height: clamp(22rem, 60dvh, 48rem);
   }
+}
+
+.editorBackground {
+  background-color: var(--rm-editor);
 }
 
 .codeViewerToolbar {
@@ -23,27 +30,24 @@
   background: var(--rm-topbar);
 }
 
-.codeViewerTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+.codeViewerExplorerToggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--rm-dark-border);
   color: var(--rm-dark-accent);
+  background: transparent;
+  cursor: pointer;
 
-  h2 {
-    margin: 0;
-    color: var(--rm-dark-text);
-    font-size: 0.9375rem;
-    font-weight: 600;
+  &:hover,
+  &:focus-visible {
+    color: var(--rm-dark-accent);
+    border-color: var(--rm-dark-accent);
+    background: var(--rm-code-highlight);
   }
-}
-
-.codeViewerLanguage {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--rm-dark-muted);
-  font-size: 0.8125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .codeViewerContent {

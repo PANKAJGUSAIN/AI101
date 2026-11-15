@@ -16,10 +16,42 @@
   padding-inline: 1rem;
   border-bottom: 1px solid var(--rm-border);
 
+  > svg {
+    flex: none;
+  }
+
   h2 {
+    display: -webkit-box;
+    min-width: 0;
     margin: 0;
+    overflow: hidden;
     font-size: 0.9375rem;
     font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.repositoryExplorerToggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--rm-outline);
+  color: var(--rm-text-accent);
+  background: transparent;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--rm-action);
+    border-color: var(--rm-action);
+    background: var(--rm-accent);
   }
 }
 
