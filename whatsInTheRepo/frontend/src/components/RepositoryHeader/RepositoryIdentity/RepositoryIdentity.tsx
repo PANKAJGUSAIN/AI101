@@ -7,7 +7,6 @@ export function RepositoryIdentity() {
 
   return (
     <div className={styles.repositoryIdentity}>
-      <h2 className={styles.repositoryName}>{repository.repositoryName}</h2>
       <p className={styles.repositoryDescription}>{repository.description}</p>
     </div>
   )

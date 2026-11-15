@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RepositoryWorkspace } from './RepositoryWorkspace'
 import { ThemeProvider } from '../../context/ThemeProvider'
+import { useTheme } from '../../context/ThemeContext'
 import { fetchRepositoryFileContents, fetchRepositoryInitializationStatus } from '../../services/repositories'
 
+import type { Monaco } from '@monaco-editor/react'
 import type { RepositoryIndexingEvent } from '../../types'
 
 vi.mock('../../services/repositories', async (importOriginal) => ({
@@ -15,9 +17,22 @@ vi.mock('../../services/repositories', async (importOriginal) => ({
   fetchRepositoryFileContents: vi.fn(),
 }))
 
-vi.mock('@monaco-editor/react', () => ({
-  default: ({ theme, value }: { theme: string; value: string }) => <pre data-testid="editor" data-theme={theme}>{value}</pre>,
-}))
+const editorTheme = vi.hoisted(() => ({ defineTheme: vi.fn() }))
+
+vi.mock('@monaco-editor/react', async () => {
+  const { useEffect, useRef } = await import('react')
+
+  function MockEditor({ beforeMount, theme, value }: { beforeMount: (monaco: Monaco) => void; theme: string; value: string }) {
+    const mount = useRef(beforeMount)
+    useEffect(() => {
+      mount.current({ editor: { defineTheme: editorTheme.defineTheme } } as Monaco)
+    }, [])
+
+    return <pre data-testid="editor" data-theme={theme}>{value}</pre>
+  }
+
+  return { default: MockEditor }
+})
 
 class MockEventSource extends EventTarget {
   static readonly CLOSED = 2
@@ -84,10 +99,17 @@ const tree = [
   { name: 'other.ts', path: 'other.ts', type: 'file' as const, sha: 'def' },
 ]
 
+function ThemeControls() {
+  const { changeTheme } = useTheme()
+
+  return <button onClick={() => changeTheme('mars')} type="button">Use Mars theme</button>
+}
+
 function renderWorkspace(path = '/repo/repo-a') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <ThemeProvider>
+        <ThemeControls />
         <Routes>
           <Route path="/repo/:repoHash" element={<RepositoryWorkspace />} />
         </Routes>
@@ -121,6 +143,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
@@ -197,7 +220,7 @@ describe('workspace indexing presentation', () => {
     const header = screen.getByLabelText('Repository indexing status')
     const chat = screen.getByRole('region', { name: 'Chat workspace' })
 
-    expect(within(header).getByText('Waiting to start indexing.')).toBeTruthy()
+    expect(within(header).getByText('Waiting to start indexing. Repository browsing is available.')).toBeTruthy()
     expect(within(chat).getByText('Waiting to start indexing. Repository browsing is available.')).toBeTruthy()
     act(() => source.open())
     for (const [stage, progress, label] of [
@@ -235,7 +258,7 @@ describe('workspace indexing presentation', () => {
   })
 
   it.each([
-    ['completed', 'Repository indexed successfully.'],
+    ['completed', 'Repository ready. Indexed source files are available for future chat answers.'],
     ['failed', 'Indexing failed. Repository browsing remains available.'],
   ] as const)('shows %s independently from the file workspace', async (status, label) => {
     const source = await openWorkspace()
@@ -271,14 +294,44 @@ describe('workspace indexing presentation', () => {
 })
 
 describe('workspace file selection', () => {
-  it('uses the Mars editor theme for a Mars workspace', async () => {
+  it('keeps the default editor colors in the Mars workspace', async () => {
     renderWorkspace('/repo/repo-a?theme=mars')
     await screen.findByLabelText('Repository indexing status')
     const explorer = within(screen.getByRole('navigation', { name: 'Repository files' }))
 
     fireEvent.click(explorer.getByRole('button', { name: 'index.ts' }))
 
-    expect((await screen.findByTestId('editor')).getAttribute('data-theme')).toBe('repomind-mars')
+    expect((await screen.findByTestId('editor')).getAttribute('data-theme')).toBe('repomind')
+    expect(editorTheme.defineTheme).toHaveBeenLastCalledWith('repomind', {
+      base: 'vs-dark', inherit: true,
+      colors: {
+        'editor.background': '#2C2E39', 'editor.foreground': '#E7E6EF',
+        'editorLineNumber.foreground': '#BCBBC8', 'editorLineNumber.activeForeground': '#FF9FC4',
+        'editor.lineHighlightBackground': '#482F40', 'editor.selectionBackground': '#68435C',
+        'editorCursor.foreground': '#FF9FC4',
+      },
+      rules: [
+        { token: 'keyword', foreground: 'FF9FC4' }, { token: 'string', foreground: 'B1E3CB' },
+        { token: 'type.identifier', foreground: 'B1DAF3' }, { token: 'comment', foreground: 'BCBBC8' },
+      ],
+    })
+  })
+
+  it('keeps the editor mounted and the default colors when the app theme changes', async () => {
+    await openWorkspace()
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Repository files' })).getByRole('button', { name: 'index.ts' }))
+    const editor = await screen.findByTestId('editor')
+
+    expect(editorTheme.defineTheme).toHaveBeenLastCalledWith('repomind', expect.objectContaining({
+      colors: expect.objectContaining({ 'editor.background': '#2C2E39', 'editor.foreground': '#E7E6EF' }),
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use Mars theme' }))
+
+    expect(screen.getByTestId('editor')).toBe(editor)
+    expect(screen.getByTestId('editor').getAttribute('data-theme')).toBe('repomind')
+    expect(within(screen.getByRole('navigation', { name: 'Repository files' })).getByRole('button', { name: 'index.ts' }).getAttribute('aria-pressed')).toBe('true')
+    expect(editorTheme.defineTheme).toHaveBeenCalledOnce()
+    expect(fetchRepositoryFileContents).toHaveBeenCalledOnce()
   })
 
   it('highlights only the active file and keeps other open files available', async () => {
@@ -331,5 +384,124 @@ describe('workspace file selection', () => {
     expect(other.getAttribute('aria-pressed')).toBe('false')
     expect(screen.queryByTestId('editor')).toBeNull()
     expect(tabs.getByText('Open a file')).toBeTruthy()
+  })
+})
+
+describe('workspace panel layout', () => {
+  function mockPanelWidths() {
+    let total = 1100
+    const rect = HTMLElement.prototype.getBoundingClientRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.firstElementChild?.id === 'repository-explorer') return new DOMRect(0, 0, total, 700)
+      if (this.id === 'repository-explorer') {
+        const width = this.style.getPropertyValue('--workspace-explorer-track')
+        const track = this.parentElement?.style.getPropertyValue('--workspace-explorer-track')
+
+        return new DOMRect(0, 0, this.hidden ? 0 : parseFloat(track || width) || 224, 700)
+      }
+      if (this.id === 'repository-chat') {
+        const track = this.parentElement?.style.getPropertyValue('--workspace-chat-track')
+
+        return new DOMRect(0, 0, parseFloat(track ?? '') || 304, 700)
+      }
+
+      return rect.call(this)
+    })
+
+    return (width: number) => { total = width; window.dispatchEvent(new Event('resize')) }
+  }
+
+  it('hides and restores the explorer without losing its files, selection, or focus', async () => {
+    mockPanelWidths()
+    await openWorkspace()
+    const explorer = screen.getByRole('complementary', { name: 'Repository explorer' })
+    const hide = screen.getByRole('button', { name: 'Hide explorer' })
+    const separator = screen.getByRole('separator', { name: 'Resize explorer' })
+
+    expect(within(explorer).getByRole('heading', { name: 'owner/repo' }).getAttribute('title')).toBe('owner/repo')
+    expect(within(explorer).queryByRole('heading', { name: 'Explorer' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Repository information' })).toBeNull()
+    expect(explorer.parentElement?.getBoundingClientRect().width).toBe(1100)
+    expect(explorer.getBoundingClientRect().width).toBe(224)
+    expect(separator.getAttribute('aria-valuenow')).toBe('224')
+    const code = screen.getByRole('region', { name: 'Code viewer' })
+    expect(code.querySelector('header')).toBeNull()
+    expect(within(code).getByText('Open a file')).toBeTruthy()
+    expect(hide.textContent).toBe('')
+    expect(hide.getAttribute('title')).toBe('Hide explorer')
+    expect(hide.querySelector('.lucide-chevrons-left')).toBeTruthy()
+    fireEvent.keyDown(separator, { key: 'ArrowRight', shiftKey: true })
+    expect(separator.getAttribute('aria-valuenow')).toBe('284')
+    fireEvent.click(within(explorer).getByRole('button', { name: 'index.ts' }))
+    await screen.findByTestId('editor')
+    fireEvent.click(hide)
+
+    expect(explorer.hidden).toBe(true)
+    expect(separator.getAttribute('aria-valuetext')).toBe('Explorer hidden')
+    expect(code.querySelector('header')?.textContent).toBe('')
+    expect(screen.getByRole('button', { name: 'Show explorer' })).toBe(document.activeElement)
+    expect(screen.getByRole('button', { name: 'Show explorer' }).textContent).toBe('')
+    expect(screen.getByRole('button', { name: 'Show explorer' }).querySelector('.lucide-folder-tree')).toBeTruthy()
+    expect(screen.getByTestId('editor').textContent).toBe('const answer = 42')
+    fireEvent.click(screen.getByRole('button', { name: 'Show explorer' }))
+    expect(explorer.hidden).toBe(false)
+    expect(separator.getAttribute('aria-valuenow')).toBe('284')
+    expect(hide).toBe(document.activeElement)
+    expect(within(explorer).getByRole('button', { name: 'index.ts' }).getAttribute('aria-pressed')).toBe('true')
+    expect(code.querySelector('header')).toBeNull()
+    expect(fetchRepositoryFileContents).toHaveBeenCalledOnce()
+  })
+
+  it('supports pointer dragging, collapse, and minimum widths for code and chat', async () => {
+    mockPanelWidths()
+    await openWorkspace()
+    const explorer = screen.getByRole('separator', { name: 'Resize explorer' })
+    const chat = screen.getByRole('separator', { name: 'Resize chat' })
+    const workspace = explorer.parentElement!
+
+    fireEvent(explorer, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 224 }))
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 324 }))
+    expect(explorer.getAttribute('aria-valuenow')).toBe('324')
+    expect(workspace.getAttribute('data-resizing')).toBe('true')
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 900 }))
+    expect(explorer.getAttribute('aria-valuenow')).toBe('460')
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 0 }))
+    expect(explorer.getAttribute('aria-valuenow')).toBe('0')
+    fireEvent(window, new MouseEvent('pointerup'))
+    expect(workspace.getAttribute('data-resizing')).toBe('false')
+    fireEvent(explorer, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0 }))
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 180 }))
+    expect(explorer.getAttribute('aria-valuenow')).toBe('180')
+    fireEvent(window, new MouseEvent('pointercancel'))
+
+    fireEvent(chat, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 800 }))
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 900 }))
+    expect(chat.getAttribute('aria-valuetext')).toBe('Chat width: 256 pixels')
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 0 }))
+    expect(chat.getAttribute('aria-valuetext')).toBe('Chat width: 584 pixels')
+    fireEvent(window, new MouseEvent('pointerup'))
+  })
+
+  it('supports keyboard limits and keeps resized panels in bounds when the viewport shrinks', async () => {
+    const setWidth = mockPanelWidths()
+    await openWorkspace()
+    const explorer = screen.getByRole('separator', { name: 'Resize explorer' })
+    const chat = screen.getByRole('separator', { name: 'Resize chat' })
+
+    fireEvent.keyDown(explorer, { key: 'Home' })
+    expect(explorer.getAttribute('aria-valuenow')).toBe('0')
+    fireEvent.keyDown(explorer, { key: 'ArrowRight' })
+    expect(explorer.getAttribute('aria-valuenow')).toBe('176')
+    fireEvent.keyDown(explorer, { key: 'End' })
+    expect(explorer.getAttribute('aria-valuenow')).toBe('460')
+    fireEvent.keyDown(chat, { key: 'Home' })
+    expect(chat.getAttribute('aria-valuetext')).toBe('Chat width: 304 pixels')
+    fireEvent.keyDown(chat, { key: 'End' })
+    expect(chat.getAttribute('aria-valuetext')).toBe('Chat width: 256 pixels')
+    fireEvent.keyDown(explorer, { key: 'End' })
+    expect(explorer.getAttribute('aria-valuenow')).toBe('508')
+    act(() => setWidth(801))
+    expect(explorer.getAttribute('aria-valuenow')).toBe('209')
+    expect(chat.getAttribute('aria-valuetext')).toBe('Chat width: 256 pixels')
   })
 })

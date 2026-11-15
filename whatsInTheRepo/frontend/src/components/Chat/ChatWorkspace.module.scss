@@ -64,13 +64,57 @@
   }
 }
 
+.indexingStatus {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1.5rem;
+}
+
 .indexingMessage {
-  margin: 0 0 1.5rem;
+  margin: 0;
   padding-left: 0.75rem;
   border-left: 2px solid var(--rm-action);
   color: var(--rm-secondary);
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.indexingProgress {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--rm-secondary);
+  font-size: 0.8125rem;
+
+  > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  strong {
+    color: var(--rm-text-accent);
+  }
+}
+
+.progressTrack {
+  overflow: hidden;
+  height: 0.25rem;
+  background: var(--rm-border);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--rm-action);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: width 180ms ease;
+    }
+  }
+}
+
+.indexingNotice {
+  color: var(--rm-secondary);
+  font-size: 0.8125rem;
 }
 
 .suggestionList {
@@ -101,7 +145,7 @@
 .composerInputRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: end;
+  align-items: center;
   gap: 0.5rem;
   padding: 0.625rem;
   border: 1px solid var(--rm-outline);
@@ -129,14 +173,14 @@
   min-width: 0;
   min-height: 2.375rem;
   max-height: var(--rm-chat-composer-max-height);
-  padding: 0.25rem;
+  padding: 0.5rem 0.25rem;
   border: 0;
   outline: 0;
   color: var(--rm-text);
   background: transparent;
   font: inherit;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.375rem;
   resize: none;
   overflow-y: auto;
 

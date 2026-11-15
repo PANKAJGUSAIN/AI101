@@ -9,13 +9,13 @@ import {
   Mic,
   Settings2,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type Ref } from "react";
 
 import { useRepositoryHeaderData } from "../RepositoryHeader/RepositoryHeaderContext";
 
 import { useSpeechRecognition } from "../../hooks/useSpeechRecognition";
 
-import { getIndexingChatMessage } from "../RepositoryWorkspace/indexingPresentation";
+import { getIndexingChatMessage, indexingStageLabels } from "../RepositoryWorkspace/indexingPresentation";
 
 import type { RepositoryIndexingState } from "../../hooks/useRepositoryIndexing";
 
@@ -33,10 +33,10 @@ function resizeComposer(input: HTMLTextAreaElement) {
   const row = input.parentElement;
   const style = getComputedStyle(input);
   const singleLineHeight = Math.max(
-    parseFloat(style.minHeight) || 0,
-    (parseFloat(style.lineHeight) || 0) +
+    Math.ceil(parseFloat(style.minHeight) || 0),
+    Math.ceil((parseFloat(style.lineHeight) || 0) +
       (parseFloat(style.paddingTop) || 0) +
-      (parseFloat(style.paddingBottom) || 0),
+      (parseFloat(style.paddingBottom) || 0)),
   );
 
   input.style.height = "auto";
@@ -55,8 +55,14 @@ function resizeComposer(input: HTMLTextAreaElement) {
   }
 }
 
-export function ChatWorkspace({ indexing }: { indexing: RepositoryIndexingState }) {
+export function ChatWorkspace({ indexing, ref }: { indexing: RepositoryIndexingState; ref?: Ref<HTMLElement> }) {
   const repository = useRepositoryHeaderData();
+  const isIndexing = indexing.indexingStatus === "indexing";
+  const connectionMessage = indexing.connection === "reconnecting"
+    ? "Connection interrupted. Reconnecting to indexing updates..."
+    : indexing.connection === "disconnected"
+      ? "Connection to indexing updates lost. Browsing remains available."
+      : null;
 
   const [message, setMessage] = useState("");
 
@@ -109,7 +115,7 @@ export function ChatWorkspace({ indexing }: { indexing: RepositoryIndexingState 
   }, []);
 
   return (
-    <main className={styles.chatWorkspace}>
+    <main className={styles.chatWorkspace} id="repository-chat" ref={ref}>
       <header className={styles.chatToolbar}>
         <MessageSquareText aria-hidden="true" size={18} />
         <strong>Chat</strong>
@@ -120,9 +126,34 @@ export function ChatWorkspace({ indexing }: { indexing: RepositoryIndexingState 
       <section className={styles.chatBody} aria-label="Chat workspace">
         <h1>Ask about the code</h1>
         <p>Explore how {repository.repositoryName} works.</p>
-        <p className={styles.indexingMessage} role="status">
-          {getIndexingChatMessage(indexing.indexingStatus)}
-        </p>
+        <div aria-label="Repository indexing status" className={styles.indexingStatus}>
+          <p className={styles.indexingMessage} role="status">
+            {getIndexingChatMessage(indexing.indexingStatus)}
+          </p>
+          {isIndexing && (
+            <div className={styles.indexingProgress}>
+              <div>
+                <span>Indexing repository</span>
+                <strong>{indexing.indexingProgress}%</strong>
+              </div>
+              <div
+                aria-label="Repository indexing progress (stage estimate)"
+                aria-valuemax={100}
+                aria-valuemin={0}
+                aria-valuenow={indexing.indexingProgress}
+                className={styles.progressTrack}
+                role="progressbar"
+              >
+                <span style={{ width: `${indexing.indexingProgress}%` }} />
+              </div>
+              <span>{indexingStageLabels[indexing.indexingStage]} (estimate)</span>
+            </div>
+          )}
+          {(indexing.indexingStatus === "partial" || indexing.indexingStatus === "failed") &&
+            indexing.indexingError && <span className={styles.indexingNotice}>{indexing.indexingError}</span>}
+          {connectionMessage && <span className={styles.indexingNotice}>{connectionMessage}</span>}
+          {indexing.eventError && <span className={styles.indexingNotice}>{indexing.eventError}</span>}
+        </div>
         <h2>Suggested questions</h2>
         <ul className={styles.suggestionList}>
           {suggestedQuestions.map(({ icon: Icon, text }) => (

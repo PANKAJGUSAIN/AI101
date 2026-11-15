@@ -1,13 +1,29 @@
 import Editor from '@monaco-editor/react'
-import { CodeXml, FileCode2, X } from 'lucide-react'
+import { FileCode2, FolderTree, X } from 'lucide-react'
 
 import { useRepositoryWorkspaceData } from '../RepositoryHeader/RepositoryHeaderContext'
 
-import { useTheme } from '../../context/ThemeContext'
-
-import { MARS_REPOSITORY_EDITOR_THEME, REPOSITORY_EDITOR_THEME } from '../../constants'
-
 import styles from './CodeViewer.module.scss'
+
+const REPOSITORY_EDITOR_THEME = {
+  base: 'vs-dark' as const,
+  inherit: true,
+  colors: {
+    'editor.background': '#2C2E39',
+    'editor.foreground': '#E7E6EF',
+    'editorLineNumber.foreground': '#BCBBC8',
+    'editorLineNumber.activeForeground': '#FF9FC4',
+    'editor.lineHighlightBackground': '#482F40',
+    'editor.selectionBackground': '#68435C',
+    'editorCursor.foreground': '#FF9FC4',
+  },
+  rules: [
+    { token: 'keyword', foreground: 'FF9FC4' },
+    { token: 'string', foreground: 'B1E3CB' },
+    { token: 'type.identifier', foreground: 'B1DAF3' },
+    { token: 'comment', foreground: 'BCBBC8' },
+  ],
+}
 
 function getLanguage(filePath: string): string {
   const extension = filePath.split('.').pop()?.toLowerCase()
@@ -29,8 +45,7 @@ function getLanguage(filePath: string): string {
   return extension ? (languages[extension] ?? 'plaintext') : 'plaintext'
 }
 
-export function CodeViewer() {
-  const { currentTheme } = useTheme()
+export function CodeViewer({ explorerCollapsed = false, onShowExplorer }: { explorerCollapsed?: boolean; onShowExplorer?: () => void }) {
   const {
     activeFilePath,
     fileContents,
@@ -43,27 +58,19 @@ export function CodeViewer() {
   const activeFile =
     selectedFiles.find((file) => file.path === activeFilePath) ??
     selectedFiles[selectedFiles.length - 1]
-  const fileName = activeFile?.path.split('/').pop()
   const activeFileContent = activeFilePath
     ? fileContents[activeFilePath]
     : undefined
-  const editorTheme = currentTheme === 'mars' ? 'repomind-mars' : 'repomind'
 
   return (
-    <section aria-label="Code viewer" className={styles.codeViewer}>
-      <header className={styles.codeViewerToolbar}>
-        <div className={styles.codeViewerTitle}>
-          <CodeXml aria-hidden="true" size={19} />
-          <h2>Code</h2>
-        </div>
-        <span className={styles.codeViewerLanguage}>
-          {selectedFiles.length === 0
-            ? 'No file selected'
-            : selectedFiles.length === 1
-              ? fileName
-              : `${selectedFiles.length} files selected`}
-        </span>
-      </header>
+    <section aria-label="Code viewer" className={`${styles.codeViewer} ${styles.editorBackground}`} data-explorer-collapsed={explorerCollapsed}>
+      {explorerCollapsed && (
+        <header className={styles.codeViewerToolbar}>
+          <button aria-label="Show explorer" className={styles.codeViewerExplorerToggle} id="show-repository-explorer" onClick={onShowExplorer} title="Show explorer" type="button">
+            <FolderTree aria-hidden="true" size={18} />
+          </button>
+        </header>
+      )}
 
       {selectedFiles.length > 0 ? (
         <div className={styles.codeViewerContent}>
@@ -107,10 +114,7 @@ export function CodeViewer() {
           ) : activeFileContent?.success ? (
             <div className={styles.codeViewerEditor}>
               <Editor
-                beforeMount={(monaco) => {
-                  monaco.editor.defineTheme('repomind', REPOSITORY_EDITOR_THEME)
-                  monaco.editor.defineTheme('repomind-mars', MARS_REPOSITORY_EDITOR_THEME)
-                }}
+                beforeMount={(monaco) => monaco.editor.defineTheme('repomind', REPOSITORY_EDITOR_THEME)}
                 height="100%"
                 language={getLanguage(activeFile?.path ?? '')}
                 loading="Loading code editor..."
@@ -124,7 +128,7 @@ export function CodeViewer() {
                   scrollBeyondLastLine: false,
                 }}
                 path={activeFile?.path}
-                theme={editorTheme}
+                theme="repomind"
                 value={activeFileContent.content}
               />
             </div>
