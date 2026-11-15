@@ -40,23 +40,23 @@ test('applies the Mars palette and keeps it on navigation', async ({ page }) => 
   await page.goto('/?theme=mars')
 
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'mars')
-  await expect(page.locator('body')).toHaveCSS('color-scheme', 'light')
-  await expect(page.locator('body')).toHaveCSS('--rm-code-folder', '#645c52')
-  await expect(page.locator('body')).toHaveCSS('--rm-editor', '#111111')
-  await expect(page.locator('body')).toHaveCSS('--rm-card', '#ffffff')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 247, 243)')
-  await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await expect(page.locator('main > header')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
-  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveCSS('color', 'rgb(255, 255, 255)')
-  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('background-color', 'rgb(166, 25, 46)')
-  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(page.locator('body')).toHaveCSS('color-scheme', 'dark')
+  await expect(page.locator('body')).toHaveCSS('--rm-code-folder', '#c7a99d')
+  await expect(page.locator('body')).toHaveCSS('--rm-editor', '#1b1313')
+  await expect(page.locator('body')).toHaveCSS('--rm-card', '#201718')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 13, 14)')
+  await expect(page.getByRole('link', { name: 'RepoMind home' })).toHaveCSS('color', 'rgb(247, 232, 223)')
+  await expect(page.locator('main > header')).toHaveCSS('background-color', 'rgb(22, 15, 16)')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCSS('color', 'rgb(247, 232, 223)')
+  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveCSS('color', 'rgb(27, 17, 16)')
+  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('background-color', 'rgb(255, 140, 98)')
+  await expect(page.getByRole('button', { name: 'Analyze repository' })).toHaveCSS('color', 'rgb(27, 17, 16)')
 
   await page.getByRole('link', { name: 'Sign in' }).click()
 
   await expect(page).toHaveURL('/signin?theme=mars')
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'mars')
-  await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toHaveCSS('color', 'rgb(247, 232, 223)')
   await page.goto('/')
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'default')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(248, 246, 248)')
@@ -65,7 +65,7 @@ test('applies the Mars palette and keeps it on navigation', async ({ page }) => 
 test('gives GitHub and Google sign-up buttons matching visible borders', async ({ page }) => {
   for (const [path, color] of [
     ['/signup', 'rgb(184, 178, 189)'],
-    ['/signup?theme=mars', 'rgb(133, 124, 111)'],
+    ['/signup?theme=mars', 'rgb(133, 84, 73)'],
   ]) {
     await page.goto(path)
 
@@ -86,7 +86,7 @@ test('keeps the highlighted example line without a left border', async ({ page }
 
   await expect(highlightedLine).toBeVisible()
   await expect(highlightedLine).toHaveCSS('box-shadow', 'none')
-  await expect(highlightedLine).toHaveCSS('background-color', 'rgb(58, 20, 28)')
+  await expect(highlightedLine).toHaveCSS('background-color', 'rgb(74, 40, 33)')
 })
 
 test('validates repository URLs without submitting them', async ({ page }) => {
@@ -125,8 +125,8 @@ test('shows indexing errors without a dark left border', async ({ page }) => {
 
   await expect(error).toHaveText('GitHub API rate limit exceeded.')
   await expect(error).toHaveCSS('border-left-width', '0px')
-  await expect(error).toHaveCSS('color', 'rgb(180, 35, 56)')
-  await expect(error).toHaveCSS('background-color', 'rgb(242, 236, 227)')
+  await expect(error).toHaveCSS('color', 'rgb(255, 158, 158)')
+  await expect(error).toHaveCSS('background-color', 'rgb(62, 37, 31)')
 })
 
 test('submits a repository, opens its workspace and browses a file', async ({ page }) => {
@@ -318,8 +318,8 @@ test('resizes workspace panels, enforces minimums and restores a hidden explorer
   await expect(chatPanel.getByLabel('Repository indexing status')).toBeVisible()
   await expect(code.locator('header')).toHaveCount(0)
   await expect(code.getByText('Open a file')).toBeVisible()
-  await expect(code).toHaveCSS('background-color', 'rgb(17, 17, 17)')
-  await expect(code).toHaveCSS('color', 'rgb(248, 247, 243)')
+  await expect(code).toHaveCSS('background-color', 'rgb(27, 19, 19)')
+  await expect(code).toHaveCSS('color', 'rgb(247, 232, 223)')
   const initialExplorer = await explorerPanel.boundingBox()
   const initialChat = await chatPanel.boundingBox()
   if (!initialExplorer || !initialChat) throw new Error('Workspace panels are missing')
@@ -327,7 +327,7 @@ test('resizes workspace panels, enforces minimums and restores a hidden explorer
   await expect(hide).toHaveText('')
   await expect(hide).toHaveAttribute('title', 'Hide explorer')
   await expect(hide).toHaveCSS('border-top-width', '1px')
-  await expect(hide).toHaveCSS('color', 'rgb(141, 12, 40)')
+  await expect(hide).toHaveCSS('color', 'rgb(255, 173, 133)')
 
   const handle = await explorer.boundingBox()
   if (!handle) throw new Error('Explorer separator is missing')
