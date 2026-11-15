@@ -19,8 +19,7 @@ empty. The default CSS variables are defined for `:root` and
 `[data-theme="default"]`. To select a theme, use `?theme=your-theme`. The
 current value is exposed through `useTheme()` and applied as `data-theme` on
 the document body. The available named theme is `mars`: open `?theme=mars` for
-a light palette inspired by [Mars Cosmetics](https://marscosmetics.in/), with
-burgundy actions, warm white surfaces, and a black header and code editor.
+a dark, Mars-inspired palette with warm orange actions and dark surfaces.
 Other custom values are accepted without changing the default styles until a
 theme is added. The Monaco editor keeps RepoMind's default editor colors in
 every app theme.
