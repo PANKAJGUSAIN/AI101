@@ -7,7 +7,7 @@ import { SiteHeader } from "../../components/SiteHeader";
 import { ThemeLink } from "../../components/ThemeLink";
 import { BranchGraph, GitHubIcon, GoogleIcon, RepoMindMark } from "../../icons";
 
-import { auth, startGoogleSignIn } from "../../services/auth";
+import { auth, startOAuth } from "../../services/auth";
 
 import styles from "./AuthPage.module.scss";
 
@@ -18,35 +18,18 @@ interface AuthPageProps {
 export function AuthPage({ mode }: AuthPageProps) {
   const location = useLocation();
 
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"google" | "github" | null>(null);
   const [notice, setNotice] = useState(
-    location.state?.googleError ? "Google sign-in didn’t finish. Please try again." : "",
+    location.state?.oauthError ? "Sign-in didn’t finish. Please try again." : "",
   );
 
-  async function signIn() {
-    if (!auth) {
-      setNotice("Google sign-in is unavailable on this site.");
-
-      return;
-    }
-
-    setPending(true);
-    setNotice("");
-
-    try {
-      await startGoogleSignIn();
-    } catch {
-      setPending(false);
-      setNotice("Couldn’t start Google sign-in. Please try again.");
-    }
-  }
-
+  const busy = pending !== null;
   const isSignUp = mode === "signup";
   const action = isSignUp ? "Sign up" : "Sign in";
 
   useEffect(() => {
     // A cancelled OAuth navigation can restore this page from the back/forward cache.
-    const resetPending = () => setPending(false);
+    const resetPending = () => setPending(null);
     window.addEventListener("pageshow", resetPending);
 
     const previousTitle = document.title;
@@ -57,6 +40,24 @@ export function AuthPage({ mode }: AuthPageProps) {
       document.title = previousTitle;
     };
   }, [action]);
+
+  async function signIn(provider: "google" | "github") {
+    if (!auth) {
+      setNotice("Sign-in is unavailable on this site.");
+
+      return;
+    }
+
+    setPending(provider);
+    setNotice("");
+
+    try {
+      await startOAuth(provider);
+    } catch {
+      setPending(null);
+      setNotice("Couldn’t start sign-in. Please try again.");
+    }
+  }
 
   function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -106,16 +107,16 @@ export function AuthPage({ mode }: AuthPageProps) {
         <div className={styles.providers}>
           <button
             className={styles.github}
-            disabled={pending}
-            onClick={() => setNotice(`GitHub ${isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.`)}
+            disabled={busy}
+            onClick={() => signIn("github")}
             type="button"
           >
             <GitHubIcon />
-            {action} with GitHub
+            {pending === "github" ? "Connecting to GitHub…" : `${action} with GitHub`}
           </button>
-          <button className={styles.google} disabled={pending} onClick={signIn} type="button">
+          <button className={styles.google} disabled={busy} onClick={() => signIn("google")} type="button">
             <GoogleIcon />
-            {pending ? "Connecting to Google…" : `${action} with Google`}
+            {pending === "google" ? "Connecting to Google…" : `${action} with Google`}
           </button>
         </div>
 

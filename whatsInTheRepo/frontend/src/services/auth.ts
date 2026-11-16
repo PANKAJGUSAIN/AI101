@@ -19,13 +19,13 @@ function createAuth() {
 
 export const auth = createAuth();
 
-export async function startGoogleSignIn() {
+export async function startOAuth(provider: "google" | "github") {
   if (!auth) {
-    throw new Error("Google sign-in is unavailable.");
+    throw new Error("Sign-in is unavailable.");
   }
 
   const { error } = await auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: { redirectTo: new URL("/auth/callback", window.location.origin).href },
   });
 
@@ -34,7 +34,7 @@ export async function startGoogleSignIn() {
   }
 }
 
-export async function finishGoogleSignIn(location: URL) {
+export async function finishOAuth(location: URL) {
   const code = location.searchParams.get("code");
 
   if (!auth || !code || location.searchParams.has("error")) {

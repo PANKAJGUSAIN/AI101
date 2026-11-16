@@ -83,3 +83,14 @@ not require live credentials. The application is not deployed by this workflow.
    After returning to the home page, reload and select Sign out to end this
    browser session. Guest repository access is unchanged. This frontend
    session does not authorize backend requests or assign application roles.
+
+## GitHub sign-in
+
+Use the same Supabase project, public frontend variables and redirect allowlist
+as Google. In GitHub → Settings → Developer settings → OAuth Apps, register
+an OAuth app with the frontend homepage (locally `http://localhost:5173`).
+For the authorization callback URL, copy the exact URL from Supabase →
+Authentication → Providers → GitHub, typically
+`https://<project-ref>.supabase.co/auth/v1/callback`. Enable GitHub there,
+enter the GitHub client ID and secret, and save. Keep the secret out of Vite.
+The app requests no additional repository permissions.
