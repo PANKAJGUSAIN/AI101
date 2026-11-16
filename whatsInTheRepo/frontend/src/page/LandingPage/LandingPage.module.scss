@@ -22,6 +22,9 @@
   }
 
   .signUp {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
     padding: 0.65rem 1.1rem;
     color: var(--rm-on-action);
     background: var(--rm-action);

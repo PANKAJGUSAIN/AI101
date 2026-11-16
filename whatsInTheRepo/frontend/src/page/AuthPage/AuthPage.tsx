@@ -1,10 +1,13 @@
 import { ArrowLeft, Info } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router-dom";
 
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
 import { ThemeLink } from "../../components/ThemeLink";
 import { BranchGraph, GitHubIcon, GoogleIcon, RepoMindMark } from "../../icons";
+
+import { auth, startGoogleSignIn } from "../../services/auth";
 
 import styles from "./AuthPage.module.scss";
 
@@ -13,23 +16,51 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ mode }: AuthPageProps) {
-  const [provider, setProvider] = useState<"Email" | "GitHub" | "Google" | null>(null);
+  const location = useLocation();
+
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState(
+    location.state?.googleError ? "Google sign-in didn’t finish. Please try again." : "",
+  );
+
+  async function signIn() {
+    if (!auth) {
+      setNotice("Google sign-in is unavailable on this site.");
+
+      return;
+    }
+
+    setPending(true);
+    setNotice("");
+
+    try {
+      await startGoogleSignIn();
+    } catch {
+      setPending(false);
+      setNotice("Couldn’t start Google sign-in. Please try again.");
+    }
+  }
 
   const isSignUp = mode === "signup";
   const action = isSignUp ? "Sign up" : "Sign in";
 
   useEffect(() => {
+    // A cancelled OAuth navigation can restore this page from the back/forward cache.
+    const resetPending = () => setPending(false);
+    window.addEventListener("pageshow", resetPending);
+
     const previousTitle = document.title;
     document.title = `${action} | RepoMind`;
 
     return () => {
+      window.removeEventListener("pageshow", resetPending);
       document.title = previousTitle;
     };
   }, [action]);
 
   function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setProvider("Email");
+    setNotice(`Email ${isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.`);
   }
 
   return (
@@ -73,22 +104,27 @@ export function AuthPage({ mode }: AuthPageProps) {
         <div className={styles.divider}><span>or continue with</span></div>
 
         <div className={styles.providers}>
-          <button className={styles.github} onClick={() => setProvider("GitHub")} type="button">
+          <button
+            className={styles.github}
+            disabled={pending}
+            onClick={() => setNotice(`GitHub ${isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.`)}
+            type="button"
+          >
             <GitHubIcon />
             {action} with GitHub
           </button>
-          <button className={styles.google} onClick={() => setProvider("Google")} type="button">
+          <button className={styles.google} disabled={pending} onClick={signIn} type="button">
             <GoogleIcon />
-            {action} with Google
+            {pending ? "Connecting to Google…" : `${action} with Google`}
           </button>
         </div>
 
         <div className={styles.notice} role="status">
-          {provider && (
+          {notice && (
             <>
               <Info aria-hidden="true" size={18} />
               <span>
-                {provider} {isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.{" "}
+                {notice}{" "}
                 <ThemeLink to="/">Explore repositories without an account</ThemeLink>
               </span>
             </>

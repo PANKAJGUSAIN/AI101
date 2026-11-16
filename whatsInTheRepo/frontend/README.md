@@ -62,3 +62,24 @@ runs unit tests, builds, and runs desktop/mobile browser tests. The tested build
 is uploaded as `frontend-dist`; failed browser runs retain reports and traces.
 Artifacts are retained for seven days. The browser tests mock the API; they do
 not require live credentials. The application is not deployed by this workflow.
+
+## Google sign-in
+
+1. In Google Cloud, create a Web OAuth client. Use the callback URI shown by
+   Supabase under Authentication → Providers → Google, typically
+   `https://<project-ref>.supabase.co/auth/v1/callback`. Add test users if the
+   Google consent screen is in testing mode.
+2. Enable Google in Supabase and save the Google client ID and secret there.
+   Under Authentication → URL Configuration, allow
+   `http://localhost:5173/auth/callback` and your exact production callback
+   URL. Set Site URL to the app origin. Serve the SPA on direct requests to
+   `/auth/callback`.
+3. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY` (the `sb_publishable_` key) from the
+   project settings. Restart Vite after changes. Set these variables at build
+   time for production. Never include Google secrets or privileged Supabase
+   keys in Vite variables.
+4. Try Google from `/signin` or `/signup`. Both use the same PKCE flow.
+   After returning to the home page, reload and select Sign out to end this
+   browser session. Guest repository access is unchanged. This frontend
+   session does not authorize backend requests or assign application roles.
