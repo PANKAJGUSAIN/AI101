@@ -7,7 +7,9 @@ import { SiteHeader } from "../../components/SiteHeader";
 import { ThemeLink } from "../../components/ThemeLink";
 import { BranchGraph, GitHubIcon, GoogleIcon, RepoMindMark } from "../../icons";
 
-import { auth, startOAuth } from "../../services/auth";
+import { useThemeNavigation } from "../../hooks/useThemeNavigation";
+
+import { auth, requestEmailCode, startOAuth, verifyEmailCode } from "../../services/auth";
 
 import styles from "./AuthPage.module.scss";
 
@@ -18,7 +20,12 @@ interface AuthPageProps {
 export function AuthPage({ mode }: AuthPageProps) {
   const location = useLocation();
 
-  const [pending, setPending] = useState<"google" | "github" | null>(null);
+  const { navigateWithTheme } = useThemeNavigation();
+
+  const [pending, setPending] = useState<"google" | "github" | "send" | "verify" | null>(null);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
   const [notice, setNotice] = useState(
     location.state?.oauthError ? "Sign-in didn’t finish. Please try again." : "",
   );
@@ -59,9 +66,44 @@ export function AuthPage({ mode }: AuthPageProps) {
     }
   }
 
+  async function submitEmail(operation: "send" | "verify") {
+    if (!auth) {
+      setNotice("Email sign-in is unavailable on this site.");
+
+      return;
+    }
+
+    setPending(operation);
+    setNotice("");
+
+    try {
+      if (operation === "send") {
+        await requestEmailCode(email.trim());
+        setCode("");
+        setSent(true);
+        setNotice("Check your inbox for a new code.");
+
+        return;
+      }
+
+      await verifyEmailCode(email.trim(), code.trim());
+      navigateWithTheme("/", { replace: true });
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 429) {
+        setNotice("Too many attempts. Please wait before trying again.");
+      } else if (operation === "send") {
+        setNotice("Couldn’t send a code. Check your email address and try again.");
+      } else {
+        setNotice("Couldn’t verify that code. Try again or request a new code.");
+      }
+    } finally {
+      setPending(null);
+    }
+  }
+
   function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(`Email ${isSignUp ? "sign-up" : "sign-in"} isn’t connected yet.`);
+    void submitEmail(sent ? "verify" : "send");
   }
 
   return (
@@ -88,18 +130,60 @@ export function AuthPage({ mode }: AuthPageProps) {
         </p>
 
         <form className={styles.emailForm} onSubmit={handleEmailSubmit}>
-          <label htmlFor="auth-email">Email address</label>
-          <input
-            aria-describedby="auth-email-hint"
-            autoComplete="email"
-            id="auth-email"
-            name="email"
-            placeholder="you@example.com"
-            required
-            type="email"
-          />
-          <p id="auth-email-hint">We’ll email you a one-time code. No password needed.</p>
-          <button type="submit">Continue with email</button>
+          {sent ? (
+            <>
+              <label htmlFor="auth-code">One-time code</label>
+              <input
+                aria-describedby="auth-code-hint"
+                autoComplete="one-time-code"
+                autoFocus
+                disabled={busy}
+                id="auth-code"
+                inputMode="numeric"
+                onChange={(event) => setCode(event.target.value)}
+                pattern="[0-9]+"
+                required
+                type="text"
+                value={code}
+              />
+              <p id="auth-code-hint">Enter the code sent to {email}.</p>
+              <button disabled={busy} type="submit">
+                {pending === "verify" ? "Verifying…" : "Verify code"}
+              </button>
+              <div className={styles.codeActions}>
+                <button disabled={busy} onClick={() => submitEmail("send")} type="button">
+                  {pending === "send" ? "Sending…" : "Resend code"}
+                </button>
+                <button disabled={busy} onClick={() => {
+                  setSent(false);
+                  setCode("");
+                  setNotice("");
+                }} type="button">
+                  Change email
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <label htmlFor="auth-email">Email address</label>
+              <input
+                aria-describedby="auth-email-hint"
+                autoComplete="email"
+                disabled={busy}
+                id="auth-email"
+                name="email"
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                required
+                type="email"
+                value={email}
+              />
+              <p id="auth-email-hint">We’ll email you a one-time code. No password needed.</p>
+              <button disabled={busy} type="submit">
+                {pending === "send" ? "Sending…" : "Continue with email"}
+              </button>
+            </>
+          )}
         </form>
 
         <div className={styles.divider}><span>or continue with</span></div>
@@ -126,7 +210,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <Info aria-hidden="true" size={18} />
               <span>
                 {notice}{" "}
-                <ThemeLink to="/">Explore repositories without an account</ThemeLink>
+                {!sent && <ThemeLink to="/">Explore repositories without an account</ThemeLink>}
               </span>
             </>
           )}

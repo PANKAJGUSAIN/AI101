@@ -53,4 +53,57 @@ for (const mode of ["signin", "signup"]) {
       await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     });
   }
+
+  test(`Email ${mode} allows retry and preserves leading zeros`, async ({ page }) => {
+    const email = "user@example.com";
+
+    await page.route("**/auth/v1/otp**", (route) => {
+      expect(route.request().postDataJSON().email).toBe(email);
+
+      return route.fulfill({ json: {} });
+    });
+    await page.route("**/auth/v1/verify**", (route) => {
+      const body = route.request().postDataJSON();
+      expect(body).toMatchObject({ email, type: "email" });
+
+      if (body.token === "123456") {
+        return route.fulfill({ status: 403, json: { message: "Expired" } });
+      }
+
+      expect(body.token).toBe("01234567");
+
+      return route.fulfill({ json: session });
+    });
+    await page.goto("/" + mode);
+    await page.getByLabel("Email address").fill(email);
+    await page.getByText("Continue with email").click();
+    await page.getByLabel("One-time code").fill("123456");
+    await page.getByText("Verify code").click();
+    await expect(page.getByRole("status")).toContainText("Couldn’t verify");
+    await page.getByText("Resend code").click();
+    await expect(page.getByLabel("One-time code")).toHaveValue("");
+    await page.getByLabel("One-time code").fill("01234567");
+    await page.getByText("Verify code").click();
+    await expect(page).toHaveURL("/");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
 }
+
+test("can change email and recover from a rate limit", async ({ page }) => {
+  await page.route("**/auth/v1/otp**", (route) => {
+    if (route.request().postDataJSON().email === "limited@example.com") {
+      return route.fulfill({ status: 429, json: { message: "Rate limited" } });
+    }
+
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/signin");
+  await page.getByLabel("Email address").fill("limited@example.com");
+  await page.getByText("Continue with email").click();
+  await expect(page.getByRole("status")).toContainText("Too many attempts");
+  await page.getByLabel("Email address").fill("new@example.com");
+  await page.getByText("Continue with email").click();
+  await page.getByText("Change email").click();
+  await expect(page.getByLabel("Email address")).toHaveValue("new@example.com");
+});

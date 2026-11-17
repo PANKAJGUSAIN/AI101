@@ -94,3 +94,23 @@ Authentication → Providers → GitHub, typically
 `https://<project-ref>.supabase.co/auth/v1/callback`. Enable GitHub there,
 enter the GitHub client ID and secret, and save. Keep the secret out of Vite.
 The app requests no additional repository permissions.
+
+## Email one-time codes
+
+Enable Email under Supabase Authentication → Providers. Enable new signups if
+first-time visitors should be able to register. Both screens use the same
+passwordless flow, which can create a user on first verification.
+Under Authentication → Emails → Templates, include the code in both
+**Magic Link** and **Confirm signup** so returning and first-time users
+can enter it directly. For example:
+
+```html
+<p>Your RepoMind sign-in code is <strong>{{ .Token }}</strong>.</p>
+<p>If you didn’t request this code, ignore this email.</p>
+```
+
+Configure custom SMTP in Supabase before sending to the public. The built-in
+email service limits recipients and delivery rates. Keep SMTP credentials in
+Supabase. Test both a new address and a returning user. After verification,
+reload the home page and confirm Sign out is visible. Browser tests intercept
+Supabase requests and do not deliver email or contact live OAuth providers.

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { AuthPage } from './AuthPage'
+
+vi.mock('../../services/auth', () => ({ auth: null }))
 
 afterEach(cleanup)
 
@@ -25,11 +27,11 @@ it.each([
   expect(screen.getByRole('button', { name: `${action} with Google` })).toBeTruthy()
 })
 
-it('clearly indicates email authentication is not connected yet', () => {
+it('reports unavailable email authentication when Supabase is unconfigured', () => {
   render(<MemoryRouter><AuthPage mode="signup" /></MemoryRouter>)
 
   fireEvent.change(screen.getByRole('textbox', { name: 'Email address' }), { target: { value: 'user@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }))
 
-  expect(screen.getByRole('status').textContent).toContain('Email sign-up isn’t connected yet.')
+  expect(screen.getByRole('status').textContent).toContain('Email sign-in is unavailable on this site.')
 })

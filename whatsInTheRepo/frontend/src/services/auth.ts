@@ -49,3 +49,27 @@ export async function finishOAuth(location: URL) {
     return false;
   }
 }
+
+export async function requestEmailCode(email: string) {
+  if (!auth) {
+    throw new Error("Email sign-in is unavailable.");
+  }
+
+  const { error } = await auth.signInWithOtp({ email });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function verifyEmailCode(email: string, token: string) {
+  if (!auth) {
+    throw new Error("Email sign-in is unavailable.");
+  }
+
+  const { data, error } = await auth.verifyOtp({ email, token, type: "email" });
+
+  if (error || !data.session) {
+    throw error ?? new Error("No session returned.");
+  }
+}

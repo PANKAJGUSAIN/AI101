@@ -222,3 +222,24 @@
     }
   }
 }
+
+.codeActions {
+  display: flex;
+  justify-content: space-between;
+
+  button {
+    padding-inline: 0;
+    color: var(--rm-text-accent);
+    background: transparent;
+    border: none;
+
+    &:hover {
+      background: transparent;
+      text-decoration: underline;
+    }
+  }
+}
+
+.emailForm p {
+  overflow-wrap: anywhere;
+}
