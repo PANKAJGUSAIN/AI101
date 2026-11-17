@@ -243,3 +243,9 @@
 .emailForm p {
   overflow-wrap: anywhere;
 }
+
+.codeActions button:disabled {
+  color: var(--rm-secondary);
+  cursor: not-allowed;
+  text-decoration: none;
+}

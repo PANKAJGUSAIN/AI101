@@ -20,3 +20,5 @@ export const SAMPLE_REPOSITORIES: GitHubRepository[] = [
   { owner: 'facebook', name: 'react' },
   { owner: 'vercel', name: 'next.js' },
 ]
+
+export const EMAIL_RESEND_SECONDS = 60

@@ -7,6 +7,7 @@ import { SiteHeader } from "../../components/SiteHeader";
 import { ThemeLink } from "../../components/ThemeLink";
 import { BranchGraph, GitHubIcon, GoogleIcon, RepoMindMark } from "../../icons";
 
+import { useEmailCooldown } from "../../hooks/useEmailCooldown";
 import { useThemeNavigation } from "../../hooks/useThemeNavigation";
 
 import { auth, requestEmailCode, startOAuth, verifyEmailCode } from "../../services/auth";
@@ -30,6 +31,9 @@ export function AuthPage({ mode }: AuthPageProps) {
     location.state?.oauthError ? "Sign-in didn’t finish. Please try again." : "",
   );
 
+  const { seconds, startCooldown } = useEmailCooldown(email);
+  const resendLabel = seconds ? `Resend code in ${seconds}s` : "Resend code";
+  const continueLabel = seconds ? "Enter existing code" : "Continue with email";
   const busy = pending !== null;
   const isSignUp = mode === "signup";
   const action = isSignUp ? "Sign up" : "Sign in";
@@ -67,6 +71,13 @@ export function AuthPage({ mode }: AuthPageProps) {
   }
 
   async function submitEmail(operation: "send" | "verify") {
+    if (operation === "send" && seconds > 0) {
+      setSent(true);
+      setNotice("");
+
+      return;
+    }
+
     if (!auth) {
       setNotice("Email sign-in is unavailable on this site.");
 
@@ -79,6 +90,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       if (operation === "send") {
         await requestEmailCode(email.trim());
+        startCooldown();
         setCode("");
         setSent(true);
         setNotice("Check your inbox for a new code.");
@@ -151,8 +163,8 @@ export function AuthPage({ mode }: AuthPageProps) {
                 {pending === "verify" ? "Verifying…" : "Verify code"}
               </button>
               <div className={styles.codeActions}>
-                <button disabled={busy} onClick={() => submitEmail("send")} type="button">
-                  {pending === "send" ? "Sending…" : "Resend code"}
+                <button disabled={busy || seconds > 0} onClick={() => submitEmail("send")} type="button">
+                  {pending === "send" ? "Sending…" : resendLabel}
                 </button>
                 <button disabled={busy} onClick={() => {
                   setSent(false);
@@ -180,7 +192,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               />
               <p id="auth-email-hint">We’ll email you a one-time code. No password needed.</p>
               <button disabled={busy} type="submit">
-                {pending === "send" ? "Sending…" : "Continue with email"}
+                {pending === "send" ? "Sending…" : continueLabel}
               </button>
             </>
           )}

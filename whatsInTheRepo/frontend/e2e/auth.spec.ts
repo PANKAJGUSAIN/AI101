@@ -74,13 +74,20 @@ for (const mode of ["signin", "signup"]) {
 
       return route.fulfill({ json: session });
     });
+    await page.clock.install();
     await page.goto("/" + mode);
     await page.getByLabel("Email address").fill(email);
     await page.getByText("Continue with email").click();
     await page.getByLabel("One-time code").fill("123456");
     await page.getByText("Verify code").click();
     await expect(page.getByRole("status")).toContainText("Couldn’t verify");
-    await page.getByText("Resend code").click();
+    const resend = page.getByRole("button", { name: /^Resend code/ });
+    await expect(resend).toBeDisabled();
+    await page.clock.fastForward(60_000);
+    await expect(resend).toHaveText("Resend code");
+    await resend.click();
+    await expect(resend).toHaveText(/Resend code in \d+s/);
+    await expect(resend).toBeDisabled();
     await expect(page.getByLabel("One-time code")).toHaveValue("");
     await page.getByLabel("One-time code").fill("01234567");
     await page.getByText("Verify code").click();
