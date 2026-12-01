@@ -1,3 +1,6 @@
+<img width="1792" height="1034" alt="image" src="https://github.com/user-attachments/assets/b75f39f8-71a4-47df-b040-2a81c3323a34" />
+
+
 # Prompt Engineering Playground
 
 A hands-on Generative AI learning project built as part of interview preparation. The goal is to understand how prompts are designed, structured, tested, and eventually sent to a Large Language Model (LLM), while applying familiar React and JavaScript skills.
