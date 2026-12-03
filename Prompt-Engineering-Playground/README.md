@@ -1,4 +1,6 @@
 <img width="1792" height="1034" alt="image" src="https://github.com/user-attachments/assets/b75f39f8-71a4-47df-b040-2a81c3323a34" />
+<img width="2048" height="1171" alt="image" src="https://github.com/user-attachments/assets/219b9458-e5bb-4615-9d3d-a778aff94a59" />
+
 
 
 # Prompt Engineering Playground
