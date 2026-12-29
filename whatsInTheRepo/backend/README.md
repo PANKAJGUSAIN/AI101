@@ -68,7 +68,7 @@ File requests contain a `files` array of objects with `repositoryId` and `path`.
 
 ### repository_files
 
-Table created; population is pending.
+Table created; batch insertion helper implemented and reviewed. Integration and end-to-end verification are pending.
 
 | Column | Type | Purpose |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 
 - `insertRepository()` inserts the initial record and verifies the returned ID.
 - `updateRepository()` updates mutable processing fields, filters by repository ID and verifies the returned ID.
+- `insertRepositoryFiles()` maps flat tree entries into database rows and inserts sequential batches of 500. Empty arrays succeed without a database request. On failure, it stops and attempts repository-specific cleanup, logs safe diagnostics, and returns false.
 - `storeRepository()` maintains the temporary Map.
 - `getRepositoryById()` currently reads from the Map.
 - `persistRepositoryUpdate()` writes to the database before updating the Map. If persistence fails, initialization stops and a failed status is attempted. The Map records failure even if the database remains unavailable.
@@ -113,6 +114,15 @@ The latest initialization was confirmed to reach 95% in the database, with metad
 
 The Map is lost on process restart. Database reads and file-tree persistence are not migrated yet. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
 
+### Batch persistence limitations and TODOs
+
+- Cleanup is best effort, not an atomic rollback. Failed cleanup or ambiguous network outcomes may leave partial rows.
+- The helper assumes a new repository ID and a single initialization writer. Re-indexing and concurrent writes need a safer strategy before reuse.
+- Planned integration: insert all tree entries at 95%, then persist completion at 100% only after successful insertion. These are separate database operations; a failed final status update can leave stored files with a failed or initializing repository. The existing helper attempts to persist failure, but database unavailability can prevent that too.
+- TODO: evaluate a PostgreSQL transaction (for example, a database function) to make file persistence and completion atomic, and design recovery for ambiguous commits.
+- TODO: verify batch insertion, cleanup failures, empty trees and final status update failures with tests and database checks.
+- TODO: evaluate persistent frontend file caching (IndexedDB) and cache eviction when needed.
+
 ## Roadmap
 
 - [x] Validate repository URL and retrieve GitHub metadata
@@ -120,8 +130,10 @@ The Map is lost on process restart. Database reads and file-tree persistence are
 - [x] Browse files and retrieve source content
 - [x] Connect PostgreSQL and create tables
 - [x] Persist initial record and initialization updates
-- [ ] Persist flat tree entries in repository_files
+- [x] Implement batch insertion helper for repository_files (static review only)
+- [ ] Integrate and verify flat tree persistence in repository_files
 - [ ] Persist final completion after successful tree storage
+- [ ] Evaluate atomic persistence and recovery for failed initialization
 - [ ] Migrate reads and remove the Map
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
