@@ -24,7 +24,7 @@ flowchart TD
     S --> G["GitHub service"]
     G --> GH["GitHub REST API"]
     S --> ST["Repository store"]
-    ST --> M["Temporary in-memory Map"]
+    S --> L["Local state per active initialization"]
     ST --> DB["Supabase PostgreSQL"]
 ```
 
@@ -34,7 +34,7 @@ flowchart TD
 | Routes and controllers | HTTP request handling, validation boundaries and response contracts |
 | Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
-| Repository store | Database writes, status, paginated tree reads and targeted path lookups; temporary Map for initialization |
+| Repository store | Database writes, status, paginated tree reads and targeted path lookups |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -56,7 +56,7 @@ sequenceDiagram
     B->>D: Persist storing_repository at 95%
     B->>D: Insert flat tree entries in batches
     B->>D: Persist completed at 100%
-    B->>B: Update Map after successful persistence
+    Note over B: Track last acknowledged record locally after each successful write
     loop Until completed or failed
         F->>B: GET repository status
         B->>D: Read repository status
@@ -104,7 +104,7 @@ erDiagram
 | Fetch source content on demand | Avoids eagerly downloading every source file for browsing, at the cost of GitHub requests on cache misses. |
 | Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
 | Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
-| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Both read endpoints use PostgreSQL; initialization still depends on the Map. |
+| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Both read endpoints use PostgreSQL; the global repository Map has been removed (developer-reported). |
 
 ### Planned AI architecture (not implemented)
 
@@ -114,20 +114,20 @@ The intended RAG pipeline will select and chunk relevant source code, generate e
 
 1. Validate and normalize the HTTPS GitHub repository URL on the backend.
 2. Generate a UUID and insert an initial repository record into PostgreSQL.
-3. Store the record in the temporary JavaScript Map.
+3. Pass the successfully inserted record directly to the scheduled initialization function.
 4. Schedule initialization with `setImmediate()` and return HTTP 202 with the repository ID.
 5. Fetch repository metadata, default branch tree SHA and recursive tree entries.
 6. Build a nested directory structure from the flat tree.
-7. Persist the storing_repository stage at 95%, insert flat tree entries in batches, then persist completion at 100% before updating the Map and allowing the frontend to open the workspace.
+7. Persist the storing_repository stage at 95%, insert flat tree entries in batches, then persist completion at 100% before allowing the frontend to open the workspace.
 
 | Stage | Progress | Persistence |
 | --- | --- | --- |
-| fetching_metadata | 50% | Database and Map |
-| fetching_tree_sha | 70% | Database and Map |
-| fetching_file_tree | 80% | Database and Map |
-| building_file_tree | 90% | Database metadata and Map |
-| storing_repository | 95% | Database metadata and Map |
-| completed | 100% | Database and Map |
+| fetching_metadata | 50% | Database |
+| fetching_tree_sha | 70% | Database |
+| fetching_file_tree | 80% | Database |
+| building_file_tree | 90% | Database metadata |
+| storing_repository | 95% | Database metadata |
+| completed | 100% | Database |
 
 Truncated GitHub tree responses are rejected rather than presented as complete.
 
@@ -184,13 +184,32 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 - `insertRepository()` inserts the initial record and verifies the returned ID.
 - `updateRepository()` updates mutable processing fields, filters by repository ID and verifies the returned ID.
 - `insertRepositoryFiles()` maps flat tree entries into database rows and inserts sequential batches of 500. Empty arrays succeed without a database request. On failure, it stops and attempts repository-specific cleanup, logs safe diagnostics, and returns false.
-- `storeRepository()` maintains the temporary Map.
-- `getRepositoryById()` currently reads from the Map.
-- `persistRepositoryUpdate()` writes to the database before updating the Map. If persistence fails, initialization stops and a failed status is attempted. The Map records failure even if the database remains unavailable.
+- The global `repositories` Map, `storeRepository()` and `getRepositoryById()` have been removed, including imports and barrel exports, as reported by the developer.
+- `persistRepositoryUpdate()` uses the last acknowledged persisted record for failure handling rather than a global lookup.
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
-The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Both status and file content reads now use PostgreSQL; initialization still uses the Map.
+The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Both status and file content reads now use PostgreSQL. Active initialization uses local state; no global repository storage is required.
+
+### Local initialization state and failure handling
+
+The agreed refactoring passes the initial repository record into initializeRepository after successful insertion. Each invocation maintains currentRecord and lastPersistedRecord. A local persist closure advances the latter only when persistence succeeds. On a failed normal update, initialization stops after attempting to persist a failed record based on the last acknowledged state. A failed update of an already-failed record is not retried recursively.
+
+```mermaid
+flowchart TD
+    A["Next initialization state"] --> B["Attempt database update"]
+    B --> C{"Acknowledged success?"}
+    C -->|Yes| D["Advance local lastPersistedRecord"]
+    C -->|No| E{"Already a failed record?"}
+    E -->|No| F["Attempt failed status from last acknowledged record"]
+    E -->|Yes| H["Stop initialization"]
+    F --> H
+    D --> I["Continue or finish"]
+```
+
+Local variables belong to each active initialization, not to every HTTP request. Concurrent initializations have independent state. Temporary directory and path lookup Maps remain useful; they are not persistent repository storage. Local state becomes eligible for garbage collection when no references remain. The implementation and test outcomes are developer-reported; the final refactored function bodies have not been independently reviewed.
+
+## Database-backed read operations
 
 ### Database-backed status reads
 
@@ -198,7 +217,7 @@ The previous 95% database / 100% Map difference has been resolved on the success
 
 `getRepositoryFilesFromDatabase()` reads flat entries ordered by path in inclusive offset ranges of 500, validates each row and maps nullable size to an optional property. A short page ends retrieval; any page failure discards partial results and returns a safe error without changing stored status.
 
-The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is distinct from the temporary repository storage Map. The frontend response contract is unchanged.
+The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is not persistent repository storage. The frontend response contract is unchanged.
 
 ### Database-backed file content reads
 
@@ -250,11 +269,17 @@ The developer reported completing end-to-end testing. A read-only database check
 
 The developer reported successful status API end-to-end testing, including backend restart and retrieval of the completed nested tree using the same repository ID. The dashboard Max Rows setting was reported as 1,000. These checks were not independently repeated. Live multi-page retrieval was not demonstrated because the available dataset had fewer than 500 rows.
 
-The Map is lost on process restart. Status and tree retrieval now survive restart for completed repositories. File content reads no longer directly depend on the Map; initialization remains Map-dependent. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+The global repository Map has been removed. Completed repository reads use durable database records. Active initialization state is lost on process termination; removing the Map does not provide durable job recovery. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
 
 The developer reported passing targeted lookup type-checking and unit tests, including special-character cases, and successful file content integration. Static review covered the supplied store and service functions. Live special-character serialization, restart-specific file retrieval and failure-path tests have not been independently verified.
 
+### Map removal verification (December 29, 2026)
+
+The developer reported 77 passing tests, successful npm run typecheck and npm run build, and a separate strict TypeScript check of affected test files. repositories.test.ts covers initial and intermediate persistence failures, fallback failures, GitHub and truncation failures, file insertion failures, final completion failures and concurrent initialization. repository-file-content.test.ts exercises both HTTP APIs in a fresh backend process with mocked database and GitHub responses. These results have not been independently reproduced. A live restart test after Map removal remains outstanding.
+
 ### Read migration limitations and TODOs
+
+- The last acknowledged record is not necessarily the actual database state after an ambiguous network failure; a write may have committed before its response was lost. Design reconciliation and durable recovery before deployment.
 
 - Targeted lookup batches of 50 bound path count, not encoded URL length. Test unusually long paths and actual PostgREST serialization of quotes, backslashes and other reserved characters against the installed SDK; consider a byte-aware limit or alternative query mechanism.
 - Promise.all currently launches file retrieval for every validated selection concurrently. Introduce a request-size limit and bounded concurrency to protect GitHub quotas and backend resources; consider deduplicating blob requests while preserving response order.
@@ -289,7 +314,8 @@ The developer reported passing targeted lookup type-checking and unit tests, inc
 - [x] Implement metadata and paginated flat-tree database reads
 - [x] Migrate status API and verify restart recovery (developer-reported)
 - [x] Migrate file content lookup to database (developer-reported working; static review)
-- [ ] Remove repository Map and redesign initialization recovery
+- [x] Remove global repository Map (developer-reported; 77 tests passed)
+- [ ] Verify live restart after Map removal and redesign durable initialization recovery
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
