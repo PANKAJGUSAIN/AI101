@@ -32,9 +32,9 @@ flowchart TD
 | --- | --- |
 | Frontend | URL input, initialization polling, directory explorer, source viewer and temporary file cache |
 | Routes and controllers | HTTP request handling, validation boundaries and response contracts |
-| Repository service | Initialization orchestration, progress transitions and tree construction |
+| Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
-| Repository store | Database writes, status and paginated tree reads, temporary Map for remaining operations |
+| Repository store | Database writes, status, paginated tree reads and targeted path lookups; temporary Map for initialization |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -73,7 +73,7 @@ Intermediate progress writes occur throughout initialization; the diagram groups
 
 ### File browsing and data representation
 
-The flat tree preserves GitHub paths, object types and SHAs for lookup. The nested tree is a derived representation for the directory explorer. When a user selects a file, the backend resolves its path against the flat tree and fetches the corresponding blob from GitHub. The frontend caches the decoded content in memory to avoid repeat requests during the session.
+The flat tree preserves GitHub paths, object types and SHAs for lookup. The nested tree is a derived representation for the directory explorer. When a user selects a file, the backend queries matching persisted flat tree entries and fetches the corresponding blob from GitHub. The frontend caches the decoded content in memory to avoid repeat requests during the session.
 
 ```mermaid
 erDiagram
@@ -104,7 +104,7 @@ erDiagram
 | Fetch source content on demand | Avoids eagerly downloading every source file for browsing, at the cost of GitHub requests on cache misses. |
 | Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
 | Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
-| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Status reads now survive restart; file content lookup and initialization still depend on the Map. |
+| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Both read endpoints use PostgreSQL; initialization still depends on the Map. |
 
 ### Planned AI architecture (not implemented)
 
@@ -142,7 +142,7 @@ Truncated GitHub tree responses are rejected rather than presented as complete.
 
 Initialization request: `{ "repositoryUrl": "https://github.com/owner/repository" }`. Successful creation returns HTTP 202 with `{ "repositoryId": "..." }`.
 
-File requests contain a `files` array of objects with `repositoryId` and `path`. The backend resolves paths against the flat tree, retrieves GitHub blobs by SHA and decodes Base64 content as UTF-8. The frontend temporarily caches opened files in memory.
+File requests contain a `files` array of objects with `repositoryId` and `path`. The backend resolves paths against persisted flat tree entries, retrieves GitHub blobs by SHA and decodes Base64 content as UTF-8. The frontend temporarily caches opened files in memory.
 
 ## Database design
 
@@ -190,7 +190,7 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
-The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Status reads now use PostgreSQL; file content lookup and initialization still use the Map.
+The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Both status and file content reads now use PostgreSQL; initialization still uses the Map.
 
 ### Database-backed status reads
 
@@ -198,7 +198,38 @@ The previous 95% database / 100% Map difference has been resolved on the success
 
 `getRepositoryFilesFromDatabase()` reads flat entries ordered by path in inclusive offset ranges of 500, validates each row and maps nullable size to an optional property. A short page ends retrieval; any page failure discards partial results and returns a safe error without changing stored status.
 
-The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is distinct from the persistent migration's repository Map. The frontend response contract is unchanged.
+The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is distinct from the temporary repository storage Map. The frontend response contract is unchanged.
+
+### Database-backed file content reads
+
+The file content service validates and normalizes the repository UUID, validates the request body, reads repository metadata from PostgreSQL and requires completed status (409 otherwise).
+
+`getRepositoryFilesByPaths()` deduplicates paths and queries only matching entries using repository ID equality and a path IN filter. Sequential batches contain up to 50 unique paths. The composite unique constraint on (repository_id, path) supports targeted lookups. Returned entries are runtime-validated; missing paths are not database errors. Any failed batch discards accumulated results and returns HTTP 500. Special-character filter escaping is SDK-dependent.
+
+```mermaid
+sequenceDiagram
+    participant F as Frontend
+    participant B as Repository service
+    participant D as PostgreSQL
+    participant G as GitHub API
+    F->>B: POST selected files
+    B->>D: Read repository metadata
+    B->>B: Require completed status
+    B->>D: Query matching paths in batches
+    D-->>B: Matching entries
+    B->>B: Build temporary path-to-entry Map
+    loop Concurrent file retrieval
+        alt Matching blob
+            B->>G: Fetch blob by SHA
+            G-->>B: Content or error
+        else Missing path or directory
+            B->>B: Individual file error
+        end
+    end
+    B-->>F: HTTP 200 with ordered per-file results
+```
+
+The temporary lookup Map avoids repeated linear searches and is not persistent storage. Promise.all preserves input order while fetching blobs concurrently. Missing paths, directories and GitHub failures produce individual failure results; database failures produce request-level errors. The existing frontend response contract is preserved. Source contents remain on-demand rather than stored in PostgreSQL.
 
 ## Environment
 
@@ -219,9 +250,15 @@ The developer reported completing end-to-end testing. A read-only database check
 
 The developer reported successful status API end-to-end testing, including backend restart and retrieval of the completed nested tree using the same repository ID. The dashboard Max Rows setting was reported as 1,000. These checks were not independently repeated. Live multi-page retrieval was not demonstrated because the available dataset had fewer than 500 rows.
 
-The Map is lost on process restart. Status and tree retrieval now survive restart for completed repositories, but file content lookup and initialization remain Map-dependent. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+The Map is lost on process restart. Status and tree retrieval now survive restart for completed repositories. File content reads no longer directly depend on the Map; initialization remains Map-dependent. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+
+The developer reported passing targeted lookup type-checking and unit tests, including special-character cases, and successful file content integration. Static review covered the supplied store and service functions. Live special-character serialization, restart-specific file retrieval and failure-path tests have not been independently verified.
 
 ### Read migration limitations and TODOs
+
+- Targeted lookup batches of 50 bound path count, not encoded URL length. Test unusually long paths and actual PostgREST serialization of quotes, backslashes and other reserved characters against the installed SDK; consider a byte-aware limit or alternative query mechanism.
+- Promise.all currently launches file retrieval for every validated selection concurrently. Introduce a request-size limit and bounded concurrency to protect GitHub quotas and backend resources; consider deduplicating blob requests while preserving response order.
+- Verify file content retrieval after backend restart using an existing completed repository ID.
 
 - Page size 500 assumes the Data API row limit remains at least 500; the reported setting is 1,000.
 - Offset pagination assumes stable entries during retrieval; large offsets can be expensive. All entries are accumulated in backend memory before tree construction.
@@ -251,7 +288,7 @@ The Map is lost on process restart. Status and tree retrieval now survive restar
 - [ ] Evaluate atomic persistence and recovery for failed initialization
 - [x] Implement metadata and paginated flat-tree database reads
 - [x] Migrate status API and verify restart recovery (developer-reported)
-- [ ] Migrate file content lookup to database
+- [x] Migrate file content lookup to database (developer-reported working; static review)
 - [ ] Remove repository Map and redesign initialization recovery
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
