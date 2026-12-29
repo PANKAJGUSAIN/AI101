@@ -13,6 +13,94 @@ RepoMind (What's in the Repo?) is a repository explorer for public GitHub reposi
 - Supabase PostgreSQL via `@supabase/supabase-js`
 - React, TypeScript and Vite frontend
 
+## System architecture
+
+The application separates presentation, repository orchestration, external GitHub access and persistence. The browser calls the Express API; it does not access the database using privileged credentials.
+
+```mermaid
+flowchart TD
+    UI["React frontend"] --> API["Express routes and controllers"]
+    API --> S["Repository service"]
+    S --> G["GitHub service"]
+    G --> GH["GitHub REST API"]
+    S --> ST["Repository store"]
+    ST --> M["Temporary in-memory Map"]
+    ST --> DB["Supabase PostgreSQL"]
+```
+
+| Layer | Responsibility |
+| --- | --- |
+| Frontend | URL input, initialization polling, directory explorer, source viewer and temporary file cache |
+| Routes and controllers | HTTP request handling, validation boundaries and response contracts |
+| Repository service | Initialization orchestration, progress transitions and tree construction |
+| GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
+| Repository store | Database writes and temporary in-memory reads |
+| PostgreSQL | Durable repository metadata and status; flat tree storage integration pending |
+
+### Initialization sequence (current behavior)
+
+```mermaid
+sequenceDiagram
+    participant F as Frontend
+    participant B as Express backend
+    participant D as PostgreSQL
+    participant G as GitHub API
+    F->>B: POST /api/repositories
+    B->>D: Insert initial repository record
+    B-->>F: HTTP 202 + repositoryId
+    Note over B: Schedule initialization with setImmediate
+    B->>G: Fetch metadata, tree SHA and recursive tree
+    G-->>B: Repository metadata and flat entries
+    B->>D: Persist intermediate progress
+    B->>B: Build nested tree and complete Map record
+    loop Until completed or failed
+        F->>B: GET repository status
+        B-->>F: Status and progress from Map
+    end
+    Note over F: Open workspace on completion
+```
+
+Intermediate progress writes occur throughout initialization; the diagram groups them for readability. The pending integration will insert flat entries at 95% before persisting completion.
+
+### File browsing and data representation
+
+The flat tree preserves GitHub paths, object types and SHAs for lookup. The nested tree is a derived representation for the directory explorer. When a user selects a file, the backend resolves its path against the flat tree and fetches the corresponding blob from GitHub. The frontend caches the decoded content in memory to avoid repeat requests during the session.
+
+```mermaid
+erDiagram
+    repositories ||--o{ repository_files : contains
+    repositories {
+        uuid repository_id PK
+        text status
+        jsonb repository_metadata
+        text tree_sha
+    }
+    repository_files {
+        uuid file_id PK
+        uuid repository_id FK
+        text path
+        text type
+        text sha
+        bigint size
+    }
+```
+
+### Architectural decisions and trade-offs
+
+| Decision | Rationale and trade-off |
+| --- | --- |
+| HTTP 202 and polling | Keeps initialization off the initial request's critical path and exposes progress. Polling adds requests; the current background scheduling is not deployment-safe. |
+| Separate repository and file tables | Enables path-level queries, uniqueness constraints and future relationships to code chunks. A single JSONB tree would be simpler for whole-tree reads. |
+| Flat tree plus derived nested tree | Supports file lookup and hierarchical presentation without persisting duplicate tree representations. |
+| Fetch source content on demand | Avoids eagerly downloading every source file for browsing, at the cost of GitHub requests on cache misses. |
+| Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
+| Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
+| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Until reads migrate, restart recovery remains incomplete. |
+
+### Planned AI architecture (not implemented)
+
+The intended RAG pipeline will select and chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. Chunking, embedding model, retrieval parameters and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+
 ## Repository initialization
 
 1. Validate and normalize the HTTPS GitHub repository URL on the backend.
