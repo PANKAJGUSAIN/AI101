@@ -34,7 +34,7 @@ flowchart TD
 | Routes and controllers | HTTP request handling, validation boundaries and response contracts |
 | Repository service | Initialization orchestration, progress transitions and tree construction |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
-| Repository store | Database writes and temporary in-memory reads |
+| Repository store | Database writes, status and paginated tree reads, temporary Map for remaining operations |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -59,7 +59,12 @@ sequenceDiagram
     B->>B: Update Map after successful persistence
     loop Until completed or failed
         F->>B: GET repository status
-        B-->>F: Status and progress from Map
+        B->>D: Read repository status
+        alt Completed
+            B->>D: Read flat entries in pages of 500
+            B->>B: Reconstruct nested tree
+        end
+        B-->>F: Status and progress (tree when completed)
     end
     Note over F: Open workspace on completion
 ```
@@ -99,7 +104,7 @@ erDiagram
 | Fetch source content on demand | Avoids eagerly downloading every source file for browsing, at the cost of GitHub requests on cache misses. |
 | Sequential batches of 500 | Reduces database request count and bounds each insertion payload; the batch size is an initial tuning choice, not a PostgreSQL requirement. |
 | Database-first status updates | Avoids reporting successful completion in memory before durable status is written; separate writes still require failure recovery. |
-| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Until reads migrate, restart recovery remains incomplete. |
+| Incremental migration from Map | Preserves existing API behavior while introducing persistence. Status reads now survive restart; file content lookup and initialization still depend on the Map. |
 
 ### Planned AI architecture (not implemented)
 
@@ -185,7 +190,15 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
-The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Reads still use the Map.
+The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Status reads now use PostgreSQL; file content lookup and initialization still use the Map.
+
+### Database-backed status reads
+
+`getRepositoryFromDatabase()` selects metadata and status by repository UUID using `maybeSingle()`, distinguishing missing records (404) from read or validation failures (500). Database rows are validated at runtime and mapped from snake_case to camelCase. The status service validates UUIDs (400 for invalid input) and normalizes them to lowercase.
+
+`getRepositoryFilesFromDatabase()` reads flat entries ordered by path in inclusive offset ranges of 500, validates each row and maps nullable size to an optional property. A short page ends retrieval; any page failure discards partial results and returns a safe error without changing stored status.
+
+The asynchronous status controller awaits the service. Initializing and failed repositories return status without reading file rows. Completed repositories retrieve all flat entries and reuse `buildRepositoryTree()` to reconstruct directories and files from their paths, without calling GitHub. The builder uses a temporary directory lookup keyed by full path to attach nodes to parents; this is distinct from the persistent migration's repository Map. The frontend response contract is unchanged.
 
 ## Environment
 
@@ -204,7 +217,17 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 The developer reported completing end-to-end testing. A read-only database check on December 29, 2026 confirmed PANKAJGUSAIN/AI101 at completed / completed / 100%, metadata and tree SHA present, no truncation and no error. The associated repository_files rows numbered 245 (186 blobs and 59 directories). The count has not been independently compared with the original GitHub response. Automated tests and failure paths have not been independently verified.
 
-The Map is lost on process restart. Database reads are not migrated yet; flat tree writes are integrated. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+The developer reported successful status API end-to-end testing, including backend restart and retrieval of the completed nested tree using the same repository ID. The dashboard Max Rows setting was reported as 1,000. These checks were not independently repeated. Live multi-page retrieval was not demonstrated because the available dataset had fewer than 500 rows.
+
+The Map is lost on process restart. Status and tree retrieval now survive restart for completed repositories, but file content lookup and initialization remain Map-dependent. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+
+### Read migration limitations and TODOs
+
+- Page size 500 assumes the Data API row limit remains at least 500; the reported setting is 1,000.
+- Offset pagination assumes stable entries during retrieval; large offsets can be expensive. All entries are accumulated in backend memory before tree construction.
+- Completed status requests rebuild the tree each time. Evaluate cursor pagination, caching and lazy directory loading for large repositories.
+- If both an initialization write and its failure-status write fail, the database-backed status endpoint may continue reporting initializing. Add durable recovery and bounded frontend polling.
+- Verify asynchronous controller error forwarding and add safe metadata lookup diagnostics.
 
 ### Batch persistence limitations and TODOs
 
@@ -226,7 +249,10 @@ The Map is lost on process restart. Database reads are not migrated yet; flat tr
 - [x] Integrate flat tree persistence in repository_files and verify successful database writes
 - [x] Persist final completion after successful tree storage
 - [ ] Evaluate atomic persistence and recovery for failed initialization
-- [ ] Migrate reads and remove the Map
+- [x] Implement metadata and paginated flat-tree database reads
+- [x] Migrate status API and verify restart recovery (developer-reported)
+- [ ] Migrate file content lookup to database
+- [ ] Remove repository Map and redesign initialization recovery
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
