@@ -35,7 +35,7 @@ flowchart TD
 | Repository service | Initialization orchestration, progress transitions and tree construction |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
 | Repository store | Database writes and temporary in-memory reads |
-| PostgreSQL | Durable repository metadata and status; flat tree storage integration pending |
+| PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
 
@@ -52,7 +52,11 @@ sequenceDiagram
     B->>G: Fetch metadata, tree SHA and recursive tree
     G-->>B: Repository metadata and flat entries
     B->>D: Persist intermediate progress
-    B->>B: Build nested tree and complete Map record
+    B->>B: Build nested tree
+    B->>D: Persist storing_repository at 95%
+    B->>D: Insert flat tree entries in batches
+    B->>D: Persist completed at 100%
+    B->>B: Update Map after successful persistence
     loop Until completed or failed
         F->>B: GET repository status
         B-->>F: Status and progress from Map
@@ -60,7 +64,7 @@ sequenceDiagram
     Note over F: Open workspace on completion
 ```
 
-Intermediate progress writes occur throughout initialization; the diagram groups them for readability. The pending integration will insert flat entries at 95% before persisting completion.
+Intermediate progress writes occur throughout initialization; the diagram groups them for readability. Flat entries are inserted at 95% before completion is persisted.
 
 ### File browsing and data representation
 
@@ -109,7 +113,7 @@ The intended RAG pipeline will select and chunk relevant source code, generate e
 4. Schedule initialization with `setImmediate()` and return HTTP 202 with the repository ID.
 5. Fetch repository metadata, default branch tree SHA and recursive tree entries.
 6. Build a nested directory structure from the flat tree.
-7. Mark the Map record completed and allow the frontend to open the workspace.
+7. Persist the storing_repository stage at 95%, insert flat tree entries in batches, then persist completion at 100% before updating the Map and allowing the frontend to open the workspace.
 
 | Stage | Progress | Persistence |
 | --- | --- | --- |
@@ -118,7 +122,7 @@ The intended RAG pipeline will select and chunk relevant source code, generate e
 | fetching_file_tree | 80% | Database and Map |
 | building_file_tree | 90% | Database metadata and Map |
 | storing_repository | 95% | Database metadata and Map |
-| completed | 100% | Map only, temporarily |
+| completed | 100% | Database and Map |
 
 Truncated GitHub tree responses are rejected rather than presented as complete.
 
@@ -156,7 +160,7 @@ File requests contain a `files` array of objects with `repositoryId` and `path`.
 
 ### repository_files
 
-Table created; batch insertion helper implemented and reviewed. Integration and end-to-end verification are pending.
+Table created; batch insertion helper integrated into initialization. Successful persistence verified against the live database.
 
 | Column | Type | Purpose |
 | --- | --- | --- |
@@ -181,7 +185,7 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
-The 95% database / 100% Map difference is intentional until file entries are persisted. This migration avoids breaking existing frontend polling and file browsing while replacing volatile storage incrementally.
+The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Reads still use the Map.
 
 ## Environment
 
@@ -198,15 +202,15 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 ## Verification and limitations
 
-The latest initialization was confirmed to reach 95% in the database, with metadata and tree SHA present, no truncation and no error. The frontend completion was confirmed by the developer. Full automated test execution has not been independently verified for this documentation.
+The developer reported completing end-to-end testing. A read-only database check on December 29, 2026 confirmed PANKAJGUSAIN/AI101 at completed / completed / 100%, metadata and tree SHA present, no truncation and no error. The associated repository_files rows numbered 245 (186 blobs and 59 directories). The count has not been independently compared with the original GitHub response. Automated tests and failure paths have not been independently verified.
 
-The Map is lost on process restart. Database reads and file-tree persistence are not migrated yet. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
+The Map is lost on process restart. Database reads are not migrated yet; flat tree writes are integrated. `setImmediate()` is not a durable background job mechanism for serverless deployment. GitHub rate limits and large repositories must be considered.
 
 ### Batch persistence limitations and TODOs
 
 - Cleanup is best effort, not an atomic rollback. Failed cleanup or ambiguous network outcomes may leave partial rows.
 - The helper assumes a new repository ID and a single initialization writer. Re-indexing and concurrent writes need a safer strategy before reuse.
-- Planned integration: insert all tree entries at 95%, then persist completion at 100% only after successful insertion. These are separate database operations; a failed final status update can leave stored files with a failed or initializing repository. The existing helper attempts to persist failure, but database unavailability can prevent that too.
+- Current integration: insert all tree entries at 95%, then persist completion at 100% only after successful insertion. These are separate database operations; a failed final status update can leave stored files with a failed or initializing repository. The existing helper attempts to persist failure, but database unavailability can prevent that too.
 - TODO: evaluate a PostgreSQL transaction (for example, a database function) to make file persistence and completion atomic, and design recovery for ambiguous commits.
 - TODO: verify batch insertion, cleanup failures, empty trees and final status update failures with tests and database checks.
 - TODO: evaluate persistent frontend file caching (IndexedDB) and cache eviction when needed.
@@ -219,8 +223,8 @@ The Map is lost on process restart. Database reads and file-tree persistence are
 - [x] Connect PostgreSQL and create tables
 - [x] Persist initial record and initialization updates
 - [x] Implement batch insertion helper for repository_files (static review only)
-- [ ] Integrate and verify flat tree persistence in repository_files
-- [ ] Persist final completion after successful tree storage
+- [x] Integrate flat tree persistence in repository_files and verify successful database writes
+- [x] Persist final completion after successful tree storage
 - [ ] Evaluate atomic persistence and recovery for failed initialization
 - [ ] Migrate reads and remove the Map
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
