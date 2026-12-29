@@ -275,7 +275,7 @@ The developer reported passing targeted lookup type-checking and unit tests, inc
 
 ### Map removal verification (December 29, 2026)
 
-The developer reported 77 passing tests, successful npm run typecheck and npm run build, and a separate strict TypeScript check of affected test files. repositories.test.ts covers initial and intermediate persistence failures, fallback failures, GitHub and truncation failures, file insertion failures, final completion failures and concurrent initialization. repository-file-content.test.ts exercises both HTTP APIs in a fresh backend process with mocked database and GitHub responses. These results have not been independently reproduced. A live restart test after Map removal remains outstanding.
+The developer reported 77 passing tests, successful npm run typecheck and npm run build, and a separate strict TypeScript check of affected test files. repositories.test.ts covers initial and intermediate persistence failures, fallback failures, GitHub and truncation failures, file insertion failures, final completion failures and concurrent initialization. repository-file-content.test.ts exercises both HTTP APIs in a fresh backend process with mocked database and GitHub responses. These results have not been independently reproduced. The developer subsequently confirmed all eight live restart checklist steps passed: analyze a repository, open source content, retain its ID, restart the backend, refresh the existing workspace, reload its directory tree and fetch source content again without reinitialization. This live verification was developer-reported, not independently reproduced.
 
 ### Read migration limitations and TODOs
 
@@ -283,7 +283,7 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 
 - Targeted lookup batches of 50 bound path count, not encoded URL length. Test unusually long paths and actual PostgREST serialization of quotes, backslashes and other reserved characters against the installed SDK; consider a byte-aware limit or alternative query mechanism.
 - Promise.all currently launches file retrieval for every validated selection concurrently. Introduce a request-size limit and bounded concurrency to protect GitHub quotas and backend resources; consider deduplicating blob requests while preserving response order.
-- Verify file content retrieval after backend restart using an existing completed repository ID.
+- Live restart retrieval of completed repositories and file contents has passed (developer-reported); interrupted initialization recovery remains unverified.
 
 - Page size 500 assumes the Data API row limit remains at least 500; the reported setting is 1,000.
 - Offset pagination assumes stable entries during retrieval; large offsets can be expensive. All entries are accumulated in backend memory before tree construction.
@@ -315,7 +315,8 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Migrate status API and verify restart recovery (developer-reported)
 - [x] Migrate file content lookup to database (developer-reported working; static review)
 - [x] Remove global repository storage
-- [ ] Verify live restart after Map removal and redesign durable initialization recovery
+- [x] Verify live restart after Map removal (developer-reported)
+- [ ] Redesign durable initialization recovery
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
