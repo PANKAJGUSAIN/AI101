@@ -109,7 +109,7 @@ erDiagram
 
 ### Planned AI architecture and implemented foundations
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval and content validation are implemented as standalone building blocks. Chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation and separator-aware text chunking are implemented as standalone building blocks. Syntax-aware chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG service flow
 
@@ -130,10 +130,11 @@ flowchart TD
     H --> I["Validated source text"]
     H --> W["Rejected content with reason"]
     I -.-> J["Secret redaction - deferred"]
-    J -.-> K["Code-aware chunking - planned"]
+    J -.-> K["Text chunking - standalone implemented"]
+    K -.-> L["Syntax-aware chunking - planned"]
 ```
 
-All five functions are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
+File filtering, prioritization, selection, raw-byte retrieval, validation and text chunking are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
 
 ### Shared blob retrieval flow
 
@@ -174,7 +175,7 @@ flowchart TD
     K -.-> A
 ```
 
-The full indexing and question-answering pipeline is planned, not operational. Embedding model, chunking parameters, retrieval thresholds and on-demand expansion policy are not finalized.
+The full indexing and question-answering pipeline is planned, not operational. Embedding model, empirically tuned chunking parameters, retrieval thresholds and on-demand expansion policy are not finalized.
 
 ### RAG file filtering
 
@@ -234,6 +235,43 @@ Selection is O(n) time and O(n) output space, with O(1) auxiliary space excludin
 `validateFileContent(bytes: Uint8Array, maxFileSizeBytes: number)` is a standalone pure validator accepting raw bytes, including Node.js Buffer inputs. It validates the configured limit as a nonnegative safe integer, checks actual byte size, rejects empty arrays and null bytes, decodes using TextDecoder with fatal UTF-8 decoding, and rejects whitespace-only text. Successful results contain the decoded content and original byte count. Failure reasons are file_size_limit, empty_content, binary_content and invalid_encoding. Exact size boundaries are accepted; trimming is used only to detect empty text.
 
 Null-byte detection and strict UTF-8 decoding are heuristics, not comprehensive binary detection. Non-UTF-8 files are unsupported. TextDecoder strips an initial UTF-8 BOM by default. Secret redaction and generated-code detection are not implemented. Raw-byte GitHub blob retrieval is now available, but the validator is not yet connected to retrieval or initialization.
+
+### RAG text chunking
+
+`chunkText(content, filePath, language, config = DEFAULT_CHUNKING_CONFIG): CodeChunk[]` is a standalone pure text chunker. It is the fallback for unsupported languages and future oversized syntax blocks.
+
+| Configuration | Default |
+| --- | ---: |
+| targetChunkSizeBytes | 2048 |
+| maxChunkSizeBytes | 4096 |
+| overlapBytes | 256 |
+
+Configuration values must be safe integers; target is at least four bytes, maximum is at least target, and overlap is nonnegative and smaller than target. These defaults are starting values, not empirically optimized model limits.
+
+```mermaid
+flowchart TD
+    A["Source text"] --> B["Validate configuration"]
+    B --> C{"Empty or whitespace only?"}
+    C -->|Yes| D["Return empty array"]
+    C -->|No| E{"Fits maximum?"}
+    E -->|Yes| F["Return single chunk"]
+    E -->|No| G["Index source offsets, bytes, lines and separators"]
+    G --> H["Choose bounded overlap"]
+    H --> I["Compute target and maximum end"]
+    I --> J["Choose blank line, newline, whitespace or code-point boundary"]
+    J --> K["Emit source slice and metadata"]
+    K --> L{"More new source?"}
+    L -->|Yes| H
+    L -->|No| M["Return chunks"]
+```
+
+The algorithm uses hierarchical separator selection rather than recursive function calls. Cumulative UTF-8 byte counts and binary searches avoid repeated full-source scans. CRLF is treated as an indivisible unit; source text and separators are preserved. Overlap is bounded by the configured limit and maximum chunk size, with space reserved for new source. The target measures new source text; overlap may increase the emitted size up to the maximum. Separator preferences can yield small chunks.
+
+Each chunk contains filePath, language, content, chunkIndex (zero-based), startLine and endLine (one-based inclusive), and sizeBytes. Optional symbolName and symbolType are unset by the text chunker. Line positions come from source offsets, not substring searches. Trailing line endings do not create an extra empty line in metadata.
+
+For n source characters, k chunks and E emitted characters including overlap, the reported complexity is O(n + k log n + E) time and O(n + E) space including output. The supplied implementation was statically reviewed; the 168 passing tests, typecheck, build and strict test checking are developer-reported.
+
+Limitations: Unicode code points are preserved for valid UTF-8 input, but grapheme clusters may be split. Text chunking does not understand syntax. Tree-sitter integration, context enrichment, provider-specific token validation and pipeline orchestration remain pending. Original chunk content will remain separate from enriched embedding input. Dependency-aware retrieval is deferred.
 
 ## Repository initialization
 
@@ -382,7 +420,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 ## Testing and verification
 
-Latest developer-reported results: **149 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
+Latest developer-reported results: **168 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
 ### Live verification
 
@@ -474,7 +512,11 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone raw-byte content validation
 - [x] Implement shared raw-byte GitHub blob retrieval
 - [ ] Integrate raw-byte retrieval, validation and hybrid indexing
-- [ ] Implement code-aware chunking
+- [x] Define chunk types and byte-based configuration
+- [x] Implement standalone UTF-8-safe text chunking
+- [ ] Implement Tree-sitter syntax-aware chunking for JavaScript and TypeScript
+- [ ] Integrate syntax-aware and text fallback strategies
+- [ ] Construct enriched embedding inputs
 - [ ] Generate embeddings and store vectors
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
