@@ -145,15 +145,16 @@ Blocklists take precedence over allowlists, and large eligible files are not exc
 
 Entry point detection uses conservative filename and location heuristics: root files, src, known application roots and apps/<name>/src qualify when the filename matches. Nested service and utility barrels do not. Sorting uses descending score, ascending known byte size, unknown size last, then case-insensitive path comparison with original-path tie-breaking. Size does not change relevance. Negative and zero scores remain eligible.
 
+Documentation scoring grants the directory-based bonus only to .md, .mdx, .rst and .txt files in documentation directories. README matching remains independent of directory location. Source examples, stylesheets and manifests do not receive a documentation bonus merely because they are under docs/.
+
 The hybrid indexing design separates eligibility, relevance ranking and budget selection. The weights are initial heuristics, not measured retrieval quality. Ranking is O(n log n) assuming bounded path lengths and fixed rules.
 
 Limitations and TODOs:
 - Reconcile filtering with recognized manifests: go.mod, Pipfile, build.gradle and build.gradle.kts are currently rejected by the filter.
-- Refine documentation scoring: eligible source examples in documentation directories can receive the documentation bonus and outrank production files.
 - Improve nested monorepo entry point detection; arbitrary deeper application roots may be missed.
 - Evaluate ranking quality with representative repositories and questions; implement indexing budgets and content validation separately.
 
-Developer-reported verification at the prioritization milestone: 104 backend tests passed (89 existing and 15 new), typecheck, build and separate strict TypeScript checking of new tests passed. These checks were not independently executed.
+Developer-reported verification: the initial prioritization milestone had 104 passing backend tests, including 15 prioritization tests. After the documentation-scoring correction and earlier backend refactoring, the reported total is 113 passing backend tests, including 16 prioritization tests. Typecheck, build and strict TypeScript checking of the affected test passed. Regression coverage includes docs/example.ts (20), docs/styles.css (-15), docs/package.json (30), README behavior and case-insensitive matching. These checks were not independently executed.
 
 ## Repository initialization
 
@@ -287,7 +288,7 @@ The temporary lookup Map avoids repeated linear searches and is not persistent s
 
 Commits 4bbcc63 and 55b6c8b consolidate GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
 
-Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The 104-test result above is the prioritization milestone, not a verified post-refactoring total.
+Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 113; it has not been independently reproduced.
 
 ## Environment
 
