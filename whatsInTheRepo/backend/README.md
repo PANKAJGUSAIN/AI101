@@ -4,7 +4,7 @@ Documentation milestone: October 16
 
 ## Overview
 
-RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. The RAG file-filtering foundation is implemented; the repository-aware AI assistant and indexing pipeline are planned.
+RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. The RAG file-filtering and prioritization foundations are implemented; the repository-aware AI assistant and indexing pipeline are planned.
 
 ## Stack
 
@@ -35,7 +35,7 @@ flowchart TD
 | Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
 | Repository store | Database writes, status, paginated tree reads and selected file lookups |
-| RAG service | Standalone file eligibility filtering; future indexing and retrieval stages remain separate |
+| RAG service | Standalone file eligibility filtering and relevance ranking; future indexing and retrieval stages remain separate |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -111,7 +111,7 @@ erDiagram
 
 ### Planned AI architecture and filtering foundation
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering is implemented; chunking, embedding model, retrieval parameters, content validation and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering and prioritization are implemented; indexing budget selection, chunking, embedding model, retrieval parameters, content validation and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG file filtering
 
@@ -128,6 +128,32 @@ Rules are evaluated in this order, with case-insensitive matching:
 7. Reject remaining extensions as `unsupported_extension`.
 
 Blocklists take precedence over allowlists, and large eligible files are not excluded here. Eligibility is independent of priority: initial high-value indexing and later on-demand indexing must implement their own selection and budgets. Filename-based filtering cannot guarantee detection of sensitive or binary content (for example, a secret in an allowed `.ts` file or binary bytes under an allowed extension). Content validation, file-size limits and indexing budgets remain pending; the filter does not fetch or inspect content.
+
+### RAG file prioritization
+
+`prioritizeRepositoryFiles()` ranks eligible entries without fetching content, mutating inputs or applying an indexing budget. Each result retains the original entry, numeric score and scoring reasons. Categories are additive and contribute at most once.
+
+| Category | Score |
+| --- | ---: |
+| Project documentation | +30 |
+| Dependency manifests | +30 |
+| Application entry points | +25 |
+| Source code (including Vue and Svelte components) | +20 |
+| Architectural directories | +15 |
+| Test files | -10 |
+| Stylesheets | -15 |
+
+Entry point detection uses conservative filename and location heuristics: root files, src, known application roots and apps/<name>/src qualify when the filename matches. Nested service and utility barrels do not. Sorting uses descending score, ascending known byte size, unknown size last, then case-insensitive path comparison with original-path tie-breaking. Size does not change relevance. Negative and zero scores remain eligible.
+
+The hybrid indexing design separates eligibility, relevance ranking and budget selection. The weights are initial heuristics, not measured retrieval quality. Ranking is O(n log n) assuming bounded path lengths and fixed rules.
+
+Limitations and TODOs:
+- Reconcile filtering with recognized manifests: go.mod, Pipfile, build.gradle and build.gradle.kts are currently rejected by the filter.
+- Refine documentation scoring: eligible source examples in documentation directories can receive the documentation bonus and outrank production files.
+- Improve nested monorepo entry point detection; arbitrary deeper application roots may be missed.
+- Evaluate ranking quality with representative repositories and questions; implement indexing budgets and content validation separately.
+
+Developer-reported verification at the prioritization milestone: 104 backend tests passed (89 existing and 15 new), typecheck, build and separate strict TypeScript checking of new tests passed. These checks were not independently executed.
 
 ## Repository initialization
 
@@ -203,8 +229,8 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 - `updateRepository()` updates mutable processing fields, filters by repository ID and verifies the returned ID.
 - `insertRepositoryFiles()` maps flat tree entries into database rows and inserts sequential batches of 500. Empty arrays succeed without a database request. On failure, it stops and attempts repository-specific cleanup, logs safe diagnostics, and returns false.
 - The global `repositories` Map, `storeRepository()` and `getRepositoryById()` have been removed, including imports and barrel exports, as reported by the developer.
-- `persistRepositoryUpdate()` uses the last acknowledged persisted record for failure handling rather than a global lookup.
-- If persistence fails, initialization stops and a failed status is attempted once using the last acknowledged state. If that write also fails, the database retains its last acknowledged state.
+- The dedicated initialization module uses local `current` state and `advance()` / `fail()` helpers to preserve the last acknowledged record.
+- If persistence fails, initialization stops and a failed status is attempted once using the last acknowledged state. If that write also fails, the actual database state may be uncertain.
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
@@ -212,21 +238,9 @@ The previous 95% database / 100% Map difference has been resolved on the success
 
 ### Local initialization state and failure handling
 
-The agreed refactoring passes the initial repository record into initializeRepository after successful insertion. Each invocation maintains currentRecord and lastPersistedRecord. A local persist closure advances the latter only when persistence succeeds. On a failed normal update, initialization stops after attempting to persist a failed record based on the last acknowledged state. A failed update of an already-failed record is not retried recursively.
+The October 20 refactoring extracts initialization into `initialization.ts`. Each invocation retains a local `current` record; `advance()` changes it only after an acknowledged database update. On failure, `fail()` attempts to persist a failed status based on that record. Failed failure-status writes are logged.
 
-```mermaid
-flowchart TD
-    A["Next initialization state"] --> B["Attempt database update"]
-    B --> C{"Acknowledged success?"}
-    C -->|Yes| D["Advance local lastPersistedRecord"]
-    C -->|No| E{"Already a failed record?"}
-    E -->|No| F["Attempt failed status from last acknowledged record"]
-    E -->|Yes| H["Stop initialization"]
-    F --> H
-    D --> I["Continue or finish"]
-```
-
-Local variables belong to each active initialization, not to every HTTP request. Concurrent initializations have independent state. Temporary directory and path lookup Maps remain useful; they are not persistent repository storage. Local state becomes eligible for garbage collection when no references remain. The implementation and test outcomes are developer-reported; the final refactored function bodies have not been independently reviewed.
+Local variables belong to each active initialization, not to every HTTP request. Concurrent initializations have independent state. Temporary directory and path lookup Maps remain useful; they are not persistent repository storage. Local state becomes eligible for garbage collection when no references remain. The October 20 initialization refactoring was statically reviewed; tests were not independently executed.
 
 ## Database-backed read operations
 
@@ -267,7 +281,13 @@ sequenceDiagram
     B-->>F: HTTP 200 with ordered per-file results
 ```
 
-The temporary lookup Map avoids repeated linear searches and is not persistent storage. Promise.all preserves input order while fetching blobs concurrently. Missing paths, directories and GitHub failures produce individual failure results; database failures produce request-level errors. The existing frontend response contract is preserved. Source contents remain on-demand rather than stored in PostgreSQL.
+The temporary lookup Map avoids repeated linear searches and is not persistent storage. A worker pool bounds file retrieval to five concurrent operations per request and writes results at their original indices to preserve input order. Missing paths, directories and GitHub failures produce individual failure results; database failures produce request-level errors. The existing frontend response contract is preserved. Source contents remain on-demand rather than stored in PostgreSQL.
+
+## Backend refactoring (October 20, 2026)
+
+Commits 4bbcc63 and 55b6c8b consolidate GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
+
+Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The 104-test result above is the prioritization milestone, not a verified post-refactoring total.
 
 ## Environment
 
@@ -301,7 +321,7 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - The last acknowledged record is not necessarily the actual database state after an ambiguous network failure; a write may have committed before its response was lost. Design reconciliation and durable recovery before deployment.
 
 - Targeted lookup batches of 50 bound path count, not encoded URL length. Test unusually long paths and actual PostgREST serialization of quotes, backslashes and other reserved characters against the installed SDK; consider a byte-aware limit or alternative query mechanism.
-- Promise.all currently launches file retrieval for every validated selection concurrently. Introduce a request-size limit and bounded concurrency to protect GitHub quotas and backend resources; consider deduplicating blob requests while preserving response order.
+- Per-request concurrency is bounded to five. Global concurrency, request-size limits and blob deduplication remain TODOs.
 - Live restart retrieval of completed repositories and file contents has passed (developer-reported); interrupted initialization recovery remains unverified.
 
 - Page size 500 assumes the Data API row limit remains at least 500; the reported setting is 1,000.
@@ -337,7 +357,8 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Verify live restart after Map removal (developer-reported)
 - [ ] Redesign durable initialization recovery
 - [x] Implement standalone RAG file eligibility filtering
-- [ ] Implement hybrid indexing priorities, content validation, file-size limits and indexing budgets
+- [x] Implement standalone RAG file prioritization
+- [ ] Implement hybrid indexing budget selection, content validation and file-size limits
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
