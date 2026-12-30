@@ -109,7 +109,7 @@ erDiagram
 
 ### Planned AI architecture and implemented foundations
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation and separator-aware text chunking are implemented as standalone building blocks. Syntax-aware chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation separator-aware text chunking and WebAssembly syntax parsing are implemented as standalone building blocks. Syntax-aware chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG service flow
 
@@ -132,6 +132,8 @@ flowchart TD
     I -.-> J["Secret redaction - deferred"]
     J -.-> K["Text chunking - standalone implemented"]
     K -.-> L["Syntax-aware chunking - planned"]
+    J -.-> P["Tree-sitter parser - standalone implemented"]
+    P -.-> L
 ```
 
 File filtering, prioritization, selection, raw-byte retrieval, validation and text chunking are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
@@ -271,7 +273,45 @@ Each chunk contains filePath, language, content, chunkIndex (zero-based), startL
 
 For n source characters, k chunks and E emitted characters including overlap, the reported complexity is O(n + k log n + E) time and O(n + E) space including output. The supplied implementation was statically reviewed; the 168 passing tests, typecheck, build and strict test checking are developer-reported.
 
-Limitations: Unicode code points are preserved for valid UTF-8 input, but grapheme clusters may be split. Text chunking does not understand syntax. Tree-sitter integration, context enrichment, provider-specific token validation and pipeline orchestration remain pending. Original chunk content will remain separate from enriched embedding input. Dependency-aware retrieval is deferred.
+Limitations: Unicode code points are preserved for valid UTF-8 input, but grapheme clusters may be split. Text chunking does not understand syntax. Syntax-aware chunking, context enrichment, provider-specific token validation and pipeline orchestration remain pending. Original chunk content will remain separate from enriched embedding input. Dependency-aware retrieval is deferred.
+
+### RAG syntax parser
+
+The standalone parser supports JavaScript (.js, .jsx, .mjs, .cjs), TypeScript (.ts) and TSX (.tsx), with case-insensitive extension selection. It produces syntax trees, not chunks.
+
+| Dependency | Pinned version | Compatibility |
+| --- | --- | --- |
+| web-tree-sitter | 0.25.10 | Runtime ABI 13–15 |
+| tree-sitter-javascript | 0.25.0 | Grammar ABI 15 |
+| tree-sitter-typescript | 0.23.2 | TypeScript and TSX grammar ABI 14 |
+| @types/emscripten | 1.41.6 | Development typings |
+
+Runtime and grammar WASM assets are resolved via literal require.resolve paths from installed production packages; no runtime downloads are required.
+
+```mermaid
+flowchart TD
+    A["Source and file path"] --> B{"Supported extension?"}
+    B -->|No| C["Unsupported language result"]
+    B -->|Yes| D["Await shared runtime initialization"]
+    D --> E["Await cached grammar promise"]
+    E --> F["Create parser and assign grammar"]
+    F --> G["Parse source"]
+    G --> H["Snapshot syntax tree and diagnostics"]
+    H --> I["Release tree and parser"]
+    I --> J["Return detached SyntaxNode tree"]
+    D -.-> K["Typed operational failure"]
+    E -.-> K
+    F -.-> K
+    G -.-> K
+```
+
+Runtime initialization and grammar loading share promises across concurrent calls. Rejected promises are evicted to permit retries; grammar assignment failures also evict the corresponding cached promise. Each parse owns its parser and tree, with cleanup attempted in finally. Successfully loaded grammars remain cached for the process lifetime. The detached snapshot includes named and unnamed nodes, optional names, source offsets, positions and error flags. Callers do not manage WASM resources. Copying the full tree incurs additional memory and processing overhead.
+
+The discriminated ParseSourceResult distinguishes unsupported_language, initialization_failed, grammar_load_failed and parsing_failed. A successful parse may still contain syntax errors or missing nodes; diagnostics are returned separately. The future chunker must choose a fallback policy.
+
+For the pinned runtime, developer-reported integration tests confirm UTF-16 code-unit offsets and columns for string input, exclusive end indices and zero-based rows. Use source.slice(startIndex, endIndex) to extract text and Buffer.byteLength to enforce UTF-8 chunk limits. Do not apply these offsets directly to UTF-8 buffers.
+
+Verification: 181 backend tests passed, including 13 parser tests; typecheck, build, strict test typechecking and compiled-backend loading of all four WASM assets passed, as reported by the developer. The supplied parser and types were statically reviewed, not independently executed. Vercel artifact tracing and deployment remain unverified. Syntax-aware chunking and pipeline integration remain pending.
 
 ## Repository initialization
 
@@ -420,7 +460,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 ## Testing and verification
 
-Latest developer-reported results: **168 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
+Latest developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
 ### Live verification
 
@@ -514,6 +554,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [ ] Integrate raw-byte retrieval, validation and hybrid indexing
 - [x] Define chunk types and byte-based configuration
 - [x] Implement standalone UTF-8-safe text chunking
+- [x] Implement standalone WebAssembly Tree-sitter parser
 - [ ] Implement Tree-sitter syntax-aware chunking for JavaScript and TypeScript
 - [ ] Integrate syntax-aware and text fallback strategies
 - [ ] Construct enriched embedding inputs
