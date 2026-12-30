@@ -1,10 +1,8 @@
 # RepoMind — Backend Documentation
 
-Documentation milestone: October 16
-
 ## Overview
 
-RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. The RAG file-filtering, prioritization and budget-selection foundations are implemented; the repository-aware AI assistant and indexing pipeline are planned.
+RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. Standalone RAG foundations include file filtering, prioritization, budget selection, raw-byte retrieval and content validation. The indexing pipeline and repository-aware AI assistant are not yet integrated.
 
 ## Stack
 
@@ -35,7 +33,7 @@ flowchart TD
 | Repository service | Initialization orchestration, progress transitions, tree construction and file content retrieval |
 | GitHub service | Metadata, commit/tree SHA, recursive tree and blob retrieval |
 | Repository store | Database writes, status, paginated tree reads and selected file lookups |
-| RAG service | Standalone file eligibility filtering, relevance ranking and budget selection; future indexing and retrieval stages remain separate |
+| RAG service | Standalone eligibility filtering, relevance ranking, budget selection and content validation; indexing and retrieval orchestration are planned |
 | PostgreSQL | Durable repository metadata, status and flat tree entries |
 
 ### Initialization sequence (current behavior)
@@ -109,9 +107,9 @@ erDiagram
 | Modular monolith for RAG | Keeps RAG in the backend as a loosely coupled module, with an explicit public interface, so it can be extracted into a microservice later without introducing a separate service now. |
 | Hybrid indexing | Plans an initial pass over high-value files, followed by on-demand indexing for additional eligible files. Eligibility filtering is separate from indexing priority and is not wired into repository initialization or routes yet. |
 
-### Planned AI architecture and filtering foundation
+### Planned AI architecture and implemented foundations
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization and budget selection are implemented; chunking, embedding model, retrieval parameters, content-validation integration and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval and content validation are implemented as standalone building blocks. Chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG file filtering
 
@@ -154,8 +152,6 @@ Limitations and TODOs:
 - Improve nested monorepo entry point detection; arbitrary deeper application roots may be missed.
 - Evaluate ranking quality with representative repositories and questions; validate indexing budgets empirically and integrate the standalone content validator.
 
-Developer-reported verification: the initial prioritization milestone had 104 passing backend tests, including 15 prioritization tests. After the documentation-scoring correction and earlier backend refactoring, the reported total is 113 passing backend tests, including 16 prioritization tests. Typecheck, build and strict TypeScript checking of the affected test passed. Regression coverage includes docs/example.ts (20), docs/styles.css (-15), docs/package.json (30), README behavior and case-insensitive matching. These checks were not independently executed.
-
 ### RAG indexing budget selection
 
 `selectFilesForIndexing(prioritizedFiles, budget)` performs deterministic, greedy whole-file selection in existing priority order. The agreed configurable starting budgets are 50 files, 100 KiB per file and 500 KiB cumulative source size; these are not verified provider limits. The default constant itself has not been independently inspected.
@@ -164,21 +160,15 @@ The function validates budget fields as nonnegative safe integers. For each entr
 
 Selection is O(n) time and O(n) output space, with O(1) auxiliary space excluding output. Greedy selection respects priority but does not optimize all possible combinations. Byte sizes approximate resource consumption, not embedding tokens. Deferred files remain eligible for future on-demand indexing. Selection is not integrated into initialization, does not fetch content or resolve unknown sizes, and does not generate chunks or embeddings.
 
-Developer-reported verification: 125 backend tests passed, including 12 new selection tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied selection function was statically reviewed; tests, default constant and barrel exports were not independently verified.
-
 ### Shared raw-byte blob retrieval
 
 `fetchGitHubBlobBytes(owner, repository, sha)` reuses the shared GitHub request client and existing blob response validator, returning a Buffer decoded from Base64 in `data.bytes`. The existing `fetchGitHubBlob()` delegates to it and converts successful bytes to UTF-8 text, preserving its response contract and error propagation. Raw retrieval preserves null bytes and invalid UTF-8 sequences for later content validation; text retrieval retains its previous replacement-character behavior. Base64 validation is unchanged and Buffer decoding is permissive; strict malformed-Base64 rejection has not been verified. No RAG orchestration or frontend changes were made.
-
-Developer-reported verification: 149 backend tests passed, including 12 new blob tests; typecheck, build and strict TypeScript checking passed. The supplied service was statically reviewed; types, barrel exports and tests were not independently inspected or executed.
 
 ### RAG content validation
 
 `validateFileContent(bytes: Uint8Array, maxFileSizeBytes: number)` is a standalone pure validator accepting raw bytes, including Node.js Buffer inputs. It validates the configured limit as a nonnegative safe integer, checks actual byte size, rejects empty arrays and null bytes, decodes using TextDecoder with fatal UTF-8 decoding, and rejects whitespace-only text. Successful results contain the decoded content and original byte count. Failure reasons are file_size_limit, empty_content, binary_content and invalid_encoding. Exact size boundaries are accepted; trimming is used only to detect empty text.
 
 Null-byte detection and strict UTF-8 decoding are heuristics, not comprehensive binary detection. Non-UTF-8 files are unsupported. TextDecoder strips an initial UTF-8 BOM by default. Secret redaction and generated-code detection are not implemented. Raw-byte GitHub blob retrieval is now available, but the validator is not yet connected to retrieval or initialization.
-
-Developer-reported verification: 137 backend tests passed, including 12 new validation tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied function was statically reviewed; tests were not independently executed.
 
 ## Repository initialization
 
@@ -248,7 +238,7 @@ Table created; batch insertion helper integrated into initialization. Successful
 
 The pair `(repository_id, path)` is unique. This table stores tree entries, not source contents or embeddings. Row-level security is enabled on both tables; the backend uses a server-only secret key.
 
-## Incremental persistence migration
+## Repository persistence
 
 - `insertRepository()` inserts the initial record and verifies the returned ID.
 - `updateRepository()` updates mutable processing fields, filters by repository ID and verifies the returned ID.
@@ -259,13 +249,13 @@ The pair `(repository_id, path)` is unique. This table stores tree entries, not 
 
 Identity fields are not updated during initialization. Flat and nested trees are not included in the repositories table payload.
 
-The previous 95% database / 100% Map difference has been resolved on the successful initialization path. The migration preserves frontend polling and file browsing while replacing volatile storage incrementally. Both status and file content reads now use PostgreSQL. Active initialization uses local state; no global repository storage is required.
+Successful initialization persists completion only after file insertion. Database-backed storage preserves frontend polling and file browsing. Both status and file content reads now use PostgreSQL. Active initialization uses local state; no global repository storage is required.
 
 ### Local initialization state and failure handling
 
-The October 20 refactoring extracts initialization into `initialization.ts`. Each invocation retains a local `current` record; `advance()` changes it only after an acknowledged database update. On failure, `fail()` attempts to persist a failed status based on that record. Failed failure-status writes are logged.
+The dedicated initialization module extracts initialization into `initialization.ts`. Each invocation retains a local `current` record; `advance()` changes it only after an acknowledged database update. On failure, `fail()` attempts to persist a failed status based on that record. Failed failure-status writes are logged.
 
-Local variables belong to each active initialization, not to every HTTP request. Concurrent initializations have independent state. Temporary directory and path lookup Maps remain useful; they are not persistent repository storage. Local state becomes eligible for garbage collection when no references remain. The October 20 initialization refactoring was statically reviewed; tests were not independently executed.
+Local variables belong to each active initialization, not to every HTTP request. Concurrent initializations have independent state. Temporary directory and path lookup Maps remain useful; they are not persistent repository storage. Local state becomes eligible for garbage collection when no references remain.
 
 ## Database-backed read operations
 
@@ -308,11 +298,9 @@ sequenceDiagram
 
 The temporary lookup Map avoids repeated linear searches and is not persistent storage. A worker pool bounds file retrieval to five concurrent operations per request and writes results at their original indices to preserve input order. Missing paths, directories and GitHub failures produce individual failure results; database failures produce request-level errors. The existing frontend response contract is preserved. Source contents remain on-demand rather than stored in PostgreSQL.
 
-## Backend refactoring (October 20, 2026)
+## Shared backend infrastructure
 
-Commits 4bbcc63 and 55b6c8b consolidate GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
-
-Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 149; it has not been independently reproduced.
+The shared infrastructure consolidates GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
 
 ## Environment
 
@@ -327,9 +315,13 @@ SUPABASE_SECRET_KEY=<server-only-secret>
 
 Never commit `.env` or expose the secret key to the frontend. The frontend runs locally on port 5173. Use the existing package scripts to start the applications.
 
-## Verification and limitations
+## Testing and verification
 
-The developer reported completing end-to-end testing. A read-only database check on December 29, 2026 confirmed PANKAJGUSAIN/AI101 at completed / completed / 100%, metadata and tree SHA present, no truncation and no error. The associated repository_files rows numbered 245 (186 blobs and 59 directories). The count has not been independently compared with the original GitHub response. Automated tests and failure paths have not been independently verified.
+Latest developer-reported results: **149 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
+
+### Live verification
+
+The developer reported completing end-to-end testing. A read-only database check confirmed PANKAJGUSAIN/AI101 at completed / completed / 100%, metadata and tree SHA present, no truncation and no error. The associated repository_files rows numbered 245 (186 blobs and 59 directories). The count has not been independently compared with the original GitHub response. Automated tests and failure paths have not been independently verified.
 
 The developer reported successful status API end-to-end testing, including backend restart and retrieval of the completed nested tree using the same repository ID. The dashboard Max Rows setting was reported as 1,000. These checks were not independently repeated. Live multi-page retrieval was not demonstrated because the available dataset had fewer than 500 rows.
 
@@ -337,11 +329,15 @@ The global repository Map has been removed. Completed repository reads use durab
 
 The developer reported passing targeted lookup type-checking and unit tests, including special-character cases, and successful file content integration. Static review covered the supplied store and service functions. Live special-character serialization, restart-specific file retrieval and failure-path tests have not been independently verified.
 
-### Map removal verification (December 29, 2026)
+### Restart and failure-path verification
 
-The developer reported 77 passing tests, successful npm run typecheck and npm run build, and a separate strict TypeScript check of affected test files. repositories.test.ts covers initial and intermediate persistence failures, fallback failures, GitHub and truncation failures, file insertion failures, final completion failures and concurrent initialization. repository-file-content.test.ts exercises both HTTP APIs in a fresh backend process with mocked database and GitHub responses. These results have not been independently reproduced. The developer subsequently confirmed all eight live restart checklist steps passed: analyze a repository, open source content, retain its ID, restart the backend, refresh the existing workspace, reload its directory tree and fetch source content again without reinitialization. This live verification was developer-reported, not independently reproduced.
+repositories.test.ts covers initial and intermediate persistence failures, fallback failures, GitHub and truncation failures, file insertion failures, final completion failures and concurrent initialization. repository-file-content.test.ts exercises both HTTP APIs in a fresh backend process with mocked database and GitHub responses. These results have not been independently reproduced. The developer subsequently confirmed all eight live restart checklist steps passed: analyze a repository, open source content, retain its ID, restart the backend, refresh the existing workspace, reload its directory tree and fetch source content again without reinitialization. This live verification was developer-reported, not independently reproduced.
 
-### Read migration limitations and TODOs
+## Known limitations and tracked improvements
+
+GitHub issues track deferred improvements, not planned core features. See the [open backlog](https://github.com/PANKAJGUSAIN/AI101/issues?q=is%3Aissue+is%3Aopen).
+
+### Repository reads and recovery
 
 - The last acknowledged record is not necessarily the actual database state after an ambiguous network failure; a write may have committed before its response was lost. Design reconciliation and durable recovery before deployment.
 
@@ -355,7 +351,7 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - If both an initialization write and its failure-status write fail, the database-backed status endpoint may continue reporting initializing. Add durable recovery and bounded frontend polling.
 - Verify asynchronous controller error forwarding and add safe metadata lookup diagnostics.
 
-### Batch persistence limitations and TODOs
+### Persistence and atomicity
 
 - Cleanup is best effort, not an atomic rollback. Failed cleanup or ambiguous network outcomes may leave partial rows.
 - The helper assumes a new repository ID and a single initialization writer. Re-indexing and concurrent writes need a safer strategy before reuse.
@@ -363,6 +359,32 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - TODO: evaluate a PostgreSQL transaction (for example, a database function) to make file persistence and completion atomic, and design recovery for ambiguous commits.
 - TODO: verify batch insertion, cleanup failures, empty trees and final status update failures with tests and database checks.
 - TODO: evaluate persistent frontend file caching (IndexedDB) and cache eviction when needed.
+
+### Deferred improvement tracker
+
+| Issue | Scope |
+| --- | --- |
+| [#1](https://github.com/PANKAJGUSAIN/AI101/issues/1) | Durable initialization and crash recovery |
+| [#2](https://github.com/PANKAJGUSAIN/AI101/issues/2) | Atomic file persistence and completion |
+| [#3](https://github.com/PANKAJGUSAIN/AI101/issues/3) | Bound frontend initialization polling |
+| [#4](https://github.com/PANKAJGUSAIN/AI101/issues/4) | Long paths and reserved characters |
+| [#5](https://github.com/PANKAJGUSAIN/AI101/issues/5) | Global concurrency and GitHub quotas |
+| [#6](https://github.com/PANKAJGUSAIN/AI101/issues/6) | Scale tree reads and reconstruction |
+| [#7](https://github.com/PANKAJGUSAIN/AI101/issues/7) | Error handling and safe diagnostics |
+| [#8](https://github.com/PANKAJGUSAIN/AI101/issues/8) | Live persistence integration tests |
+| [#9](https://github.com/PANKAJGUSAIN/AI101/issues/9) | Persistent frontend cache |
+| [#10](https://github.com/PANKAJGUSAIN/AI101/issues/10) | Truncated repository trees |
+| [#13](https://github.com/PANKAJGUSAIN/AI101/issues/13) | Secret detection and redaction |
+| [#14](https://github.com/PANKAJGUSAIN/AI101/issues/14) | Manifest filtering alignment |
+| [#15](https://github.com/PANKAJGUSAIN/AI101/issues/15) | Nested monorepo entry points |
+| [#16](https://github.com/PANKAJGUSAIN/AI101/issues/16) | Ranking and retrieval evaluation |
+| [#17](https://github.com/PANKAJGUSAIN/AI101/issues/17) | Free-tier indexing budgets |
+| [#18](https://github.com/PANKAJGUSAIN/AI101/issues/18) | Resumable indexing and embedding deduplication |
+| [#19](https://github.com/PANKAJGUSAIN/AI101/issues/19) | Prompt injection defenses |
+| [#20](https://github.com/PANKAJGUSAIN/AI101/issues/20) | Generated and binary content detection |
+| [#21](https://github.com/PANKAJGUSAIN/AI101/issues/21) | Additional encodings |
+
+Secret handling and prompt injection safeguards must be addressed before exposing arbitrary repository content to live external embedding and generation workflows. Until then, use synthetic or reviewed non-sensitive fixtures. Heuristic secret detection cannot guarantee complete sanitization.
 
 ## Roadmap
 
@@ -385,10 +407,13 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Implement standalone RAG file prioritization
 - [x] Implement standalone indexing budget selection and metadata-based file-size limits
 - [x] Implement standalone raw-byte content validation
-- [ ] Implement secret detection and redaction
 - [x] Implement shared raw-byte GitHub blob retrieval
 - [ ] Integrate raw-byte retrieval, validation and hybrid indexing
-- [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
+- [ ] Implement code-aware chunking
+- [ ] Generate embeddings and store vectors
+- [ ] Implement similarity retrieval and context construction
+- [ ] Integrate Gemini-backed grounded responses
+- [ ] Verify end-to-end RAG behavior and safety prerequisites
 - [ ] Implement deployment-safe initialization and deploy the application
 
 Planned hosting: GitHub Pages for the frontend and Vercel for the backend, subject to deployment validation.
