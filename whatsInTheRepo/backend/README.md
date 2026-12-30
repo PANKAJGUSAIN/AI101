@@ -111,7 +111,7 @@ erDiagram
 
 ### Planned AI architecture and filtering foundation
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization and budget selection are implemented; chunking, embedding model, retrieval parameters, content validation and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization and budget selection are implemented; chunking, embedding model, retrieval parameters, content-validation integration and deployment-safe indexing still require implementation and validation. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG file filtering
 
@@ -127,7 +127,7 @@ Rules are evaluated in this order, with case-insensitive matching:
 6. Accept supported JavaScript/TypeScript, Python, Java, Go, Rust, Ruby, PHP, C#, C/C++, Kotlin and Swift extensions; web files; Markdown/MDX, reStructuredText and text documentation; and JSON, YAML, TOML, XML, SQL, GraphQL and protobuf configuration or schema files. Test files such as `AuthService.test.ts` are eligible.
 7. Reject remaining extensions as `unsupported_extension`.
 
-Blocklists take precedence over allowlists, and large eligible files are not excluded here. Eligibility is independent of priority: initial high-value indexing and later on-demand indexing must implement their own selection and budgets. Filename-based filtering cannot guarantee detection of sensitive or binary content (for example, a secret in an allowed `.ts` file or binary bytes under an allowed extension). Content validation remains pending; file-size limits and indexing budgets are handled by the separate selection function. The filter does not fetch or inspect content.
+Blocklists take precedence over allowlists, and large eligible files are not excluded here. Eligibility is independent of priority: initial high-value indexing and later on-demand indexing must implement their own selection and budgets. Filename-based filtering cannot guarantee detection of sensitive or binary content (for example, a secret in an allowed `.ts` file or binary bytes under an allowed extension). Standalone content validation is implemented but not integrated; file-size limits and indexing budgets are handled by the separate selection function. The filter does not fetch or inspect content.
 
 ### RAG file prioritization
 
@@ -165,6 +165,14 @@ The function validates budget fields as nonnegative safe integers. For each entr
 Selection is O(n) time and O(n) output space, with O(1) auxiliary space excluding output. Greedy selection respects priority but does not optimize all possible combinations. Byte sizes approximate resource consumption, not embedding tokens. Deferred files remain eligible for future on-demand indexing. Selection is not integrated into initialization, does not fetch content or resolve unknown sizes, and does not generate chunks or embeddings.
 
 Developer-reported verification: 125 backend tests passed, including 12 new selection tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied selection function was statically reviewed; tests, default constant and barrel exports were not independently verified.
+
+### RAG content validation
+
+`validateFileContent(bytes: Uint8Array, maxFileSizeBytes: number)` is a standalone pure validator accepting raw bytes, including Node.js Buffer inputs. It validates the configured limit as a nonnegative safe integer, checks actual byte size, rejects empty arrays and null bytes, decodes using TextDecoder with fatal UTF-8 decoding, and rejects whitespace-only text. Successful results contain the decoded content and original byte count. Failure reasons are file_size_limit, empty_content, binary_content and invalid_encoding. Exact size boundaries are accepted; trimming is used only to detect empty text.
+
+Null-byte detection and strict UTF-8 decoding are heuristics, not comprehensive binary detection. Non-UTF-8 files are unsupported. TextDecoder strips an initial UTF-8 BOM by default. Secret redaction and generated-code detection are not implemented. The validator is not yet connected to raw GitHub blob retrieval or initialization.
+
+Developer-reported verification: 137 backend tests passed, including 12 new validation tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied function was statically reviewed; tests were not independently executed.
 
 ## Repository initialization
 
@@ -298,7 +306,7 @@ The temporary lookup Map avoids repeated linear searches and is not persistent s
 
 Commits 4bbcc63 and 55b6c8b consolidate GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
 
-Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 125; it has not been independently reproduced.
+Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 137; it has not been independently reproduced.
 
 ## Environment
 
@@ -370,7 +378,9 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Implement standalone RAG file eligibility filtering
 - [x] Implement standalone RAG file prioritization
 - [x] Implement standalone indexing budget selection and metadata-based file-size limits
-- [ ] Integrate hybrid indexing and validate retrieved content
+- [x] Implement standalone raw-byte content validation
+- [ ] Implement secret detection and redaction
+- [ ] Integrate raw-byte retrieval and hybrid indexing
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
