@@ -111,6 +111,71 @@ erDiagram
 
 The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval and content validation are implemented as standalone building blocks. Chunking, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
+### RAG service flow
+
+The following diagram describes the intended composition of the standalone functions already implemented. Solid arrows represent the proposed data flow, not an existing integrated execution path.
+
+```mermaid
+flowchart TD
+    A["Repository flat tree"] --> B["filterRepositoryFiles"]
+    B --> C["Eligible files"]
+    B --> X["Excluded files with reasons"]
+    C --> D["prioritizeRepositoryFiles"]
+    D --> E["selectFilesForIndexing"]
+    E --> F["Selected files"]
+    E --> Y["Deferred files with reasons"]
+    F --> G["fetchGitHubBlobBytes"]
+    G --> H["validateFileContent"]
+    G --> Z["Retrieval failure"]
+    H --> I["Validated source text"]
+    H --> W["Rejected content with reason"]
+    I -.-> J["Secret redaction - deferred"]
+    J -.-> K["Code-aware chunking - planned"]
+```
+
+All five functions are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
+
+### Shared blob retrieval flow
+
+```mermaid
+flowchart TD
+    A["GitHub Blob API"] --> B["Shared request client and response validation"]
+    B --> C["Base64 decode into Buffer"]
+    C --> D["fetchGitHubBlobBytes returns raw bytes"]
+    D --> E["fetchGitHubBlob converts bytes to UTF-8"]
+    E --> F["Existing file explorer"]
+    D -.-> G["RAG content validator"]
+    G -.-> H["Validated text or rejection reason"]
+```
+
+The file explorer path is implemented. Dashed arrows show the planned connection to the standalone RAG validator.
+
+### Planned indexing and question-answering flow
+
+```mermaid
+flowchart TD
+    subgraph Indexing["Indexing - planned"]
+        A["Selected and validated source"] --> S["Secret handling"]
+        S --> B["Code-aware chunks and metadata"]
+        B --> C["Embedding model"]
+        C --> D["PostgreSQL vector storage"]
+    end
+    subgraph Query["Question answering - planned"]
+        Q["User question"] --> E["Query embedding"]
+        E --> F["Similarity retrieval"]
+        D --> F
+        F --> G["Relevant chunks and source references"]
+        G --> H["Context construction and safety checks"]
+        Q --> H
+        H --> I["Gemini"]
+        I --> J["Grounded answer with source references"]
+    end
+    F -.-> K["On-demand indexing of additional eligible files"]
+    K -.-> A
+```
+
+The full indexing and question-answering pipeline is planned, not operational. Embedding model, chunking parameters, retrieval thresholds and on-demand expansion policy are not finalized.
+
 ### RAG file filtering
 
 `src/services/rag/index.ts` exports `filterRepositoryFiles()` and its public result and exclusion types. It accepts existing repository tree entries, returns eligible and excluded entries in their original order, and does not mutate them. Consumers can use it without coupling to the repository controller, GitHub fetching or Supabase.
