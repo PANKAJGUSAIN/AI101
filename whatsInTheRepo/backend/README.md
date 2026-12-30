@@ -152,7 +152,7 @@ The hybrid indexing design separates eligibility, relevance ranking and budget s
 Limitations and TODOs:
 - Reconcile filtering with recognized manifests: go.mod, Pipfile, build.gradle and build.gradle.kts are currently rejected by the filter.
 - Improve nested monorepo entry point detection; arbitrary deeper application roots may be missed.
-- Evaluate ranking quality with representative repositories and questions; validate indexing budgets empirically and implement content validation separately.
+- Evaluate ranking quality with representative repositories and questions; validate indexing budgets empirically and integrate the standalone content validator.
 
 Developer-reported verification: the initial prioritization milestone had 104 passing backend tests, including 15 prioritization tests. After the documentation-scoring correction and earlier backend refactoring, the reported total is 113 passing backend tests, including 16 prioritization tests. Typecheck, build and strict TypeScript checking of the affected test passed. Regression coverage includes docs/example.ts (20), docs/styles.css (-15), docs/package.json (30), README behavior and case-insensitive matching. These checks were not independently executed.
 
@@ -166,11 +166,17 @@ Selection is O(n) time and O(n) output space, with O(1) auxiliary space excludin
 
 Developer-reported verification: 125 backend tests passed, including 12 new selection tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied selection function was statically reviewed; tests, default constant and barrel exports were not independently verified.
 
+### Shared raw-byte blob retrieval
+
+`fetchGitHubBlobBytes(owner, repository, sha)` reuses the shared GitHub request client and existing blob response validator, returning a Buffer decoded from Base64 in `data.bytes`. The existing `fetchGitHubBlob()` delegates to it and converts successful bytes to UTF-8 text, preserving its response contract and error propagation. Raw retrieval preserves null bytes and invalid UTF-8 sequences for later content validation; text retrieval retains its previous replacement-character behavior. Base64 validation is unchanged and Buffer decoding is permissive; strict malformed-Base64 rejection has not been verified. No RAG orchestration or frontend changes were made.
+
+Developer-reported verification: 149 backend tests passed, including 12 new blob tests; typecheck, build and strict TypeScript checking passed. The supplied service was statically reviewed; types, barrel exports and tests were not independently inspected or executed.
+
 ### RAG content validation
 
 `validateFileContent(bytes: Uint8Array, maxFileSizeBytes: number)` is a standalone pure validator accepting raw bytes, including Node.js Buffer inputs. It validates the configured limit as a nonnegative safe integer, checks actual byte size, rejects empty arrays and null bytes, decodes using TextDecoder with fatal UTF-8 decoding, and rejects whitespace-only text. Successful results contain the decoded content and original byte count. Failure reasons are file_size_limit, empty_content, binary_content and invalid_encoding. Exact size boundaries are accepted; trimming is used only to detect empty text.
 
-Null-byte detection and strict UTF-8 decoding are heuristics, not comprehensive binary detection. Non-UTF-8 files are unsupported. TextDecoder strips an initial UTF-8 BOM by default. Secret redaction and generated-code detection are not implemented. The validator is not yet connected to raw GitHub blob retrieval or initialization.
+Null-byte detection and strict UTF-8 decoding are heuristics, not comprehensive binary detection. Non-UTF-8 files are unsupported. TextDecoder strips an initial UTF-8 BOM by default. Secret redaction and generated-code detection are not implemented. Raw-byte GitHub blob retrieval is now available, but the validator is not yet connected to retrieval or initialization.
 
 Developer-reported verification: 137 backend tests passed, including 12 new validation tests; typecheck, build and strict TypeScript checking of the new tests passed. The supplied function was statically reviewed; tests were not independently executed.
 
@@ -306,7 +312,7 @@ The temporary lookup Map avoids repeated linear searches and is not persistent s
 
 Commits 4bbcc63 and 55b6c8b consolidate GitHub requests and failure results, extract initialization orchestration, centralize UUID normalization, validation, database row parsing, stage progress and configuration. The GitHub client uses a 30-second abort signal for requests and response-body consumption, distinguishes permission failures from rate limits using status, headers and response messages, and avoids logging raw provider details. Database diagnostics use safe error codes. The Express error handler avoids logging raw exceptions, but loses original diagnostic context; structured sanitized logging and request correlation remain TODOs.
 
-Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 137; it has not been independently reproduced.
+Static review covered the committed refactoring; regression tests for concurrency, ordering, rate-limit classification and timeout handling were inspected but not independently executed. The latest developer-reported combined test total is 149; it has not been independently reproduced.
 
 ## Environment
 
@@ -380,7 +386,8 @@ The developer reported 77 passing tests, successful npm run typecheck and npm ru
 - [x] Implement standalone indexing budget selection and metadata-based file-size limits
 - [x] Implement standalone raw-byte content validation
 - [ ] Implement secret detection and redaction
-- [ ] Integrate raw-byte retrieval and hybrid indexing
+- [x] Implement shared raw-byte GitHub blob retrieval
+- [ ] Integrate raw-byte retrieval, validation and hybrid indexing
 - [ ] Implement code chunking, embeddings, vector retrieval and Gemini-backed RAG
 - [ ] Implement deployment-safe initialization and deploy the application
 
