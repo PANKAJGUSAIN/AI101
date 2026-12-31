@@ -423,9 +423,19 @@ This is a smoke test, not a retrieval-quality benchmark or proof of universal no
 
 The pure synchronous `estimateTokenCount(text)` utility in `token-estimation.ts` uses Node.js `Buffer.byteLength(text, "utf8")`, budgeting one estimated token per UTF-8 byte. It rejects non-string inputs with TypeError, returns zero for empty strings and preserves input unchanged.
 
-The intended batch planner will estimate the final formatted embedding input, including metadata and retrieval instructions. This dependency-free heuristic is not an exact Gemini tokenizer or a guaranteed upper bound; it may underutilize quotas and requires calibration. Batch planning, token-limit enforcement and rate scheduling remain pending.
+The intended batch planner will estimate the final formatted embedding input, including metadata and retrieval instructions. This dependency-free heuristic is not an exact Gemini tokenizer or a guaranteed upper bound; it may underutilize quotas and requires calibration. Standalone estimated-token batch planning is implemented; provider token-limit enforcement and rate scheduling remain pending.
 
 Verification: 248 backend tests passed, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). The supplied estimator was statically reviewed; tests and barrel exports were not independently inspected.
+
+### RAG token-aware embedding batch planning
+
+The pure synchronous `planEmbeddingBatches(inputs, config)` utility in `batch-planning.ts` groups already formatted inputs using the conservative UTF-8 byte estimator. Default application budgets are 8,000 estimated tokens per input, 10,000 per batch and 20 inputs per batch; these are not verified provider limits.
+
+Configuration values must be positive safe integers. Greedy sequential planning preserves original input indexes, order and text, allows exact budget boundaries and never emits empty batches. Invalid or oversized inputs are recorded with structured rejection reasons while planning continues. Remaining-capacity comparisons avoid unsafe integer addition. Complexity is O(n + B) time for n inputs and B total text size, with O(n) output records.
+
+The planner does not truncate, rechunk, execute requests, schedule quotas or persist vectors. Oversized inputs require later orchestration handling. Estimated tokens are not exact provider token counts.
+
+Verification: 259 backend tests passed, including 11 new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Supplied planner, types and constants were statically reviewed; tests and barrel exports were not independently inspected.
 
 ### Planned hybrid retrieval evaluation
 
@@ -592,7 +602,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest token estimation milestone: **248 backend tests passed**, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Live embedding smoke-test results are documented above.
+Latest batch planning milestone: **259 backend tests passed**, including 11 new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Live single-input embedding smoke-test results are documented above.
 
 ### Live verification
 
@@ -694,7 +704,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone retrieval-specific embedding formatting
 - [x] Verify live embedding API with synthetic fixtures
 - [x] Implement standalone conservative token estimation
-- [ ] Implement quota management and batching
+- [x] Implement standalone token-aware batch planning
+- [ ] Implement quota management and batch API execution
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
