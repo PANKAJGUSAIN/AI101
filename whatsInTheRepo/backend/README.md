@@ -393,7 +393,17 @@ The dependency-injectable service returns a discriminated result, validates the 
 
 Verification: 236 backend tests passed, including 13 new tests, with zero failures or skips; TypeScript checks, build and git diff whitespace checks passed (developer-reported). Supplied service, types and constants were statically reviewed. Tests were not independently executed and no live Gemini request was made.
 
-Limitations: retrieval-specific input formatting, token-limit enforcement, batching, retries, rate-limit scheduling, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
+Limitations: token-limit enforcement, batching, retries, rate-limit scheduling, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
+
+### RAG retrieval-specific embedding formatting
+
+The standalone synchronous `retrieval-input.ts` module separates Gemini-specific retrieval formatting from provider-independent enrichment and embedding transport.
+
+- `formatDocumentEmbeddingInput(chunk)` uses `title: {filePath} | text: {enrichedContent}`, reusing `buildEmbeddingInput` without mutating the chunk.
+- `formatQueryEmbeddingInput(query)` uses `task: code retrieval | query: {query}`, rejects non-string or blank input with TypeError, and preserves valid query whitespace.
+- Fixed formatting labels and separator are version-controlled in `GEMINI_RETRIEVAL_FORMAT`. The file path intentionally appears in both title and enriched content. Both formatted inputs are intended for the same 768-dimensional embedding model; no legacy taskType parameter is introduced.
+
+Verification: 241 backend tests passed; TypeScript type-checking, build, strict checking of new tests and both Git whitespace checks passed (developer-reported). Supplied formatter and constants were statically reviewed. Tests and barrel exports were not independently inspected. No live Gemini request, retrieval benchmark or pipeline integration has been performed.
 
 ### Planned hybrid retrieval evaluation
 
@@ -560,7 +570,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest standalone embedding service milestone: **236 backend tests passed**, including 13 new tests; TypeScript checks, build and diff whitespace checks passed (developer-reported). No live Gemini request was made.
+Latest retrieval formatting milestone: **241 backend tests passed**; TypeScript type-checking, build, strict checking of new tests and both Git whitespace checks passed (developer-reported). No live Gemini request was made.
 
 ### Live verification
 
@@ -659,7 +669,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone common dispatcher for syntax-aware and text fallback strategies
 - [x] Construct enriched embedding inputs
 - [x] Implement standalone single-input embedding generation (mock-tested)
-- [ ] Verify live embedding API and implement retrieval formatting, quota management and batching
+- [x] Implement standalone retrieval-specific embedding formatting
+- [ ] Verify live embedding API and implement quota management and batching
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
