@@ -2,7 +2,7 @@
 
 ## Overview
 
-RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. Standalone RAG foundations include file filtering, prioritization, budget selection, raw-byte retrieval and content validation, text chunking, syntax parsing and syntax-aware chunking. The indexing pipeline and repository-aware AI assistant are not yet integrated.
+RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. Standalone RAG foundations include file filtering, prioritization, budget selection, raw-byte retrieval and content validation, text chunking, syntax parsing, syntax-aware chunking and the common chunking dispatcher. The indexing pipeline and repository-aware AI assistant are not yet integrated.
 
 ## Stack
 
@@ -109,7 +109,7 @@ erDiagram
 
 ### Planned AI architecture and implemented foundations
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation, separator-aware text chunking, WebAssembly syntax parsing and syntax-aware chunking are implemented as standalone building blocks. The common chunking dispatcher, embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation, separator-aware text chunking, WebAssembly syntax parsing, syntax-aware chunking and the common chunking dispatcher are implemented as standalone building blocks. Embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG service flow
 
@@ -130,10 +130,12 @@ flowchart TD
     H --> I["Validated source text"]
     H --> W["Rejected content with reason"]
     I -.-> J["Secret redaction - deferred"]
-    J -.-> P["Tree-sitter parser - standalone implemented"]
-    P -.->|Valid supported syntax| L["Syntax-aware chunking - standalone implemented"]
-    P -.->|Unsupported language or parse failure| K["Text chunking - standalone implemented"]
-    L -.->|Oversized indivisible region| K
+    J -.-> Q["chunkFile dispatcher - implemented"]
+    Q -->|Supported extension| P["Tree-sitter parser"]
+    Q -->|Unsupported extension| K["Text chunking"]
+    P -->|Valid syntax| L["Syntax-aware chunking"]
+    P -->|Parse failure or syntax errors| K
+    L -->|Syntax chunking failure or oversized indivisible region| K
 ```
 
 File filtering, prioritization, selection, raw-byte retrieval, validation and text chunking are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
@@ -273,7 +275,7 @@ Each chunk contains filePath, language, content, chunkIndex (zero-based), startL
 
 For n source characters, k chunks and E emitted characters including overlap, the reported complexity is O(n + k log n + E) time and O(n + E) space including output. The supplied implementation was statically reviewed; the 168 passing tests, typecheck, build and strict test checking are developer-reported.
 
-Limitations: Unicode code points are preserved for valid UTF-8 input, but grapheme clusters may be split. Text chunking does not understand syntax. Dispatcher integration, context enrichment, provider-specific token validation and pipeline orchestration remain pending. Original chunk content will remain separate from enriched embedding input. Dependency-aware retrieval is deferred.
+Limitations: Unicode code points are preserved for valid UTF-8 input, but grapheme clusters may be split. Text chunking does not understand syntax. Indexing integration, context enrichment, provider-specific token validation and pipeline orchestration remain pending. Original chunk content will remain separate from enriched embedding input. Dependency-aware retrieval is deferred.
 
 ### RAG syntax parser
 
@@ -311,7 +313,7 @@ The discriminated ParseSourceResult distinguishes unsupported_language, initiali
 
 For the pinned runtime, developer-reported integration tests confirm UTF-16 code-unit offsets and columns for string input, exclusive end indices and zero-based rows. Use source.slice(startIndex, endIndex) to extract text and Buffer.byteLength to enforce UTF-8 chunk limits. Do not apply these offsets directly to UTF-8 buffers.
 
-Verification: 181 backend tests passed, including 13 parser tests; typecheck, build, strict test typechecking and compiled-backend loading of all four WASM assets passed, as reported by the developer. The supplied parser and types were statically reviewed, not independently executed. Vercel artifact tracing and deployment remain unverified. The common dispatcher and pipeline integration remain pending.
+Verification: 181 backend tests passed, including 13 parser tests; typecheck, build, strict test typechecking and compiled-backend loading of all four WASM assets passed, as reported by the developer. The supplied parser and types were statically reviewed, not independently executed. Vercel artifact tracing and deployment remain unverified. The common dispatcher now consumes this parser; indexing integration remains pending.
 
 ### RAG syntax-aware chunking
 
@@ -332,9 +334,34 @@ flowchart TD
 
 Complete independent symbols are kept separate where possible. Oversized classes split at member boundaries; oversized functions split at statement or block boundaries where supported. Small non-symbol ranges are grouped toward the target. Symbol ownership uses declaration-node identity rather than name equality. Qualified names such as AuthService.login preserve structural context. Adjacent leading comments may attach to declarations; trailing comments are excluded from that association heuristic. Original source slices retain whitespace, punctuation and line metadata. UTF-8 byte limits and UTF-16 slicing are separate; whitespace fallback preserves CRLF and surrogate boundaries. Overlap is used in oversized text-fallback regions rather than between independent complete symbols.
 
-Limitations: metadata and comment association are heuristic, especially for anonymous or computed symbols. Traversal has a depth limit of 100 before text fallback; oversized fragments may lack complete syntactic context. Chunk parameters and retrieval quality have not been empirically evaluated. The dispatcher, embedding input enrichment and indexing integration remain planned. Whole-file fallback for unsupported languages or parser errors is the intended dispatcher policy, not yet integrated.
+Limitations: metadata and comment association are heuristic, especially for anonymous or computed symbols. Traversal has a depth limit of 100 before text fallback; oversized fragments may lack complete syntactic context. Chunk parameters and retrieval quality have not been empirically evaluated. Embedding input enrichment and indexing integration remain planned. The standalone dispatcher now implements whole-file fallback for unsupported languages, parser failures and syntax chunking failures.
 
 Verification: the initial syntax chunker suite reported 199 passing backend tests (18 new tests), typecheck, production build, strict test checking and diff check. After targeted corrections for CRLF, symbol ownership, comment association and whitespace traversal, the developer confirmed all tests passed; the updated exact count and individual check results were not supplied. Both supplied chunker implementations were statically reviewed, not independently executed.
+
+### RAG common chunking dispatcher
+
+`chunkFile(content, filePath, language, config = DEFAULT_CHUNKING_CONFIG): Promise<ChunkFileResult>` provides a single asynchronous entry point for the existing parser and synchronous chunkers. Configuration is validated before any parsing or empty-content return. Empty or whitespace-only input returns text strategy with no chunks and no fallback reason. Parser selection uses the file extension; the caller's language metadata is forwarded unchanged.
+
+```mermaid
+flowchart TD
+    A["chunkFile"] --> B["Validate configuration"]
+    B --> C{"Empty source?"}
+    C -->|Yes| D["Empty text result"]
+    C -->|No| E{"Supported extension?"}
+    E -->|No| F["Whole-file text fallback"]
+    E -->|Yes| G["parseSource"]
+    G -->|Failure or syntax errors| F
+    G -->|Valid tree| H["chunkSyntax"]
+    H -->|Throws| F
+    H -->|Success| I["Syntax result"]
+    F --> J["Text result with fallback reason"]
+```
+
+The discriminated result union contains chunks and strategy (syntax or text). Syntax results declare fallbackReason?: never; text results may carry a ChunkingFallbackReason. Reasons reuse ParseFailureReason (unsupported_language, initialization_failed, grammar_load_failed, parsing_failed) and add syntax_errors and syntax_chunking_failed. Unexpected parser exceptions map to parsing_failed. Invalid configuration and text fallback errors propagate. No partial syntax output is combined with whole-file fallback output.
+
+The createChunkDispatcher factory accepts optional parser and chunker dependency overrides for testing; the default chunkFile uses production implementations. Structured reasons provide safe diagnostics without logging source or raw exceptions. Syntax strategy can still include internal text-fallback fragments from oversized syntax regions. The dispatcher does not fetch files, generate embeddings or persist data.
+
+Verification: 216 backend tests passed, including 12 dispatcher tests; typecheck, production build, strict checking of new tests and git diff --check passed, as reported by the developer. Dispatcher implementation and result types were statically reviewed; tests and barrel exports were not independently inspected or executed. Indexing integration and retrieval-quality evaluation remain pending.
 
 ## Repository initialization
 
@@ -485,7 +512,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest syntax-aware chunking milestone: 199 tests passed before corrections; all tests passed after corrections according to the developer (updated count not supplied). See the syntax-aware chunking section for scope and verification limitations.
+Latest dispatcher milestone: **216 backend tests passed**, including 12 dispatcher tests; typecheck, build, strict test checking and diff check passed (developer-reported). See the dispatcher section for verification limitations.
 
 ### Live verification
 
@@ -581,7 +608,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone UTF-8-safe text chunking
 - [x] Implement standalone WebAssembly Tree-sitter parser
 - [x] Implement standalone Tree-sitter syntax-aware chunking for JavaScript and TypeScript
-- [ ] Integrate syntax-aware and text fallback strategies
+- [x] Implement standalone common dispatcher for syntax-aware and text fallback strategies
 - [ ] Construct enriched embedding inputs
 - [ ] Generate embeddings and store vectors
 - [ ] Implement similarity retrieval and context construction
