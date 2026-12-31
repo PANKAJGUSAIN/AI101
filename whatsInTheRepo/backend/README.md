@@ -453,6 +453,18 @@ Run `npm run verify:batch-embeddings` to execute `src/scripts/verify-batch-embed
 
 Developer-reported live result: HTTP 200, three vectors of 768 dimensions each, verification passed. Reported response-header latency was 878.14 ms (excludes body parsing). This establishes synchronous batch compatibility for the tested model/account and payload, not general latency, input-output ordering or quota accounting. Script statically reviewed; live execution not independently repeated. Model, dimensions and timeout are hardcoded in the smoke script; production code should reuse shared configuration.
 
+The extended smoke test generates individual embeddings for the same three formatted inputs, validates all vectors, and compares every batch vector against every individual vector using scaled cosine similarity. Incorrect or exactly tied highest matches cause a nonzero exit status.
+
+Developer-reported second live run: HTTP 200, response-header latency 865.36 ms, three 768-dimensional vectors. Similarity matrix (rows batch, columns individual; authentication, cart, date):
+
+| Batch input | Authentication | Cart | Date |
+|---|---:|---:|---:|
+| Authentication | 1.000000000000 | 0.669823900477 | 0.689360012035 |
+| Cart | 0.669823900477 | 1.000000000000 | 0.687052819950 |
+| Date | 0.689360012035 | 0.687052819950 | 1.000000000000 |
+
+All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
+
 Production batch execution and quota integration remain pending.
 
 ### Planned hybrid retrieval evaluation
