@@ -743,9 +743,15 @@ SUPABASE_SECRET_KEY=<server-only-secret>
 
 Never commit `.env` or expose the secret key to the frontend. The frontend runs locally on port 5173. Use the existing package scripts to start the applications.
 
+### RAG vector persistence
+
+The `repository_chunks` table stores source chunks, line and symbol metadata, file foreign keys, embedding model and 768-dimensional pgvector embeddings. RLS is enabled and direct anonymous/authenticated access is revoked. `persistRepositoryChunks` validates inputs and UTF-8 sizes, resolves file IDs using repository-scoped batched lookups with SHA and repository identity checks, and upserts by `(file_id, chunk_index)`. It reports confirmed writes and failures separately. Batch writes are not atomic across the operation; ambiguous responses, stale chunks and reindexing reconciliation remain deferred. Unexpected response rows are logged and skipped. Live vector insertion and retrieval are not yet verified.
+
 ## Testing and verification
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
+
+Latest vector persistence milestone: **412 backend tests passed**, typecheck, build, lint, strict test typechecking and `git diff --check` passed (developer-reported; database tests mocked, not independently rerun).
 
 Latest file processing milestone: **363 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
@@ -863,7 +869,9 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [ ] Integrate scheduling into repository indexing
 - [x] Prepare repository embedding batches and map global input indexes to source chunks
 - [x] Execute repository embedding batches through the shared scheduler and map terminal results
-- [ ] Persist vectors and integrate embedding generation into indexing
+- [x] Implement vector persistence (mock-tested)
+- [ ] Integrate background RAG indexing with repository initialization and independent indexing status
+- [ ] Verify live vector persistence using reviewed non-sensitive content
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
 - [ ] Verify end-to-end RAG behavior and safety prerequisites
