@@ -246,6 +246,12 @@ The function validates budget fields as nonnegative safe integers. For each entr
 
 Selection is O(n) time and O(n) output space, with O(1) auxiliary space excluding output. Greedy selection respects priority but does not optimize all possible combinations. Byte sizes approximate resource consumption, not embedding tokens. Deferred files remain eligible for future on-demand indexing. Selection is not integrated into initialization, does not fetch content or resolve unknown sizes, and does not generate chunks or embeddings.
 
+### RAG file preparation orchestration
+
+`prepareRepositoryFiles(entries, budget = DEFAULT_INDEXING_BUDGET)` composes filtering, prioritization and budget selection in that order. Its `FilePreparationResult` extends `FileSelectionResult` with excludedFiles, preserving scores, exclusion and deferral reasons and total selected bytes. It is synchronous, performs no I/O, and does not mutate inputs. Returned entries retain original references; this is not a deep-copy boundary.
+
+Verification: 353 backend tests passed, including seven new orchestration tests (developer-reported). Implementation, exports and tests statically reviewed in commit 6cb8ea3a46c03a336b5074dde2096cd2d34ddff6.
+
 ### Shared raw-byte blob retrieval
 
 `fetchGitHubBlobBytes(owner, repository, sha)` reuses the shared GitHub request client and existing blob response validator, returning a Buffer decoded from Base64 in `data.bytes`. The existing `fetchGitHubBlob()` delegates to it and converts successful bytes to UTF-8 text, preserving its response contract and error propagation. Raw retrieval preserves null bytes and invalid UTF-8 sequences for later content validation; text retrieval retains its previous replacement-character behavior. Base64 validation is unchanged and Buffer decoding is permissive; strict malformed-Base64 rejection has not been verified. No RAG orchestration or frontend changes were made.
@@ -692,7 +698,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest scheduler milestone: **346 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
+Latest file preparation milestone: **353 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
 ### Live verification
 
@@ -781,6 +787,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone RAG file eligibility filtering
 - [x] Implement standalone RAG file prioritization
 - [x] Implement standalone indexing budget selection and metadata-based file-size limits
+- [x] Compose file preparation orchestration
 - [x] Implement standalone raw-byte content validation
 - [x] Implement shared raw-byte GitHub blob retrieval
 - [ ] Integrate raw-byte retrieval, validation and hybrid indexing
