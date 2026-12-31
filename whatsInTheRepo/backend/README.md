@@ -385,6 +385,10 @@ The intended persistence design stores original chunk content (subject to secret
 
 Verification: 223 backend tests passed, including 7 new enrichment tests; typecheck, production build, strict checking of new tests and git diff --check passed, as reported by the developer. The supplied function was statically reviewed; tests and barrel exports were not independently inspected or executed.
 
+### Planned hybrid retrieval evaluation
+
+Start with semantic retrieval. Evaluate combining vector similarity with lexical search for exact identifiers, file paths and error strings after the baseline is implemented. Compare retrieval quality, latency and resource usage before adopting a fusion strategy. Tracked in [issue #23](https://github.com/PANKAJGUSAIN/AI101/issues/23). No hybrid retrieval implementation exists yet.
+
 ### Planned incremental indexing
 
 Repository refresh and SHA-based incremental indexing are future improvements, not implemented features. Compare the latest repository tree against the stored snapshot using file paths and blob SHAs:
