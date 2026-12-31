@@ -393,7 +393,7 @@ The dependency-injectable service returns a discriminated result, validates the 
 
 Verification: 236 backend tests passed, including 13 new tests, with zero failures or skips; TypeScript checks, build and git diff whitespace checks passed (developer-reported). Supplied service, types and constants were statically reviewed. Tests were not independently executed at this milestone; subsequent live verification is documented below.
 
-Limitations: provider token-limit enforcement, retries, rate-limit scheduling integration, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
+Limitations: provider token-limit enforcement, retries, rate-limit scheduling, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
 
 ### RAG retrieval-specific embedding formatting
 
@@ -417,7 +417,7 @@ The explicitly invoked `npm run verify:embeddings` script uses three synthetic T
 
 The query norm was 0.999999702131. All observed vectors were approximately unit-normalized and the relevant authentication chunk ranked first. The script stops on API failures, avoids printing keys and full vectors, and performs no database operations. The supplied script was statically reviewed; the live output was developer-reported, not independently reproduced.
 
-This is a smoke test, not a retrieval-quality benchmark or proof of universal normalization. The fixture set is small and includes explicit semantic metadata. The script currently hardcodes dimensions and reports an unexpected ranking without failing the process; these are minor script limitations. Quota integration, persistence, indexing and broader retrieval evaluation remain pending.
+This is a smoke test, not a retrieval-quality benchmark or proof of universal normalization. The fixture set is small and includes explicit semantic metadata. The script currently hardcodes dimensions and reports an unexpected ranking without failing the process; these are minor script limitations. Persistence, indexing and broader retrieval evaluation remain pending.
 
 ### RAG conservative token estimation
 
@@ -465,13 +465,23 @@ Developer-reported second live run: HTTP 200, response-header latency 865.36 ms,
 
 All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
 
+### RAG rate-limited embedding execution
+
+`embedding-execution.ts` exposes `createEmbeddingExecutionService`, `executeBatchEmbedding` and `executeQueryEmbedding`. The default execution functions share one process-local weighted sliding-window limiter. Factory instances support injected dependencies for testing.
+
+Batch execution validates and snapshots inputs before reservation, charges one request per input and uses the recomputed estimated token total. Query execution validates nonblank formatted text and enforces the configured per-input estimated token budget (8,000 by default) before reserving one request. Both preserve provider results and distinguish local temporary deferrals and permanent capacity rejections from provider failures. A successful reservation permits exactly one provider attempt; failures do not refund quota. No automatic waiting or retries are implemented.
+
+Provider batch quota accounting remains unverified; counting each input separately is a conservative application policy. Limiter state is process-local, and scheduling, persistence and repository indexing integration remain pending.
+
+Verification: 308 backend tests passed, type-checking, build and strict checking of updated tests passed (developer-reported). Implementation and tests statically reviewed in commits 75fc3bd204f956f2166afeb0fa6aab45db22c957 and 1910e498b3fc9a351c1d2f2448f0865b989264d5; tests not independently executed. Git whitespace verification was not reported for this milestone.
+
 ### RAG standalone synchronous batch embedding service
 
 `batch-embedding.ts` exposes `createBatchEmbeddingService(overrides?)` and `generateBatchEmbeddings(batch)`. It shares the single-input service's dependencies, failure messages and vector validator, and uses the synchronous Gemini batch endpoint with the same model, 768 dimensions and 30-second timeout.
 
 Before transport it validates nonempty batches, unique nonnegative safe integer indexes, formatted text, recomputed UTF-8 token estimates, exact totals and application budgets (8,000 estimated tokens per input, 10,000 per batch, 20 inputs per batch by default). Invalid inputs or configuration fail before transport. A local snapshot of input indexes and text is used for request construction, response count validation and positional mapping, preventing caller mutations during asynchronous transport from corrupting associations.
 
-Success returns indexed embeddings in submission order. The entire response is rejected if the count or any vector is invalid. Timeout handling covers fetch and successful response body consumption; diagnostics are sanitized. Positional mapping relies on the empirical smoke test rather than a verified formal ordering contract. Provider quota accounting, rate limiter integration, retries, persistence and indexing orchestration remain pending.
+Success returns indexed embeddings in submission order. The entire response is rejected if the count or any vector is invalid. Timeout handling covers fetch and successful response body consumption; diagnostics are sanitized. Positional mapping relies on the empirical smoke test rather than a verified formal ordering contract. Provider quota accounting, retries, persistence and indexing orchestration remain pending. Rate limiter integration is provided by the separate embedding execution service.
 
 Verification: developer-reported 295 passing backend tests, TypeScript checks, build, strict checking of updated tests and Git whitespace checks. The original implementation and tests were reviewed from commit a5d92fb4b927f5af96c6e33b4409e2fc20de1b82; the corrected snapshot implementation was reviewed from shared source. Regression test results were reported, not independently executed or reviewed. The snapshot correction was not yet pushed at the time of verification.
 
@@ -640,7 +650,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest batch embedding milestone: **295 backend tests passed**, TypeScript checks, build, strict checking of updated tests and Git whitespace checks passed (developer-reported).
+Latest embedding execution milestone: **308 backend tests passed**, TypeScript checks, build and strict checking of updated tests passed (developer-reported).
 
 ### Live verification
 
@@ -745,7 +755,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone token-aware batch planning
 - [x] Implement standalone weighted sliding-window rate limiting
 - [x] Implement standalone synchronous batch API execution
-- [ ] Integrate quota management
+- [x] Integrate quota management into standalone embedding execution
+- [ ] Implement indexing scheduling and retry policies
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
