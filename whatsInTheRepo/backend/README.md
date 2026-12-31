@@ -481,6 +481,16 @@ Developer-reported second live run: HTTP 200, response-header latency 865.36 ms,
 
 All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
 
+### RAG in-memory embedding scheduler
+
+`createEmbeddingScheduler(options?)` exposes enqueue, getBatch, getBatches, start and stop. One indexing worker executes eligible batches in insertion order, skipping deferred work. Query execution remains independent through the shared rate limiter. Batch states are pending, running, deferred, completed and failed; duplicate IDs are rejected and snapshots protect input and result state.
+
+Provider retries are tracked separately from pending retry intentions; local quota denials do not consume retries. A single wake-up timer targets the earliest eligible batch, with long delays split into safe timer intervals. Unrepresentable deadlines terminate with scheduling_overflow while preserving failure details. Zero delays yield for at least one millisecond. Stop clears timers and allows active work to settle; restart resumes eligible work.
+
+Limitations: process-local state, indefinite retention of terminal batches and vectors, wall-clock adjustments, and provider invocation inferred from execution outcomes. Durable recovery, bounded retention and repository indexing integration remain pending.
+
+Verification: 346 backend tests passed including 20 scheduler tests, typecheck, build, strict test typechecking, lint and whitespace checks (developer-reported). Scheduler and alias cleanup statically reviewed in cb2ff3b47606cec1b406307e04b607d932b67cff and 1517d1f02f38ca7303a2c3a914ddb5325d7835ca. Tests not independently executed.
+
 ### RAG standalone embedding retry policy
 
 `retry-policy.ts` exposes `createEmbeddingRetryPolicy(options?)` with a `decide(failure, retriesUsed)` method. Defaults are three retries (four provider attempts), a 1,000 ms base delay and a 30,000 ms exponential backoff cap. Configuration and retry counts are validated as safe integers; an injectable random source supports deterministic tests.
@@ -682,7 +692,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest retry policy milestone: **326 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
+Latest scheduler milestone: **346 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
 ### Live verification
 
@@ -790,7 +800,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Integrate quota management into standalone embedding execution
 - [x] Preserve provider error status and Retry-After metadata
 - [x] Implement standalone embedding retry policy
-- [ ] Implement indexing scheduling and retry execution
+- [x] Implement standalone in-memory embedding scheduling and retry execution
+- [ ] Integrate scheduling into repository indexing
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
