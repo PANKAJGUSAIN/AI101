@@ -524,6 +524,12 @@ Developer-reported second live run: HTTP 200, response-header latency 865.36 ms,
 
 All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
 
+### RAG repository embedding execution orchestration
+
+`executeRepositoryEmbeddings(preparation)` uses a lazily initialized process-wide scheduler, operation-specific batch IDs and event subscriptions to map completed vectors to their original file and chunk metadata. Expected batch IDs are registered before enqueueing; deferred events are nonterminal. Successful vectors, terminal failures and preparation rejections are returned separately in input-index order. Completed mappings are validated for exact index coverage and valid embedding vectors before accepting a batch. Operations unsubscribe on settlement without stopping the shared scheduler.
+
+Ten new tests cover mapping, partial failures, malformed results, duplicate events, scheduler sharing, concurrent operations, empty plans, cleanup and real scheduler retry behavior. Commit 3dac5ba4c50deb80ea1abdd0ebd1fdd99d401eac inspected; all tests passed (developer-reported, exact total unconfirmed). Tests were not independently executed. Terminal scheduler retention, durable recovery, validation of rejected-input mappings and persistence remain pending.
+
 ### RAG scheduler status notifications
 
 The scheduler exposes `subscribe(listener)`, returning an idempotent unsubscribe function. Subscribers receive detached snapshots after pending, running, deferred, completed and failed transitions. Registration does not replay existing state. A notification queue preserves event delivery order during re-entrant calls, and subscriber exceptions and rejected promises are isolated with sanitized logging. Asynchronous subscriber work is not awaited; synchronous work can still block scheduling.
@@ -856,6 +862,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Add event-driven scheduler status notifications
 - [ ] Integrate scheduling into repository indexing
 - [x] Prepare repository embedding batches and map global input indexes to source chunks
+- [x] Execute repository embedding batches through the shared scheduler and map terminal results
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
