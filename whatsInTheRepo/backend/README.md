@@ -260,6 +260,14 @@ This stage performs no embedding API calls or database writes. Repository-wide c
 
 Verification: 363 backend tests passed including ten new tests, typecheck, build, lint and strict test typechecking (developer-reported). Implementation, types, exports and tests statically reviewed in 008e1755fc7ce6ee93f24af7226ff85d9fad2d26.
 
+### RAG repository-wide file processing
+
+`processRepositoryFiles()` retrieves and validates prioritized files in bounded groups (default concurrency five), then chunks and formats admitted files sequentially in input priority order. Actual validated bytes determine aggregate budget admission; only successfully processed files consume the budget. Results separate processed, failed and deferred files and report totalProcessedBytes. Configuration is validated before networking. The reusable retrieval and formatting stages preserve the existing single-file processor.
+
+Concurrency is per invocation, not global. Group barriers can leave retrieval slots idle, and the indexing byte budget does not cap total downloaded bytes or peak memory. Secret redaction remains pending.
+
+Static review: 8b358f01e2d3ec5ecdf0f793ba05f0e9f64a1b07 and 427b191a997617622e855b8f89e596eb40d40711, including ten new tests. Final test execution count not yet reported.
+
 ### Shared raw-byte blob retrieval
 
 `fetchGitHubBlobBytes(owner, repository, sha)` reuses the shared GitHub request client and existing blob response validator, returning a Buffer decoded from Base64 in `data.bytes`. The existing `fetchGitHubBlob()` delegates to it and converts successful bytes to UTF-8 text, preserving its response contract and error propagation. Raw retrieval preserves null bytes and invalid UTF-8 sequences for later content validation; text retrieval retains its previous replacement-character behavior. Base64 validation is unchanged and Buffer decoding is permissive; strict malformed-Base64 rejection has not been verified. No RAG orchestration or frontend changes were made.
@@ -799,7 +807,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone raw-byte content validation
 - [x] Implement shared raw-byte GitHub blob retrieval
 - [x] Compose single-file retrieval, validation, chunking and embedding input formatting
-- [ ] Integrate repository-wide processing, aggregate budgets and hybrid indexing
+- [x] Compose repository-wide processing with bounded groups and actual aggregate byte budgets
+- [ ] Integrate hybrid indexing
 - [x] Define chunk types and byte-based configuration
 - [x] Implement standalone UTF-8-safe text chunking
 - [x] Implement standalone WebAssembly Tree-sitter parser
