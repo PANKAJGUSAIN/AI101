@@ -393,7 +393,7 @@ The dependency-injectable service returns a discriminated result, validates the 
 
 Verification: 236 backend tests passed, including 13 new tests, with zero failures or skips; TypeScript checks, build and git diff whitespace checks passed (developer-reported). Supplied service, types and constants were statically reviewed. Tests were not independently executed at this milestone; subsequent live verification is documented below.
 
-Limitations: token-limit enforcement, batching, retries, rate-limit scheduling, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
+Limitations: provider token-limit enforcement, batch API execution, retries, rate-limit scheduling integration, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
 
 ### RAG retrieval-specific embedding formatting
 
@@ -417,13 +417,13 @@ The explicitly invoked `npm run verify:embeddings` script uses three synthetic T
 
 The query norm was 0.999999702131. All observed vectors were approximately unit-normalized and the relevant authentication chunk ranked first. The script stops on API failures, avoids printing keys and full vectors, and performs no database operations. The supplied script was statically reviewed; the live output was developer-reported, not independently reproduced.
 
-This is a smoke test, not a retrieval-quality benchmark or proof of universal normalization. The fixture set is small and includes explicit semantic metadata. The script currently hardcodes dimensions and reports an unexpected ranking without failing the process; these are minor script limitations. Batching, quota management, persistence, indexing and broader retrieval evaluation remain pending.
+This is a smoke test, not a retrieval-quality benchmark or proof of universal normalization. The fixture set is small and includes explicit semantic metadata. The script currently hardcodes dimensions and reports an unexpected ranking without failing the process; these are minor script limitations. Batch execution, quota integration, persistence, indexing and broader retrieval evaluation remain pending.
 
 ### RAG conservative token estimation
 
 The pure synchronous `estimateTokenCount(text)` utility in `token-estimation.ts` uses Node.js `Buffer.byteLength(text, "utf8")`, budgeting one estimated token per UTF-8 byte. It rejects non-string inputs with TypeError, returns zero for empty strings and preserves input unchanged.
 
-The intended batch planner will estimate the final formatted embedding input, including metadata and retrieval instructions. This dependency-free heuristic is not an exact Gemini tokenizer or a guaranteed upper bound; it may underutilize quotas and requires calibration. Standalone estimated-token batch planning is implemented; provider token-limit enforcement and rate scheduling remain pending.
+The intended batch planner will estimate the final formatted embedding input, including metadata and retrieval instructions. This dependency-free heuristic is not an exact Gemini tokenizer or a guaranteed upper bound; it may underutilize quotas and requires calibration. Standalone estimated-token batch planning and rate limiting are implemented; provider token-limit enforcement and execution scheduling remain pending.
 
 Verification: 248 backend tests passed, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). The supplied estimator was statically reviewed; tests and barrel exports were not independently inspected.
 
@@ -436,6 +436,16 @@ Configuration values must be positive safe integers. Greedy sequential planning 
 The planner does not truncate, rechunk, execute requests, schedule quotas or persist vectors. Oversized inputs require later orchestration handling. Estimated tokens are not exact provider token counts.
 
 Verification: 259 backend tests passed, including 11 new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Supplied planner, types and constants were statically reviewed; tests and barrel exports were not independently inspected.
+
+### RAG standalone embedding rate limiting
+
+`createEmbeddingRateLimiter({ config, clock })` in `rate-limiting.ts` exposes synchronous `tryReserve({ requestCount, estimatedTokens, category })`. It uses weighted sliding windows with application budgets of 80 request units/minute, 24,000 estimated tokens/minute and 800 request units per rolling 24 hours. Indexing is capped at 20,000 estimated tokens/minute, reserving 4,000 for queries. Both categories share total token and request limits. Request units are caller-supplied, not inferred from HTTP batches.
+
+The default monotonic clock uses floored `performance.now()`; injected clocks support deterministic tests. Expired reservations are removed, exact boundaries are accepted, and successful checks reserve capacity synchronously within one process. Permanent capacity violations identify the constraint, requested amount and limit. Temporary failures return the maximum required expiration delay across applicable constraints, assuming no intervening reservations. Failed attempts do not consume capacity. Time and space are O(m + d) for active minute and daily reservation records.
+
+Limitations: process-local state is lost on restart and not shared across instances; rolling daily policy may differ from provider reset rules. Reserved tokens do not guarantee query scheduling priority or request capacity. Provider quota accounting and token estimates require verification. No API integration, waiting, queues or retries yet. Track deployment-safe quota management under [#17](https://github.com/PANKAJGUSAIN/AI101/issues/17).
+
+Verification: 275 backend tests passed (baseline 274 before API simplification), TypeScript checks, build, strict checking of updated tests and Git whitespace checks passed (developer-reported). Implementation, types and constants statically reviewed; tests not independently executed.
 
 ### Planned hybrid retrieval evaluation
 
@@ -602,7 +612,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest batch planning milestone: **259 backend tests passed**, including 11 new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Live single-input embedding smoke-test results are documented above.
+Latest rate limiting milestone: **275 backend tests passed**, TypeScript checks, build, strict checking of updated tests and Git whitespace checks passed (developer-reported).
 
 ### Live verification
 
@@ -705,7 +715,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Verify live embedding API with synthetic fixtures
 - [x] Implement standalone conservative token estimation
 - [x] Implement standalone token-aware batch planning
-- [ ] Implement quota management and batch API execution
+- [x] Implement standalone weighted sliding-window rate limiting
+- [ ] Integrate quota management and implement batch API execution
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
