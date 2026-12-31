@@ -524,6 +524,12 @@ Developer-reported second live run: HTTP 200, response-header latency 865.36 ms,
 
 All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
 
+### RAG scheduler status notifications
+
+The scheduler exposes `subscribe(listener)`, returning an idempotent unsubscribe function. Subscribers receive detached snapshots after pending, running, deferred, completed and failed transitions. Registration does not replay existing state. A notification queue preserves event delivery order during re-entrant calls, and subscriber exceptions and rejected promises are isolated with sanitized logging. Asynchronous subscriber work is not awaited; synchronous work can still block scheduling.
+
+Eight new tests cover notification transitions, retries, subscription lifecycle, error and snapshot isolation, and re-entrant delivery. All tests passed (developer-reported; exact total unconfirmed). Scheduler state and notifications remain in memory, with no persistence or durable delivery guarantees.
+
 ### RAG in-memory embedding scheduler
 
 `createEmbeddingScheduler(options?)` exposes enqueue, getBatch, getBatches, start and stop. One indexing worker executes eligible batches in insertion order, skipping deferred work. Query execution remains independent through the shared rate limiter. Batch states are pending, running, deferred, completed and failed; duplicate IDs are rejected and snapshots protect input and result state.
@@ -847,6 +853,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Preserve provider error status and Retry-After metadata
 - [x] Implement standalone embedding retry policy
 - [x] Implement standalone in-memory embedding scheduling and retry execution
+- [x] Add event-driven scheduler status notifications
 - [ ] Integrate scheduling into repository indexing
 - [x] Prepare repository embedding batches and map global input indexes to source chunks
 - [ ] Persist vectors and integrate embedding generation into indexing
