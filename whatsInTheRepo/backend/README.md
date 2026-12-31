@@ -419,6 +419,14 @@ The query norm was 0.999999702131. All observed vectors were approximately unit-
 
 This is a smoke test, not a retrieval-quality benchmark or proof of universal normalization. The fixture set is small and includes explicit semantic metadata. The script currently hardcodes dimensions and reports an unexpected ranking without failing the process; these are minor script limitations. Batching, quota management, persistence, indexing and broader retrieval evaluation remain pending.
 
+### RAG conservative token estimation
+
+The pure synchronous `estimateTokenCount(text)` utility in `token-estimation.ts` uses Node.js `Buffer.byteLength(text, "utf8")`, budgeting one estimated token per UTF-8 byte. It rejects non-string inputs with TypeError, returns zero for empty strings and preserves input unchanged.
+
+The intended batch planner will estimate the final formatted embedding input, including metadata and retrieval instructions. This dependency-free heuristic is not an exact Gemini tokenizer or a guaranteed upper bound; it may underutilize quotas and requires calibration. Batch planning, token-limit enforcement and rate scheduling remain pending.
+
+Verification: 248 backend tests passed, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). The supplied estimator was statically reviewed; tests and barrel exports were not independently inspected.
+
 ### Planned hybrid retrieval evaluation
 
 Start with semantic retrieval. Evaluate combining vector similarity with lexical search for exact identifiers, file paths and error strings after the baseline is implemented. Compare retrieval quality, latency and resource usage before adopting a fusion strategy. Tracked in [issue #23](https://github.com/PANKAJGUSAIN/AI101/issues/23). No hybrid retrieval implementation exists yet.
@@ -584,7 +592,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest retrieval formatting milestone: **241 backend tests passed**; TypeScript type-checking, build, strict checking of new tests and both Git whitespace checks passed (developer-reported). Subsequent live smoke-test results are documented above.
+Latest token estimation milestone: **248 backend tests passed**, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). Live embedding smoke-test results are documented above.
 
 ### Live verification
 
@@ -685,6 +693,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone single-input embedding generation (mock-tested)
 - [x] Implement standalone retrieval-specific embedding formatting
 - [x] Verify live embedding API with synthetic fixtures
+- [x] Implement standalone conservative token estimation
 - [ ] Implement quota management and batching
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
