@@ -447,6 +447,14 @@ Limitations: process-local state is lost on restart and not shared across instan
 
 Verification: 275 backend tests passed (baseline 274 before API simplification), TypeScript checks, build, strict checking of updated tests and Git whitespace checks passed (developer-reported). Implementation, types and constants statically reviewed; tests not independently executed.
 
+### RAG synchronous batch embedding smoke test
+
+Run `npm run verify:batch-embeddings` to execute `src/scripts/verify-batch-embeddings.ts`. The script sends three independently formatted synthetic TypeScript documents (authentication, cart totals and date formatting) in one HTTP POST to `gemini-embedding-2:batchEmbedContents`, using per-request `embedContentConfig.outputDimensionality` of 768. It validates response count, dimensions, finite numeric components and nonzero vectors, with a 30-second abort signal, sanitized errors and nonzero exit status on failure.
+
+Developer-reported live result: HTTP 200, three vectors of 768 dimensions each, verification passed. Reported response-header latency was 878.14 ms (excludes body parsing). This establishes synchronous batch compatibility for the tested model/account and payload, not general latency, input-output ordering or quota accounting. Script statically reviewed; live execution not independently repeated. Model, dimensions and timeout are hardcoded in the smoke script; production code should reuse shared configuration.
+
+Production batch execution and quota integration remain pending.
+
 ### Planned hybrid retrieval evaluation
 
 Start with semantic retrieval. Evaluate combining vector similarity with lexical search for exact identifiers, file paths and error strings after the baseline is implemented. Compare retrieval quality, latency and resource usage before adopting a fusion strategy. Tracked in [issue #23](https://github.com/PANKAJGUSAIN/AI101/issues/23). No hybrid retrieval implementation exists yet.
