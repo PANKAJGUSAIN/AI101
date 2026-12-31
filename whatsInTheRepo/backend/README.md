@@ -465,6 +465,14 @@ The intended batch planner will estimate the final formatted embedding input, in
 
 Verification: 248 backend tests passed, including seven new tests; TypeScript checks, build, strict checking of new tests and Git whitespace checks passed (developer-reported). The supplied estimator was statically reviewed; tests and barrel exports were not independently inspected.
 
+### RAG embedding preparation orchestration
+
+`prepareRepositoryEmbeddings()` flattens successfully processed files in their original file and chunk order, validates matching chunk/input array lengths, and assigns operation-local global input indexes. A Map associates each index with its original file metadata and CodeChunk. The existing batch planner supplies batches and rejected inputs; rejected inputs retain their original source, reason and token estimate when available.
+
+The preparation stage does not mutate inputs, execute embedding requests or persist vectors. Source metadata and chunks are retained by reference rather than cloned. Global indexes are temporary, not persistent identifiers.
+
+Seven new tests cover ordering, mapping, rejection attribution, batch boundaries, mismatched lengths, empty input, Unicode and immutability. All tests passed (developer-reported; exact total unconfirmed).
+
 ### RAG token-aware embedding batch planning
 
 The pure synchronous `planEmbeddingBatches(inputs, config)` utility in `batch-planning.ts` groups already formatted inputs using the conservative UTF-8 byte estimator. Default application budgets are 8,000 estimated tokens per input, 10,000 per batch and 20 inputs per batch; these are not verified provider limits.
@@ -827,6 +835,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone embedding retry policy
 - [x] Implement standalone in-memory embedding scheduling and retry execution
 - [ ] Integrate scheduling into repository indexing
+- [x] Prepare repository embedding batches and map global input indexes to source chunks
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
