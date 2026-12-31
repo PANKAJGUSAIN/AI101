@@ -385,6 +385,18 @@ The intended persistence design stores original chunk content (subject to secret
 
 Verification: 223 backend tests passed, including 7 new enrichment tests; typecheck, production build, strict checking of new tests and git diff --check passed, as reported by the developer. The supplied function was statically reviewed; tests and barrel exports were not independently inspected or executed.
 
+### Planned incremental indexing
+
+Repository refresh and SHA-based incremental indexing are future improvements, not implemented features. Compare the latest repository tree against the stored snapshot using file paths and blob SHAs:
+
+- Unchanged path and SHA: reuse compatible, successfully indexed chunks and embeddings.
+- Modified SHA: regenerate chunks and embeddings for the affected file.
+- New file: apply eligibility and budget policies before indexing.
+- Deleted file: remove its searchable chunks and embeddings.
+- Renamed file: reevaluate enrichment and embeddings because the file path is part of the embedding input, even if the blob SHA is unchanged.
+
+Reuse also depends on compatible chunking configuration, enrichment format, embedding model/version, output dimensions and preprocessing policies. A matching SHA alone is insufficient. Track indexing completion and configuration identity, and ensure refresh does not expose stale or partially replaced chunks. Refresh orchestration, invalidation and atomic replacement policies remain to be designed.
+
 ## Repository initialization
 
 1. Validate and normalize the HTTPS GitHub repository URL on the backend.
