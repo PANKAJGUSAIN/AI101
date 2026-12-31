@@ -465,6 +465,12 @@ Developer-reported second live run: HTTP 200, response-header latency 865.36 ms,
 
 All three positional matches were uniquely highest. This is empirical ordering evidence for the tested fixtures, not a formal provider ordering guarantee. Exact floating-point tie detection does not detect near-ties. The updated script was statically reviewed; live execution was not independently repeated. Quota accounting remains unverified.
 
+### RAG provider error metadata
+
+Single-input and batch embedding failures preserve optional `providerStatusCode` and `retryAfterMs` fields for unsuccessful provider HTTP responses without changing existing application status mappings, failure reasons or sanitized messages. The shared `provider-metadata.ts` helper parses nonnegative integer seconds and HTTP-date values (including obsolete formats), preserves zero, clamps past dates to zero and ignores malformed or unsafe delays. RFC 850 two-digit year rollover compares complete timestamps at the 50-year boundary. Raw provider bodies and headers are not exposed. Execution propagates metadata unchanged.
+
+Verification: 316 backend tests passed (developer-reported), including the rollover regression. Changes statically reviewed in commits 5efe722f4c424833e7587aae12927f7d4d087fcb and 885448ad4c810eeceffaa7e12821e8866800247d. Tests not independently executed. Retry decisions, scheduling and actual retry execution remain pending.
+
 ### RAG rate-limited embedding execution
 
 `embedding-execution.ts` exposes `createEmbeddingExecutionService`, `executeBatchEmbedding` and `executeQueryEmbedding`. The default execution functions share one process-local weighted sliding-window limiter. Factory instances support injected dependencies for testing.
@@ -650,7 +656,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest embedding execution milestone: **308 backend tests passed**, TypeScript checks, build and strict checking of updated tests passed (developer-reported).
+Latest provider metadata milestone: **316 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
 ### Live verification
 
@@ -756,6 +762,7 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone weighted sliding-window rate limiting
 - [x] Implement standalone synchronous batch API execution
 - [x] Integrate quota management into standalone embedding execution
+- [x] Preserve provider error status and Retry-After metadata
 - [ ] Implement indexing scheduling and retry policies
 - [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
