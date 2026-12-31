@@ -252,6 +252,14 @@ Selection is O(n) time and O(n) output space, with O(1) auxiliary space excludin
 
 Verification: 353 backend tests passed, including seven new orchestration tests (developer-reported). Implementation, exports and tests statically reviewed in commit 6cb8ea3a46c03a336b5074dde2096cd2d34ddff6.
 
+### RAG single-file processing orchestration
+
+`processRepositoryFile(owner, repository, file, options?)` accepts prioritized file metadata, rejects non-blob entries, fetches raw bytes by SHA, validates actual size and content, dispatches chunking, and formats each chunk for document embedding. Success preserves file metadata, actual byte size, strategy, optional fallback reason, chunks and positionally corresponding embedding inputs. Failures retain file metadata and distinguish retrieval, validation and processing stages. The injectable factory supports deterministic testing.
+
+This stage performs no embedding API calls or database writes. Repository-wide concurrency and actual aggregate byte budgets remain pending. Secret redaction remains a prerequisite for unrestricted public indexing; use synthetic or reviewed content for testing.
+
+Verification: 363 backend tests passed including ten new tests, typecheck, build, lint and strict test typechecking (developer-reported). Implementation, types, exports and tests statically reviewed in 008e1755fc7ce6ee93f24af7226ff85d9fad2d26.
+
 ### Shared raw-byte blob retrieval
 
 `fetchGitHubBlobBytes(owner, repository, sha)` reuses the shared GitHub request client and existing blob response validator, returning a Buffer decoded from Base64 in `data.bytes`. The existing `fetchGitHubBlob()` delegates to it and converts successful bytes to UTF-8 text, preserving its response contract and error propagation. Raw retrieval preserves null bytes and invalid UTF-8 sequences for later content validation; text retrieval retains its previous replacement-character behavior. Base64 validation is unchanged and Buffer decoding is permissive; strict malformed-Base64 rejection has not been verified. No RAG orchestration or frontend changes were made.
@@ -698,7 +706,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest file preparation milestone: **353 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
+Latest file processing milestone: **363 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
 ### Live verification
 
@@ -790,7 +798,8 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Compose file preparation orchestration
 - [x] Implement standalone raw-byte content validation
 - [x] Implement shared raw-byte GitHub blob retrieval
-- [ ] Integrate raw-byte retrieval, validation and hybrid indexing
+- [x] Compose single-file retrieval, validation, chunking and embedding input formatting
+- [ ] Integrate repository-wide processing, aggregate budgets and hybrid indexing
 - [x] Define chunk types and byte-based configuration
 - [x] Implement standalone UTF-8-safe text chunking
 - [x] Implement standalone WebAssembly Tree-sitter parser
