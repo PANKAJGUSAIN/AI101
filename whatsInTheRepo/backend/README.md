@@ -2,7 +2,7 @@
 
 ## Overview
 
-RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. Standalone RAG foundations include file filtering, prioritization, budget selection, raw-byte retrieval and content validation, text chunking, syntax parsing, syntax-aware chunking, the common chunking dispatcher and embedding input enrichment. The indexing pipeline and repository-aware AI assistant are not yet integrated.
+RepoMind (What's in the Repo?) is a repository explorer for public GitHub repositories. The backend retrieves repository metadata, directory structures and source files. Standalone RAG foundations include file filtering, prioritization, budget selection, raw-byte retrieval and content validation, text chunking, syntax parsing, syntax-aware chunking, the common chunking dispatcher, embedding input enrichment and standalone Gemini embedding generation. The indexing pipeline and repository-aware AI assistant are not yet integrated.
 
 ## Stack
 
@@ -109,7 +109,7 @@ erDiagram
 
 ### Planned AI architecture and implemented foundations
 
-The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation, separator-aware text chunking, WebAssembly syntax parsing, syntax-aware chunking, the common chunking dispatcher and embedding input enrichment are implemented as standalone building blocks. Embedding model selection, retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
+The intended RAG pipeline will index eligible files, chunk relevant source code, generate embeddings, store searchable vectors in PostgreSQL using pgvector, retrieve relevant chunks for a question and supply them as context to Gemini. File eligibility filtering, prioritization, budget selection, raw-byte retrieval, content validation, separator-aware text chunking, WebAssembly syntax parsing, syntax-aware chunking, the common chunking dispatcher, embedding input enrichment and single-input embedding generation are implemented as standalone building blocks. Retrieval parameters, orchestration and deployment-safe indexing remain planned. The existing explorer does not yet provide repository-aware AI answers.
 
 ### RAG service flow
 
@@ -138,7 +138,7 @@ flowchart TD
     L -->|Syntax chunking failure or oversized indivisible region| K
 ```
 
-File filtering, prioritization, selection, raw-byte retrieval, validation, chunking, parsing, chunk dispatch and embedding input enrichment are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
+File filtering, prioritization, selection, raw-byte retrieval, validation, chunking, parsing, chunk dispatch, embedding input enrichment and single-input embedding generation are implemented independently. The orchestration connecting them, cumulative actual-byte budget enforcement and handling of per-file retrieval failures remain to be implemented. Secret handling is a prerequisite for live external embedding of arbitrary repository content.
 
 ### Shared blob retrieval flow
 
@@ -179,7 +179,7 @@ flowchart TD
     K -.-> A
 ```
 
-The full indexing and question-answering pipeline is planned, not operational. Embedding model, empirically tuned chunking parameters, retrieval thresholds and on-demand expansion policy are not finalized.
+The full indexing and question-answering pipeline is planned, not operational. Empirically tuned chunking parameters, retrieval thresholds and on-demand expansion policy are not finalized.
 
 ### RAG file filtering
 
@@ -381,9 +381,19 @@ async validate(token: string) {
 
 File path and language are always included. Symbol name and symbol type are included independently when nonblank. The source is appended unchanged, preserving whitespace, Unicode and line endings; the original chunk is not mutated. Repository ID, chunk index, line numbers and byte size are excluded from embedding text but remain useful as separate metadata for filtering, identification and source references.
 
-The intended persistence design stores original chunk content (subject to secret handling), metadata and the generated vector, rather than duplicating the enriched text. The enriched representation can be regenerated when needed. Its retrieval benefit has not been empirically evaluated. Provider-specific token limits, embedding calls, vector storage and indexing integration remain pending.
+The intended persistence design stores original chunk content (subject to secret handling), metadata and the generated vector, rather than duplicating the enriched text. The enriched representation can be regenerated when needed. Its retrieval benefit has not been empirically evaluated. Provider-specific token limits, vector storage and indexing integration remain pending.
 
 Verification: 223 backend tests passed, including 7 new enrichment tests; typecheck, production build, strict checking of new tests and git diff --check passed, as reported by the developer. The supplied function was statically reviewed; tests and barrel exports were not independently inspected or executed.
+
+### RAG standalone embedding service
+
+The asynchronous `generateEmbedding(text)` service uses native fetch and Gemini's `gemini-embedding-2:embedContent` REST endpoint, requesting 768 dimensions. The server-only `GEMINI_API_KEY` is sent in the request header. Empty input and missing credentials are rejected before requesting the provider. Valid input is preserved unchanged.
+
+The dependency-injectable service returns a discriminated result, validates the response shape and exactly 768 finite numeric components with at least one nonzero component, and does not manually normalize. A 30-second timeout races the request and aborts it, including response parsing. Static error messages distinguish input, configuration, credential/access, rate-limit, timeout, network, provider and invalid-response failures; diagnostic logging excludes source, keys, vectors and raw provider bodies.
+
+Verification: 236 backend tests passed, including 13 new tests, with zero failures or skips; TypeScript checks, build and git diff whitespace checks passed (developer-reported). Supplied service, types and constants were statically reviewed. Tests were not independently executed and no live Gemini request was made.
+
+Limitations: retrieval-specific input formatting, token-limit enforcement, batching, retries, rate-limit scheduling, vector persistence and indexing integration remain pending. Reported account quotas are 100 RPM, 30,000 TPM and 1,000 RPD; actual consumption and batching behavior require verification. Use synthetic or reviewed non-sensitive fixtures until secret safeguards are implemented.
 
 ### Planned hybrid retrieval evaluation
 
@@ -550,7 +560,7 @@ Never commit `.env` or expose the secret key to the frontend. The frontend runs 
 
 Parser milestone developer-reported results: **181 backend tests passed**, `npm run typecheck`, `npm run build` and strict TypeScript checking of new tests passed. Coverage includes real grammar parsing, ABI compatibility, concurrent initialization, retry, cleanup, Unicode offsets, compiled WASM loading and UTF-8-safe text chunking, separator hierarchy, overlap, source coverage, line metadata, configuration validation, file filtering, prioritization (including documentation scoring), greedy budget selection, raw-byte content validation, blob retrieval, GitHub timeout/rate-limit classification, ordered bounded concurrency and persistence failure handling. The supplied functions and committed backend refactoring were statically reviewed; the latest types, barrel exports and test files were not all independently inspected, and the automated suite was not independently executed.
 
-Latest embedding input enrichment milestone: **223 backend tests passed**, including 7 new enrichment tests; typecheck, build, strict test checking and diff check passed (developer-reported). See the enrichment section for verification limitations.
+Latest standalone embedding service milestone: **236 backend tests passed**, including 13 new tests; TypeScript checks, build and diff whitespace checks passed (developer-reported). No live Gemini request was made.
 
 ### Live verification
 
@@ -648,7 +658,9 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone Tree-sitter syntax-aware chunking for JavaScript and TypeScript
 - [x] Implement standalone common dispatcher for syntax-aware and text fallback strategies
 - [x] Construct enriched embedding inputs
-- [ ] Generate embeddings and store vectors
+- [x] Implement standalone single-input embedding generation (mock-tested)
+- [ ] Verify live embedding API and implement retrieval formatting, quota management and batching
+- [ ] Persist vectors and integrate embedding generation into indexing
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
 - [ ] Verify end-to-end RAG behavior and safety prerequisites
