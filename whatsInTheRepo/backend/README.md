@@ -762,6 +762,12 @@ Latest vector persistence milestone: **412 backend tests passed**, typecheck, bu
 
 Latest file processing milestone: **363 backend tests passed** (developer-reported). At the preceding 315-test milestone, type-checking, build, strict checking of related tests and Git whitespace checks also passed (developer-reported).
 
+### Background indexing and SSE
+
+Repository initialization completes independently of background RAG indexing. Indexing claims and stage updates are persisted before publishing repository-scoped in-process events. `GET /api/repositories/:repositoryId/indexing/events` delivers the current indexing state and subsequent `indexing-status` events, with heartbeat comments and terminal-state connection cleanup. The React workspace uses native EventSource and preserves file browsing during indexing. Reconnection reads the latest persisted state; durable event replay and multi-instance delivery are not implemented.
+
+A read-only database check confirmed completed indexing of Javascript-Prep: 15 indexed files, 16 chunks, 768-dimensional vectors using gemini-embedding-2. The developer subsequently reported successful live SSE integration testing, including refresh and terminal connection closure. The latest error-handling correction and automated tests were not independently verified.
+
 ### Live verification
 
 The developer reported completing end-to-end testing. A read-only database check confirmed PANKAJGUSAIN/AI101 at completed / completed / 100%, metadata and tree SHA present, no truncation and no error. The associated repository_files rows numbered 245 (186 blobs and 59 directories). The count has not been independently compared with the original GitHub response. Automated tests and failure paths have not been independently verified.
@@ -873,12 +879,13 @@ Secret handling and prompt injection safeguards must be addressed before exposin
 - [x] Implement standalone embedding retry policy
 - [x] Implement standalone in-memory embedding scheduling and retry execution
 - [x] Add event-driven scheduler status notifications
-- [ ] Integrate scheduling into repository indexing
+- [x] Integrate scheduling into repository indexing
 - [x] Prepare repository embedding batches and map global input indexes to source chunks
 - [x] Execute repository embedding batches through the shared scheduler and map terminal results
 - [x] Implement vector persistence (mock-tested)
-- [ ] Integrate background RAG indexing with repository initialization and independent indexing status
-- [ ] Verify live vector persistence using reviewed non-sensitive content
+- [x] Integrate background RAG indexing with repository initialization and independent indexing status
+- [x] Verify live vector persistence using reviewed non-sensitive content
+- [x] Integrate live indexing progress via SSE (developer-reported live verification)
 - [ ] Implement similarity retrieval and context construction
 - [ ] Integrate Gemini-backed grounded responses
 - [ ] Verify end-to-end RAG behavior and safety prerequisites
